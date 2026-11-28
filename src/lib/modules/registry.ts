@@ -971,28 +971,8 @@ export const MODULES: ModuleMeta[] = [
     id: 'pelanggaran-peraturan',
     title: 'Pelanggaran Peraturan',
     ready: true,
-    fields: [
-      { name: 'tanggal', label: 'Tanggal Kejadian', type: 'date', required: true, defaultToday: true },
-      {
-        name: 'penghuni',
-        label: 'Penghuni',
-        type: 'select-async',
-        required: true,
-        master: 'penghuni-aktif',
-        masterValue: 'id',
-        masterLabel: 'label'
-      },
-      {
-        name: 'jenis',
-        label: 'Jenis Pelanggaran',
-        type: 'select-async',
-        required: true,
-        master: 'setting:JENIS_PELANGGARAN:SETTING:Jenis',
-        helpText: 'Daftar jenis diatur Owner/Admin di Pengaturan > Jenis Pelanggaran.'
-      },
-      { name: 'deskripsi', label: 'Deskripsi', type: 'textarea', required: true, placeholder: 'Apa yang terjadi' },
-      { name: 'tindakan', label: 'Tindakan', type: 'textarea', required: false, placeholder: 'Teguran, peringatan, dsb.' }
-    ]
+    // Halaman modul ini menampilkan PelanggaranPanel (alur berpoin), bukan form generik.
+    fields: []
   },
   {
     id: 'kecelakaan-kerja',

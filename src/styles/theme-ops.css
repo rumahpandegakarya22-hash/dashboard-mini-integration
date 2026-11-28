@@ -1403,3 +1403,37 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) [data-app='ops'] .tagihan-seksi.pengingat { --aksen: #7fb2e5; }
 }
+
+/* ============ Menu Pelanggaran ============ */
+[data-app='ops'] .pl-panel { gap: 16px; }
+[data-app='ops'] .pl-panel .banner { margin-top: 0; }
+/* Dua lapis latar: tint transparan di mode gelap tetap terbaca saat menimpa konten. */
+[data-app='ops'] .pl-panel .pl-pesan { position: sticky; top: 8px; z-index: 5; background: linear-gradient(var(--brand-tint), var(--brand-tint)), var(--surface); }
+[data-app='ops'] .pl-tab { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: var(--r-md); }
+[data-app='ops'] .pl-tab button { flex: 1 1 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+[data-app='ops'] .pl-tab button[aria-pressed='true'] { background: var(--surface); color: var(--brand); box-shadow: var(--shadow-card); }
+[data-app='ops'] .pl-panel h2 { margin: 0; font-size: 1.125rem; }
+[data-app='ops'] .pl-panel h3 { margin: 20px 0 14px; padding-top: 16px; border-top: 1px solid var(--hairline); font-size: 0.9375rem; color: var(--brand); }
+[data-app='ops'] .pl-dampak { margin: 8px 0 16px; padding: 14px; border: 1px solid var(--hairline); border-left: 4px solid var(--brand); border-radius: var(--r-md); font-size: 0.875rem; line-height: 1.6; }
+[data-app='ops'] .pl-daftar { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+[data-app='ops'] .pl-catatan { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-lg); font-size: 0.9375rem; line-height: 1.5; overflow-wrap: anywhere; }
+[data-app='ops'] .pl-catatan p { margin: 0; }
+[data-app='ops'] .pl-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+[data-app='ops'] .pl-nama { margin-bottom: 4px; font-size: 1.0625rem; font-weight: 700; }
+[data-app='ops'] .pl-meta { display: block; font-size: 0.8125rem; color: var(--ink); opacity: 0.72; }
+[data-app='ops'] .pl-meta.req { color: var(--danger); opacity: 1; font-weight: 600; }
+[data-app='ops'] .pl-status { flex-shrink: 0; padding: 4px 10px; border: 1px solid var(--hairline); border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+[data-app='ops'] .pl-status[data-status='dicatat'] { background: var(--warn-tint); color: var(--warn-ink); border-color: currentColor; }
+[data-app='ops'] .pl-status[data-status='berlaku'] { background: var(--brand-tint); color: var(--brand-strong); border-color: currentColor; }
+[data-app='ops'] .pl-langkah { font-weight: 600; font-size: 0.875rem; }
+[data-app='ops'] .pl-kotak { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--surface-2); border-radius: var(--r-md); font-size: 0.875rem; }
+[data-app='ops'] .pl-tinjau { display: flex; flex-direction: column; gap: 8px; }
+[data-app='ops'] .pl-kotak.pl-tinjau, [data-app='ops'] .pl-kotak .pl-tinjau { border-left: 4px solid var(--warn-ink); padding-left: 10px; }
+[data-app='ops'] .pl-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+[data-app='ops'] .pl-catatan form { display: flex; flex-direction: column; gap: 10px; }
+[data-app='ops'] .pl-catatan form label { font-size: 0.875rem; font-weight: 600; }
+[data-app='ops'] .pl-riwayat { display: flex; flex-direction: column; gap: 12px; }
+[data-app='ops'] .pl-orang { padding: 0 16px; background: var(--surface); border: 1px solid var(--card-hairline); border-radius: var(--r-lg); box-shadow: var(--shadow-card); }
+[data-app='ops'] .pl-orang > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 12px 0; cursor: pointer; }
+[data-app='ops'] .pl-orang[open] { padding-bottom: 16px; }
+[data-app='ops'] .pl-orang .pl-catatan { padding: 14px; }

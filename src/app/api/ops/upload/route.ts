@@ -36,6 +36,8 @@ const KIND_FOLDERS: Record<string, string | undefined> = {
   'nota': process.env.DRIVE_FOLDER_NOTA,
   'feedback': process.env.DRIVE_FOLDER_FEEDBACK,
   'kondisi-kamar': process.env.DRIVE_FOLDER_KONDISI_KAMAR,
+  // Bukti pelanggaran memuat data pribadi: bila belum ada folder khusus, ikut folder dokumen penghuni yang aksesnya terbatas.
+  'pelanggaran': process.env.DRIVE_FOLDER_PELANGGARAN || process.env.DRIVE_FOLDER_PENGHUNI,
 };
 
 export async function POST(req: NextRequest) {
