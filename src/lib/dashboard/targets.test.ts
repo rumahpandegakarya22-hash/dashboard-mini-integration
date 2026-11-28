@@ -33,3 +33,13 @@ test('izin: owner semua, kepala bertanda hanya divisinya, staf dan pengawas tida
   assert.deepEqual(divisiTerlihat('marketing'), ['marketing']);
   assert.equal(divisiTerlihat('pengawas').length, 4);
 });
+
+test('batas peringatan hanya terlihat dan bisa diubah Owner', () => {
+  assert.ok(divisiTerlihat('owner').includes('peringatan'));
+  for (const r of ['pengawas', 'admin_finance', 'sales', 'marketing', 'operasional']) {
+    assert.ok(!divisiTerlihat(r).includes('peringatan'), r);
+    assert.ok(!bolehUbahTarget(r, 'peringatan', true), r);
+  }
+  assert.ok(bolehUbahTarget('owner', 'peringatan', false));
+});
+

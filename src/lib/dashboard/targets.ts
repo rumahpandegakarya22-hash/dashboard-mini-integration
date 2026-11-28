@@ -6,7 +6,8 @@
 
 import { fmtRpShort } from '@/lib/dashboard/views/finance';
 
-export type DivisiTarget = 'admin_finance' | 'sales' | 'marketing' | 'operasional';
+/** 'peringatan' bukan divisi: batas management by exception milik Owner, disimpan di tabel yang sama. */
+export type DivisiTarget = 'admin_finance' | 'sales' | 'marketing' | 'operasional' | 'peringatan';
 
 export interface TargetDef {
   kunci: string;
@@ -61,14 +62,25 @@ export const DEFINISI_TARGET: TargetDef[] = [
   d('operasional', 'inspeksi', 'Kepatuhan inspeksi harian', '%', 100),
   d('operasional', 'prepare_kamar', 'Waktu prepare kamar', 'hari', 1, 'max'),
   d('operasional', 'tiket_berulang', 'Tiket berulang', 'kasus', 2, 'max'),
-  d('operasional', 'biaya_per_kamar', 'Biaya perbaikan per kamar', 'Rp', 150_000, 'max')
+  d('operasional', 'biaya_per_kamar', 'Biaya perbaikan per kamar', 'Rp', 150_000, 'max'),
+
+  d('peringatan', 'mbe_pengaduan_jam', 'Pengaduan belum ditanggapi', 'jam', 24, 'max'),
+  d('peringatan', 'mbe_tiket_tindak_jam', 'Tiket perbaikan belum ditindak', 'jam', 24, 'max'),
+  d('peringatan', 'mbe_tunggakan_hari', 'Tunggakan sewa: telat', 'hari', 7, 'max'),
+  d('peringatan', 'mbe_preventif_hari', 'Perawatan preventif: lewat jadwal', 'hari', 14, 'max'),
+  d('peringatan', 'mbe_kontrak_hari', 'Sewa berakhir: dilihat ke depan', 'hari', 60, 'max'),
+  d('peringatan', 'mbe_kontrak_kamar', 'Sewa lebih dari 1 bulan berakhir tanpa perpanjangan', 'kamar', 5, 'max'),
+  d('peringatan', 'mbe_pelanggaran_kali', 'Pelanggaran berulang: mulai diperingatkan pada', 'kali', 3, 'max'),
+  d('peringatan', 'mbe_pelanggaran_hari', 'Pelanggaran berulang: dihitung dalam', 'hari', 90, 'max'),
+  d('peringatan', 'mbe_kecelakaan_max', 'Kecelakaan kerja dalam 31 hari', 'kejadian', 0, 'max')
 ];
 
 export const DIVISI_LABEL: Record<DivisiTarget, string> = {
   admin_finance: 'Admin and Finance',
   sales: 'Sales',
   marketing: 'Marketing',
-  operasional: 'Operasional'
+  operasional: 'Operasional',
+  peringatan: 'Batas Peringatan Owner (Management by Exception)'
 };
 
 export type TargetMap = Record<string, number>;
@@ -107,5 +119,6 @@ export const bolehUbahTarget = (role: string, divisi: DivisiTarget, kepala: bool
 
 export const divisiTerlihat = (role: string): DivisiTarget[] => {
   const semua = Object.keys(DIVISI_LABEL) as DivisiTarget[];
-  return role === 'owner' || role === 'pengawas' ? semua : semua.filter((x) => x === role);
+  if (role === 'owner') return semua;
+  return semua.filter((x) => x !== 'peringatan' && (role === 'pengawas' || x === role));
 };

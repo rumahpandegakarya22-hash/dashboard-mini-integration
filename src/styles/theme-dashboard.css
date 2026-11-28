@@ -1503,3 +1503,49 @@
   [data-app='dashboard'] .kalk-field__row { flex-wrap: wrap; }
   [data-app='dashboard'] .kalk-field__row .kalk-range + .kalk-num { flex: 1 1 100%; }
 }
+
+/* ============================ ANALITIK (owner) =========================== */
+[data-app='dashboard'] .an {
+  --an-1:#3987e5; --an-2:#d95926; --an-3:#199e70; --an-4:#c98500; --an-5:#d55181; --an-6:#0ca30c;
+  --an-utama:#CF7B72; --an-garis:#e4e4e8; --an-celah:#1b1c23;
+}
+:root[data-theme='light'] [data-app='dashboard'] .an {
+  --an-1:#2a78d6; --an-2:#eb6834; --an-3:#1baf7a; --an-4:#eda100; --an-5:#e87ba4; --an-6:#008300;
+  --an-utama:#c92d31; --an-garis:#33302f; --an-celah:#ffffff;
+}
+[data-app='dashboard'] .an .grid > .card { min-width: 0; }
+[data-app='dashboard'] .an-chart { min-height: 280px; flex: 0 0 280px; }
+[data-app='dashboard'] .an-judul-sumbu { font-weight: 600; }
+[data-app='dashboard'] .an-atas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+[data-app='dashboard'] .an-atas p { font-size: 12.5px; color: var(--text-2); }
+[data-app='dashboard'] .an-pilih { display: flex; gap: 6px; }
+[data-app='dashboard'] .an-pilih a { padding: 5px 12px; border-radius: 7px; font-size: 12.5px; color: var(--text-2); border: 1px solid var(--border); }
+[data-app='dashboard'] .an-pilih a[aria-current='true'] { background: var(--card-2); color: var(--text); font-weight: 700; border-color: var(--an-utama); }
+[data-app='dashboard'] .an-stat { font-size: 11.5px; color: var(--text-2); margin-top: 8px; font-variant-numeric: tabular-nums; }
+[data-app='dashboard'] .an-catatan { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+[data-app='dashboard'] .an-tabel { margin-top: 8px; font-size: 11.5px; }
+[data-app='dashboard'] .an-tabel summary { cursor: pointer; color: var(--text-2); }
+[data-app='dashboard'] .an-tabel__gulir { overflow-x: auto; margin-top: 6px; }
+[data-app='dashboard'] .an-tabel table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+[data-app='dashboard'] .an-tabel th, [data-app='dashboard'] .an-tabel td { padding: 4px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+[data-app='dashboard'] .an-tabel th:first-child, [data-app='dashboard'] .an-tabel td:first-child { text-align: left; }
+
+/* ===================== MANAGEMENT BY EXCEPTION (owner) =================== */
+[data-app='dashboard'] .mbe { margin-bottom: 14px; }
+[data-app='dashboard'] .mbe--lewat { border-color: #e0685f; box-shadow: inset 4px 0 0 #e0685f; }
+[data-app='dashboard'] .mbe__kepala { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+[data-app='dashboard'] .mbe__kepala h2 { font-size: 14px; font-weight: 700; margin: 0; }
+[data-app='dashboard'] .mbe__kepala small { font-size: 11.5px; color: var(--text-3); }
+[data-app='dashboard'] .mbe__kepala a { margin-left: auto; font-size: 12px; color: var(--text-2); text-decoration: underline; }
+[data-app='dashboard'] .mbe--lewat .mbe__kepala > svg { color: #e0685f; }
+[data-app='dashboard'] .mbe__daftar { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); align-items: start; }
+[data-app='dashboard'] .mbe__daftar > li { border: 1px solid var(--border); border-radius: 10px; background: var(--card-2); }
+[data-app='dashboard'] .mbe__daftar summary { display: flex; align-items: center; gap: 10px; padding: 9px 12px; cursor: pointer; list-style: none; }
+[data-app='dashboard'] .mbe__daftar summary::-webkit-details-marker { display: none; }
+[data-app='dashboard'] .mbe__daftar summary b { font-size: 20px; min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; }
+[data-app='dashboard'] .mbe__daftar summary span { display: grid; font-size: 12.5px; font-weight: 600; }
+[data-app='dashboard'] .mbe__daftar summary small { font-size: 11px; font-weight: 400; color: var(--text-3); }
+[data-app='dashboard'] .mbe__daftar details ul { margin: 0; padding: 0 12px 8px 28px; font-size: 12px; color: var(--text-2); }
+[data-app='dashboard'] .mbe__daftar details p, [data-app='dashboard'] .mbe__daftar details a { display: block; padding: 0 12px 10px; font-size: 11.5px; color: var(--text-2); }
+[data-app='dashboard'] .mbe__daftar details a { text-decoration: underline; }
+[data-app='dashboard'] .mbe__catatan { margin-top: 8px; font-size: 11.5px; color: var(--text-3); }
