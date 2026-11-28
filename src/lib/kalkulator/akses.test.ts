@@ -11,6 +11,13 @@ test('menu Kalkulator Bisnis hanya untuk owner', () => {
 });
 
 test('Pengawas tetap melihat halaman Owner lainnya', () => {
-  const owner = ROLE_NAV.owner.pages.map((p) => p.id).filter((id) => id !== 'kalkulator');
+  const owner = ROLE_NAV.owner.pages.map((p) => p.id).filter((id) => id !== 'kalkulator' && id !== 'analitik');
   assert.deepEqual(ROLE_NAV.pengawas.pages.map((p) => p.id), owner);
+});
+
+test('menu Analitik hanya untuk owner', () => {
+  assert.equal(canOpenView('owner', 'analitik'), true);
+  for (const r of DASHBOARD_ROLES.filter((r) => r !== 'owner')) {
+    assert.equal(canOpenView(r, 'analitik'), false, `${r} tidak boleh membuka analitik`);
+  }
 });

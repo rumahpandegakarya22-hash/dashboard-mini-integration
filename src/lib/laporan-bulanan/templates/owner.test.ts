@@ -5,11 +5,26 @@ import { susunRekomendasi, ekstrakKeuangan, pisahPengakuanSewa } from '../builde
 import type { LaporanTable } from '@/lib/laporan/generator';
 import { htmlOwner } from './owner';
 import { parsePeriode } from '../periode';
+import { daftarBulan, susunAnalitik } from '@/lib/analitik/susun';
 
 const periode = parsePeriode('2026-06', new Date('2026-11-02'));
 
 function dasar(): Omit<DataOwner, 'rekomendasi'> {
   return {
+    pengecualian: {
+      per: '30 Jun 2026',
+      daftar: [
+        { id: 'pengaduan', judul: 'Pengaduan belum ditanggapi', batas: 'lebih dari 24 jam', status: 'lewat', jumlah: 1, rincian: ['<i>Air</i> · 2 hari 1 jam'] },
+        { id: 'sla', judul: 'Tiket perbaikan melewati SLA', batas: 'belum selesai lebih dari 3 hari', status: 'aman', jumlah: 0, rincian: [] },
+        { id: 'preventif', judul: 'Perawatan preventif terlambat', batas: 'lewat jadwal lebih dari 14 hari', status: 'tak-dinilai', jumlah: 0, rincian: [] },
+      ],
+    },
+    analitik: {
+      rentang: 'Jul 25 – Jun 26',
+      grafik: susunAnalitik(
+        { jumlahKamar: 30, hunian: [{ kamar: '1', mulai: '2025-08-01', selesai: null }], komplain: [{ kategori: '<b>Air', tipe: 'Komplain', status: 'Selesai', lapor: '2026-05-01', respons: null }], cm: [], pm: [], beban: [], inspeksi: [], wo: [], aktif: [] },
+        daftarBulan('2026-06', 12), '2026-11-02'),
+    },
     periode,
     dibuat: new Date('2026-07-03T03:00:00Z'),
     masuk: [{ nama: 'Rina', kamar: '5', institusi: 'UGM', tglMasuk: '2026-06-10' }],
@@ -69,13 +84,15 @@ test('htmlOwner memuat judul dan bagian berurutan', () => {
   const html = htmlOwner(lengkap());
   const urutan = [
     'KOST TIGA DARA PUTRI UGM', 'Laporan Owner Review Bulanan', 'Periode: Juni 2026',
+    'Peringatan (Management by Exception)',
     '1. Ringkasan Eksekutif', 'Indikator Kinerja Owner', '2. Hunian &amp; Penyewa',
     'Penghuni Baru Masuk — Juni 2026', 'Penghuni Keluar — Juni 2026',
     '3. Keuangan — Juni 2026', 'Rincian Transaksi pada Periode',
     '4. Operasional: Inspeksi, Perawatan &amp; Perbaikan — Juni 2026',
     '5. Tata Tertib &amp; Keselamatan — Juni 2026', 'Pelanggaran Peraturan', 'Kecelakaan Kerja',
     '6. Pencapaian KPI per Divisi — Juni 2026', 'KPI yang Belum Tercapai', '7. Kualitas Data &amp; Rekomendasi',
-    'Laporan otomatis · Kost Tiga Dara Putri UGM · Hanya memuat data dalam periode laporan.',
+    '8. Analitik Visual — Jul 25 – Jun 26', '8.1 Tren Okupansi', '8.2 Pareto Jenis Komplain', '8.12 Produktivitas Operasional',
+    'Laporan otomatis · Kost Tiga Dara Putri UGM',
   ];
   let pos = 0;
   for (const s of urutan) {
@@ -280,3 +297,24 @@ test('ekstrakKeuangan: label wajib hilang -> melempar pesan jelas', () => {
   const tanpaKas = tabelUji('Arus Kas', []);
   assert.throws(() => ekstrakKeuangan(LR_BULAN_RUGI, tanpaKas), /Baris "Kenaikan \(Penurunan\) Kas Bersih" tidak ditemukan di Arus Kas\./);
 });
+
+test('bab analitik: grafik berisi SVG dan tabel, yang kosong diberi keterangan, teks database di-escape', () => {
+  const bab = htmlOwner(lengkap()).split('8. Analitik Visual')[1];
+  assert.equal((bab.match(/class="blok-analitik"/g) ?? []).length, 12);
+  assert.ok(bab.includes('<polyline') && bab.includes('<rect') && bab.includes('class="padat"'));
+  assert.ok(bab.includes('Belum ada data pada rentang ini'));
+  assert.ok(bab.includes('&lt;b&gt;Air') && !bab.includes('<b>Air'));
+  assert.ok(!bab.includes('NaN'));
+});
+
+test('peringatan di awal laporan: hanya yang lewat dirinci; belum bisa dinilai tidak disebut aman', () => {
+  const blok = htmlOwner(lengkap()).split('Peringatan (Management by Exception)')[1].split('1. Ringkasan Eksekutif')[0];
+  assert.ok(blok.includes('per 30 Jun 2026'));
+  assert.ok(blok.includes('Pengaduan belum ditanggapi') && blok.includes('&lt;i&gt;Air'));
+  assert.ok(!blok.includes('Tiket perbaikan melewati SLA'));
+  assert.match(blok, /Belum bisa dinilai:[^<]*Perawatan preventif terlambat/);
+  const d = dasar();
+  d.pengecualian.daftar = d.pengecualian.daftar.filter((x) => x.status !== 'lewat');
+  assert.match(htmlOwner({ ...d, rekomendasi: [] }), /Tidak ada pengecualian/);
+});
+

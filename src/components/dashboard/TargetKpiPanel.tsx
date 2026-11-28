@@ -59,7 +59,7 @@ export default function TargetKpiPanel({ role, kepala, nilai }: { role: string; 
                   <div className="target-row" key={t.kunci}>
                     <label htmlFor={`t-${t.kunci}`}>
                       {t.label}
-                      <small>{t.arah === 'max' ? 'batas atas (makin rendah makin baik)' : 'makin tinggi makin baik'}</small>
+                      <small>{div === 'peringatan' ? 'batas peringatan di Overview dan Owner Review' : t.arah === 'max' ? 'batas atas (makin rendah makin baik)' : 'makin tinggi makin baik'}</small>
                     </label>
                     <div className="target-input">
                       <input

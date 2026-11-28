@@ -5,6 +5,8 @@ import { loadDashboardData } from '@/lib/dashboard/views/load';
 import DashboardShell from '@/components/dashboard/DashboardShell';
 import { bolehBukaLandingAdmin } from '@/lib/landing-admin';
 import OverviewFor from '@/components/dashboard/overviews/OverviewFor';
+import PanelPengecualian from '@/components/dashboard/PanelPengecualian';
+import { hanyaOwner } from '@/lib/kalkulator/skema';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +40,7 @@ export default async function DashboardPage({
       from={sp.from}
       to={sp.to}
     >
+      {hanyaOwner(user.role) && <PanelPengecualian />}
       <OverviewFor which={user.role} loaded={loaded} period={period} from={sp.from} to={sp.to} />
     </DashboardShell>
   );

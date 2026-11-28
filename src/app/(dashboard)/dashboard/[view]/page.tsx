@@ -8,6 +8,10 @@ import OverviewFor, { type OverviewKey } from '@/components/dashboard/overviews/
 import ViewFor from '@/components/dashboard/pages/ViewFor';
 import KalkulatorBisnis from '@/components/kalkulator/KalkulatorBisnis';
 import { hanyaOwner } from '@/lib/kalkulator/skema';
+import AnalitikPage, { PILIHAN_RENTANG } from '@/components/dashboard/pages/AnalitikPage';
+import { ambilAnalitik } from '@/lib/analitik/ambil';
+import PanelPengecualian from '@/components/dashboard/PanelPengecualian';
+import { kodeBulanJakarta } from '@/lib/laporan-bulanan/periode';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +20,7 @@ export default async function DashboardViewPage({
   searchParams
 }: {
   params: Promise<{ view: string }>;
-  searchParams: Promise<{ period?: string; from?: string; to?: string }>;
+  searchParams: Promise<{ period?: string; from?: string; to?: string; rentang?: string }>;
 }) {
   const s = await getAuthState();
   if (!s.dashboardUser) redirect('/pending');
@@ -28,6 +32,30 @@ export default async function DashboardViewPage({
   if (!canOpenView(user.role, view)) notFound();
   const page = findPage(user.role, view)!;
   const period = sp.period || DEFAULT_PERIOD;
+
+  // Analitik: khusus owner, memuat datanya sendiri dengan rentang bulan sendiri.
+  if (view === 'analitik') {
+    if (!hanyaOwner(user.role)) notFound();
+    const jumlahBulan = PILIHAN_RENTANG.find((r) => String(r) === sp.rentang) ?? 12;
+    const analitik = await ambilAnalitik(kodeBulanJakarta(new Date()), jumlahBulan);
+    return (
+      <DashboardShell
+        role={user.role}
+        userName={user.name || user.username}
+        tfaEnabled={s.totpEnrolled}
+        hasOpsAccess={!!s.user}
+        canLandingAdmin={bolehBukaLandingAdmin({ dashboard: user.role })}
+        view={view}
+        crumb={page.crumb}
+        isDash
+        period={period}
+        from={sp.from}
+        to={sp.to}
+      >
+        <AnalitikPage {...analitik} jumlahBulan={jumlahBulan} />
+      </DashboardShell>
+    );
+  }
 
   // Kalkulator Bisnis: lapis kedua cek owner, dan tidak butuh data dashboard (tidak memanggil loadDashboardData).
   if (view === 'kalkulator') {
@@ -71,7 +99,7 @@ export default async function DashboardViewPage({
       from={sp.from}
       to={sp.to}
     >
-      
+      {view === 'overview' && hanyaOwner(user.role) && <PanelPengecualian />}
       {isDash && view !== 'stok' ? (
         <OverviewFor which={view as OverviewKey} loaded={loaded} period={period} from={sp.from} to={sp.to} />
       ) : (

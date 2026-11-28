@@ -4,6 +4,10 @@ import { ambilTransaksiJurnal, ekstrakKeuangan } from './keuangan';
 import { ambilKpiLaporan, kamarTerisi } from './kpi';
 import { ambilKecelakaan, ambilPelanggaran, teratas, type KecelakaanRow, type PelanggaranRow } from './admin';
 import type { Periode } from '../types';
+import { ambilAnalitik } from '@/lib/analitik/ambil';
+import type { SpekGrafik } from '@/lib/analitik/susun';
+import { ambilPengecualian } from '@/lib/pengecualian/ambil';
+import type { Pengecualian } from '@/lib/pengecualian/susun';
 import { argTanggal, kondisiTanggal } from '../tanggal';
 import { barisOwner, ringkasPerDivisi, type BarisKpi, type RingkasDivisi } from '../kpi-laporan';
 import { labaRugiRingkas, metrikBulan, periodeLalu, rincianLabaRugi, type Ringkasan } from '../ringkasan';
@@ -35,6 +39,10 @@ export interface DataOwner {
   ringkasan: Ringkasan;
   kpi: { owner: BarisKpi[]; divisi: RingkasDivisi[] };
   rekomendasi: string[];
+  /** Grafik analitik 12 bulan yang berakhir di bulan laporan. */
+  analitik: { grafik: SpekGrafik[]; rentang: string };
+  /** Management by exception per akhir bulan laporan (atau saat dibuat bila lebih awal). */
+  pengecualian: { daftar: Pengecualian[]; per: string };
 }
 
 export function susunRekomendasi(d: Omit<DataOwner, 'rekomendasi'>): string[] {
@@ -58,7 +66,7 @@ export async function ambilOwner(periode: Periode, dibuat: Date = new Date()): P
   const db = turso();
   const a = argTanggal(periode);
   const lalu = periodeLalu(periode);
-  const [lr, ak, masuk, keluar, jurnal, cm, pm, insp, leads, booking, lrLalu, diskon, isiKini, isiLalu, kamar, dataKpi, pelanggaran, kecelakaan] = await Promise.all([
+  const [lr, ak, masuk, keluar, jurnal, cm, pm, insp, leads, booking, lrLalu, diskon, isiKini, isiLalu, kamar, dataKpi, pelanggaran, kecelakaan, analitik] = await Promise.all([
     buildLabaRugi(periode.dari, periode.sampai),
     buildArusKas(periode.dari, periode.sampai),
     db.execute({
@@ -104,6 +112,7 @@ export async function ambilOwner(periode: Periode, dibuat: Date = new Date()): P
     ambilKpiLaporan(periode, dibuat, 'owner'),
     ambilPelanggaran(periode),
     ambilKecelakaan(periode),
+    ambilAnalitik(periode.kode, 12, dibuat),
   ]);
 
   const kerja = (rows: typeof cm.rows, jenis: string) =>
@@ -123,6 +132,9 @@ export async function ambilOwner(periode: Periode, dibuat: Date = new Date()): P
     ...rincianLabaRugi(lr),
     totalKamar,
   });
+
+  const akhirPeriode = new Date(`${periode.sampai}T23:59:59+07:00`);
+  const pengecualian = await ambilPengecualian(dibuat < akhirPeriode ? dibuat : akhirPeriode, { data: dataKpi, label: periode.label });
 
   const d: Omit<DataOwner, 'rekomendasi'> = {
     periode,
@@ -151,6 +163,8 @@ export async function ambilOwner(periode: Periode, dibuat: Date = new Date()): P
     },
     ringkasan: susunRingkasan(),
     kpi: { owner: barisOwner(dataKpi), divisi: ringkasPerDivisi(dataKpi) },
+    analitik,
+    pengecualian,
   };
   return { ...d, rekomendasi: susunRekomendasi(d) };
 }
