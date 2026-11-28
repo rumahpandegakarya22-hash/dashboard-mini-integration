@@ -11,6 +11,7 @@ import Accordion from '@/components/Accordion';
 import DynamicForm from '@/components/DynamicForm';
 import EditPanel from '@/components/EditPanel';
 import ModulePanel from '@/components/ModulePanel';
+import PelanggaranPanel from '@/components/PelanggaranPanel';
 
 export default async function ModulePage({
   params,
@@ -47,6 +48,24 @@ export default async function ModulePage({
           Kembali ke Beranda
         </Link>
       </div>
+    );
+  }
+
+  // Pelanggaran berpoin punya alur sendiri (bukti, pemberitahuan, keberatan), bukan form generik.
+  if (mod.id === 'pelanggaran-peraturan') {
+    return (
+      <>
+        <header className="page-head">
+          <span className="icon-tile lg" aria-hidden>
+            <Icon size={24} />
+          </span>
+          <div>
+            <h1 style={{ fontSize: '1.375rem' }}>{mod.title}</h1>
+            <p className="page-head-sub">Catat, beri tahu penghuni, dan tindak lanjuti</p>
+          </div>
+        </header>
+        <PelanggaranPanel owner={user.role === 'owner'} />
+      </>
     );
   }
 

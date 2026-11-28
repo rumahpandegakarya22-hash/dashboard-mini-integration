@@ -80,7 +80,7 @@ test('kinerja admin: teks database di-escape', () => {
 async function dbUji() {
   const db = createClient({ url: ':memory:' });
   await db.execute('CREATE TABLE occupancy_history (id_penghuni TEXT PRIMARY KEY, nama TEXT, no_kamar TEXT)');
-  await db.execute('CREATE TABLE pelanggaran_peraturan (id INTEGER PRIMARY KEY AUTOINCREMENT, tanggal TEXT, id_penghuni TEXT, jenis TEXT, deskripsi TEXT, tindakan TEXT)');
+  await db.execute('CREATE TABLE pelanggaran_peraturan (id INTEGER PRIMARY KEY AUTOINCREMENT, tanggal TEXT, id_penghuni TEXT, jenis TEXT, deskripsi TEXT, tindakan TEXT, status TEXT, void_pada TEXT)');
   await db.execute('CREATE TABLE kecelakaan_kerja (id INTEGER PRIMARY KEY AUTOINCREMENT, tanggal TEXT, lokasi TEXT, petugas TEXT, kronologi TEXT, tindakan TEXT)');
   await db.execute("INSERT INTO occupancy_history VALUES ('KTD-1', 'Rina', '5')");
   return db;
@@ -121,4 +121,15 @@ test('laporan admin: baris pelanggaran dan kecelakaan dari database tampil di la
   assert.match(h, /<td>10 Jun 2026<\/td><td>Dapur<\/td><td>Dewi<\/td><td>Tersiram air panas<\/td><td>Diobati<\/td>/);
   assert.match(h, /<td>Total Pelanggaran<\/td><td>1<\/td>/);
   assert.match(h, /<td>Total Kecelakaan Kerja<\/td><td>1<\/td>/);
+});
+
+test('ambilPelanggaran: catatan void dan dibatalkan tidak ikut laporan', async () => {
+  const db = await dbUji();
+  const sql = "INSERT INTO pelanggaran_peraturan (tanggal, id_penghuni, jenis, deskripsi, status, void_pada) VALUES ('2026-06-10', 'KTD-1', ?, 'x', ?, ?)";
+  await db.execute({ sql, args: ['Lama', null, null] });
+  await db.execute({ sql, args: ['Sah', 'berlaku', null] });
+  await db.execute({ sql, args: ['Batal', 'dibatalkan', null] });
+  await db.execute({ sql, args: ['Void', 'berlaku', '2026-06-11 10:00'] });
+  const r = await ambilPelanggaran(periode, db);
+  assert.deepEqual(r.map((x) => x.jenis).sort(), ['Lama', 'Sah']);
 });

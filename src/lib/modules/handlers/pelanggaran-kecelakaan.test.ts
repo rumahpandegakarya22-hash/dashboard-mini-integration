@@ -2,23 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MODULES } from '../registry';
 import { canAccess } from '../../core/roles';
-import { pelanggaranInsertCfg } from './pelanggaran-peraturan';
+import { HANDLERS } from './index';
+import { isEditable } from '../edit';
 import { kecelakaanInsertCfg } from './kecelakaan-kerja';
 
-test('pelanggaran: baris dibangun dan dirapikan, tindakan kosong jadi null', () => {
-  const row = pelanggaranInsertCfg.buildRow({
-    tanggal: '2026-06-08', penghuni: ' KTD-2606-001 ', jenis: 'Kebisingan', deskripsi: ' Musik malam ', tindakan: '  '
-  });
-  assert.deepEqual(row, { tanggal: '2026-06-08', id_penghuni: 'KTD-2606-001', jenis: 'Kebisingan', deskripsi: 'Musik malam', tindakan: null });
-});
-
-test('pelanggaran: penghuni, jenis, deskripsi, dan tanggal wajib', () => {
-  const ok = { tanggal: '2026-06-08', penghuni: 'KTD-1', jenis: 'Kebisingan', deskripsi: 'x' };
-  assert.doesNotThrow(() => pelanggaranInsertCfg.buildRow(ok));
-  for (const k of ['penghuni', 'jenis', 'deskripsi'] as const) {
-    assert.throws(() => pelanggaranInsertCfg.buildRow({ ...ok, [k]: '' }), Error, k);
-  }
-  assert.throws(() => pelanggaranInsertCfg.buildRow({ ...ok, tanggal: '' }));
+test('pelanggaran: form generik dan edit lama dilepas, supaya tidak ada catatan tanpa bukti atau diubah isinya', () => {
+  assert.equal(HANDLERS['pelanggaran-peraturan'], undefined);
+  assert.ok(!isEditable('pelanggaran-peraturan'));
 });
 
 test('kecelakaan: baris dibangun, lokasi/petugas/kronologi wajib', () => {
@@ -41,11 +31,9 @@ test('hak akses: pelanggaran admin+owner; kecelakaan admin+owner+operasional', (
   }
 });
 
-test('registry: kedua modul siap, field wajib sesuai, jenis dari Settings', () => {
+test('registry: kedua modul siap; kecelakaan punya field wajib', () => {
   const p = MODULES.find((m) => m.id === 'pelanggaran-peraturan');
   const k = MODULES.find((m) => m.id === 'kecelakaan-kerja');
   assert.ok(p?.ready && k?.ready);
-  assert.equal(p!.fields!.find((f) => f.name === 'penghuni')?.master, 'penghuni-aktif');
-  assert.equal(p!.fields!.find((f) => f.name === 'jenis')?.master, 'setting:JENIS_PELANGGARAN:SETTING:Jenis');
   assert.deepEqual(k!.fields!.filter((f) => f.required).map((f) => f.name), ['tanggal', 'lokasi', 'petugas', 'kronologi']);
 });

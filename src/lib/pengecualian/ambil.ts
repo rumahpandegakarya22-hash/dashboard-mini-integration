@@ -42,7 +42,7 @@ export async function ambilPengecualian(
     db.execute('SELECT id_tiket, sumber_laporan AS item, status, tanggal_lapor AS tanggal, NULL AS lapor_pada, NULL AS ditindak_pada, tanggal_selesai FROM maintenance_pm'),
     db.execute('SELECT id_penghuni, periode_awal, periode_akhir, tanggal_pembayaran, jumlah_bulan FROM invoice_sewa WHERE void_pada IS NULL AND id_penghuni IS NOT NULL AND periode_akhir IS NOT NULL'),
     db.execute('SELECT id_penghuni, nama, no_kamar, tanggal_mulai, tanggal_selesasi FROM occupancy_history'),
-    db.execute('SELECT id_penghuni, tanggal FROM pelanggaran_peraturan'),
+    db.execute("SELECT id_penghuni, tanggal FROM pelanggaran_peraturan WHERE void_pada IS NULL AND COALESCE(status, 'berlaku') = 'berlaku'"),
     db.execute('SELECT tanggal, lokasi FROM kecelakaan_kerja'),
   ]);
 
