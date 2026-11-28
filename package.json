@@ -10,6 +10,7 @@
     "test:laporan": "tsx --test \"src/lib/laporan-bulanan/**/*.test.ts\"",
     "test:kalkulator": "tsx --test \"src/lib/kalkulator/**/*.test.ts\"",
     "test:analitik": "tsx --test \"src/lib/analitik/**/*.test.ts\"",
+    "test:poin": "tsx --test \"src/lib/poin/**/*.test.ts\"",
     "test:pengecualian": "tsx --test \"src/lib/pengecualian/**/*.test.ts\" src/lib/dashboard/targets.test.ts"
   },
   "dependencies": {
