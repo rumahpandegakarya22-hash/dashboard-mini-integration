@@ -46,6 +46,12 @@ export function teksKategori(r: {
   return [r.kelompok, sub].filter(Boolean).join(' · ');
 }
 
+/** Label laporan: `kategori` untuk statistik (tanpa isian bebas Lainnya), `kategoriLengkap` untuk lampiran. */
+export function kategoriLaporan(r: Record<string, unknown>): { kategori: string; kategoriLengkap: string } {
+  const k = r as unknown as Parameters<typeof teksKategori>[0];
+  return { kategori: teksKategori({ ...k, kategori_lainnya: null }), kategoriLengkap: teksKategori(k) };
+}
+
 const isKomplain = (jenis: string) => /komplain|complain/i.test(jenis);
 
 /** Nama field form untuk cabang yang aktif (lihat modul 'feedback' di registry). */

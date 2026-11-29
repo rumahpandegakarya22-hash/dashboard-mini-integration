@@ -47,7 +47,7 @@ export default function PengaduanPanel({ anonim = false }: { anonim?: boolean })
     try {
       const res = await fetch(`${endpoint}${filterSemua ? '?filter=semua' : ''}`);
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Gagal memuat pengaduan.');
+      if (!res.ok) throw new Error(json.error || `Gagal memuat ${sebutan}.`);
       setData(json.data);
       setDraft(
         Object.fromEntries(
@@ -55,7 +55,7 @@ export default function PengaduanPanel({ anonim = false }: { anonim?: boolean })
         )
       );
     } catch (e: any) {
-      setError(e.message || 'Gagal memuat pengaduan.');
+      setError(e.message || `Gagal memuat ${sebutan}.`);
     } finally {
       setLoading(false);
     }
@@ -213,6 +213,9 @@ export default function PengaduanPanel({ anonim = false }: { anonim?: boolean })
                       onChange={(v) => ubah(a.id, { status: v as StatusPengaduan })}
                       options={STATUS_PENGADUAN.map((s) => ({ value: s, label: s }))}
                     />
+                    {anonim && d.status === 'Dibatalkan' && (
+                      <p className="help">Setelah disimpan tidak bisa diubah.</p>
+                    )}
                   </div>
 
                   <div className="field">

@@ -1,6 +1,6 @@
 import type { Client } from '@libsql/client';
 import { normalisasiStatus, STATUS_TERBUKA, type StatusPengaduan } from './core/complain';
-import { teksKategori } from './kategori-pengaduan';
+import { kategoriLaporan, teksKategori } from './kategori-pengaduan';
 import type { FeedbackMentah } from './laporan-bulanan/builders/admin';
 
 // kode_samaran sengaja tidak pernah di-SELECT: pengelola tidak boleh bisa mengaitkan masukan antar-pengirim.
@@ -72,14 +72,14 @@ export async function komplainAnonimUntukLaporan(
 ): Promise<FeedbackMentah[]> {
   try {
     const res = await db.execute({
-      sql: `SELECT periode, category, isi, status FROM tr_masukan_anonim
+      sql: `SELECT periode, category, kelompok, subkategori, kategori_lainnya, isi, status FROM tr_masukan_anonim
             WHERE jenis = 'Komplain' AND periode BETWEEN ? AND ? ORDER BY periode, id`,
       args: [bulan.dari.slice(0, 7), bulan.sampai.slice(0, 7)]
     });
     return res.rows.map((r) => ({
       tanggal: String(r.periode),
       kamar: '-',
-      kategori: String(r.category),
+      ...kategoriLaporan(r),
       deskripsi: String(r.isi),
       status: String(r.status),
       tanpaTanggal: true

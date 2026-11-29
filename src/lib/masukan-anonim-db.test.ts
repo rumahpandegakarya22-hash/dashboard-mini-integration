@@ -83,8 +83,8 @@ test('laporan: hanya Komplain dalam rentang bulan, kamar -, tanpaTanggal', async
   const db = await dbUji();
   const r = await komplainAnonimUntukLaporan(db, { dari: '2026-06-01', sampai: '2026-06-30' });
   assert.deepEqual(r, [
-    { tanggal: '2026-06', kamar: '-', kategori: 'Listrik', deskripsi: 'Isi a', status: 'Menunggu', tanpaTanggal: true },
-    { tanggal: '2026-06', kamar: '-', kategori: 'Listrik', deskripsi: 'Isi c', status: 'Selesai', tanpaTanggal: true }
+    { tanggal: '2026-06', kamar: '-', kategori: 'Fasilitas Kamar · Listrik', kategoriLengkap: 'Fasilitas Kamar · Listrik', deskripsi: 'Isi a', status: 'Menunggu', tanpaTanggal: true },
+    { tanggal: '2026-06', kamar: '-', kategori: 'Fasilitas Kamar · Listrik', kategoriLengkap: 'Fasilitas Kamar · Listrik', deskripsi: 'Isi c', status: 'Selesai', tanpaTanggal: true }
   ]);
 });
 
