@@ -79,6 +79,12 @@ export function susunKinerjaAdmin(
   kpi: BarisKpi[] = [],
 ): DataKinerjaAdmin {
   const status = feedback.map(f => normalisasiStatus(f.status));
+  // Komplain anonim hanya menyimpan bulan, jadi dapat titik sendiri alih-alih ditebak minggunya.
+  const anonim = feedback.filter(f => f.tanpaTanggal).length;
+  const mingguan = (baris: { tanggal: string }[], jumlahAnonim = 0): Titik[] => {
+    const titik = perMinggu(baris.map(b => ({ tanggal: b.tanggal })), periode);
+    return anonim ? [...titik, { label: 'Anonim', nilai: jumlahAnonim }] : titik;
+  };
   return {
     periode,
     dibuat,
@@ -102,9 +108,9 @@ export function susunKinerjaAdmin(
       jenisPelanggaran: hitungKemunculan(pelanggaran.map(p => p.jenis)),
       lokasiKecelakaan: hitungKemunculan(kecelakaan.map(k => k.lokasi)),
       mingguan: {
-        feedback: perMinggu(feedback.filter(f => !f.tanpaTanggal).map(f => ({ tanggal: f.tanggal })), periode),
-        pelanggaran: perMinggu(pelanggaran.map(p => ({ tanggal: p.tanggal })), periode),
-        kecelakaan: perMinggu(kecelakaan.map(k => ({ tanggal: k.tanggal })), periode),
+        feedback: mingguan(feedback.filter(f => !f.tanpaTanggal), anonim),
+        pelanggaran: mingguan(pelanggaran),
+        kecelakaan: mingguan(kecelakaan),
       },
     },
     kpi,

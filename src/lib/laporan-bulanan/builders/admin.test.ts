@@ -31,3 +31,17 @@ test('lampiran memakai kelompok dan subkategori; statistik tanpa isian bebas Lai
   assert.equal(d.feedback.kategori, 'Fasilitas Kamar · Lainnya (2)');
   assert.doesNotMatch(JSON.stringify(d.grafik.kategoriFeedback), /Pintu|Jendela/);
 });
+
+test('grafik mingguan menghitung komplain anonim di titik "Anonim"; tanpa anonim titiknya tidak ada', () => {
+  const f = (tanggal: string, tanpaTanggal?: boolean) => ({ tanggal, kamar: '-', kategori: 'Air', deskripsi: '', status: 'Menunggu', tanpaTanggal });
+  const susun = (baris: ReturnType<typeof f>[]) => susunKinerjaAdmin(periode, new Date('2026-07-01'), baris, [], []).grafik.mingguan;
+
+  const m = susun([f('2026-06-02'), f('2026-06', true), f('2026-06', true)]);
+  assert.deepEqual(m.feedback.at(-1), { label: 'Anonim', nilai: 2 });
+  assert.equal(m.feedback.reduce((n, t) => n + t.nilai, 0), 3);
+  for (const seri of [m.pelanggaran, m.kecelakaan]) {
+    assert.deepEqual(seri.map((t) => t.label), m.feedback.map((t) => t.label));
+    assert.equal(seri.at(-1)?.nilai, 0);
+  }
+  assert.ok(!susun([f('2026-06-02')]).feedback.some((t) => t.label === 'Anonim'));
+});
