@@ -3,9 +3,10 @@ import { getSessionUser } from '@/lib/core/auth';
 import { canAccess } from '@/lib/core/roles';
 import { turso } from '@/lib/core/turso';
 import { writeAudit } from '@/lib/core/audit';
+import { teksKategori } from '@/lib/kategori-pengaduan';
 import { isStatusPengaduan, normalisasiStatus, STATUS_TERBUKA } from '@/lib/core/complain';
 import { getPenghuniByIds, labelPenghuni, urlBerkas } from '@/lib/teman-rara';
-import { KATEGORI_PENGADUAN_KERUSAKAN, bukaMaintenanceKamar, tutupMaintenanceRef } from '@/lib/kamar-maintenance';
+import { kerusakanKamar, bukaMaintenanceKamar, tutupMaintenanceRef } from '@/lib/kamar-maintenance';
 
 /**
  * Merespons pengaduan penghuni (dilaporkan dari aplikasi Teman Rara).
@@ -23,6 +24,8 @@ import { KATEGORI_PENGADUAN_KERUSAKAN, bukaMaintenanceKamar, tutupMaintenanceRef
 
 const LIMIT = 50;
 
+type BarisKategori = Parameters<typeof teksKategori>[0];
+
 async function gate() {
   const user = await getSessionUser();
   if (!user) return { error: NextResponse.json({ error: 'Belum login.' }, { status: 401 }) };
@@ -38,7 +41,8 @@ export async function GET(req: NextRequest) {
 
   const semua = req.nextUrl.searchParams.get('filter') === 'semua';
   const res = await turso().execute({
-    sql: `SELECT id_complain, id_penghuni, tipe, category, title, description, status,
+    sql: `SELECT id_complain, id_penghuni, tipe, category, kelompok, subkategori, kategori_lainnya,
+                 title, description, status,
                  reported_at, resolved_at, response_note, responded_by, responded_at
           FROM tenant_complain
           ${semua ? '' : `WHERE status IN (${STATUS_TERBUKA.map(() => '?').join(', ')})`}
@@ -74,7 +78,7 @@ export async function GET(req: NextRequest) {
       id,
       penghuni: labelPenghuni(penghuni.get(idp), idp),
       tipe: String(r.tipe ?? 'Komplain'),
-      kategori: String(r.category ?? ''),
+      kategori: teksKategori(r as unknown as BarisKategori),
       judul: String(r.title ?? ''),
       isi: String(r.description ?? ''),
       status: normalisasiStatus(String(r.status ?? '')),
@@ -123,7 +127,8 @@ export async function PATCH(req: NextRequest) {
 
   const db = turso();
   const sebelum = await db.execute({
-    sql: 'SELECT status, response_note, resolved_at, tipe, category, title, id_penghuni FROM tenant_complain WHERE id_complain = ?',
+    sql: `SELECT status, response_note, resolved_at, tipe, category, kelompok, subkategori, kategori_lainnya, title, id_penghuni
+          FROM tenant_complain WHERE id_complain = ?`,
     args: [id]
   });
   if (sebelum.rows.length === 0) {
@@ -156,9 +161,7 @@ export async function PATCH(req: NextRequest) {
   let warning: string | undefined;
   try {
     const p = sebelum.rows[0];
-    const kerusakan =
-      String(p.tipe ?? 'Komplain').toLowerCase() === 'komplain' &&
-      KATEGORI_PENGADUAN_KERUSAKAN.some((k) => k.toLowerCase() === String(p.category ?? '').toLowerCase());
+    const kerusakan = kerusakanKamar(p);
     if (kerusakan && status === 'Diproses') {
       // Hanya pengaduan penghuni AKTIF yang memasang Maintenance; penghuni yang sudah checkout tidak.
       const kamar = (
@@ -171,7 +174,7 @@ export async function PATCH(req: NextRequest) {
           noKamar: String(kamar),
           sumber: 'pengaduan',
           ref: id,
-          alasan: `Pengaduan ${String(p.category)}: ${String(p.title ?? '')}`.slice(0, 200),
+          alasan: `Pengaduan ${teksKategori(p as unknown as BarisKategori)}: ${String(p.title ?? '')}`.slice(0, 200),
           oleh: user.username
         });
       }

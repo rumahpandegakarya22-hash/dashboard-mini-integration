@@ -123,6 +123,18 @@ test('laporan admin: baris pelanggaran dan kecelakaan dari database tampil di la
   assert.match(h, /<td>Total Kecelakaan Kerja<\/td><td>1<\/td>/);
 });
 
+test('kinerja admin: entri tanpaTanggal ikut total, lampiran sebagai bulan, dan grafik di titik Anonim', () => {
+  const d = susunKinerjaAdmin(periode, dibuat, [
+    fb(),
+    fb({ tanggal: '2026-06', kamar: '-', deskripsi: 'Anonim', status: 'Menunggu', tanpaTanggal: true }),
+  ], [], []);
+  assert.equal(d.feedback.total, 2);
+  assert.equal(d.feedback.proses, 1);
+  assert.equal(d.grafik.mingguan.feedback.reduce((n, t) => n + t.nilai, 0), 2);
+  assert.match(htmlKinerjaAdmin(d), />Anonim<\/text>/);
+  assert.match(htmlKinerjaAdmin(d), /<td>Juni 2026<\/td><td>-<\/td><td>Kebersihan<\/td><td>Anonim<\/td><td>Menunggu<\/td>/);
+});
+
 test('ambilPelanggaran: catatan void dan dibatalkan tidak ikut laporan', async () => {
   const db = await dbUji();
   const sql = "INSERT INTO pelanggaran_peraturan (tanggal, id_penghuni, jenis, deskripsi, status, void_pada) VALUES ('2026-06-10', 'KTD-1', ?, 'x', ?, ?)";

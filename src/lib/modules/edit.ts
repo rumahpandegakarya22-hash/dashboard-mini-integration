@@ -30,6 +30,7 @@ import {
   required
 } from '../core/validate';
 import { MODULES } from './registry';
+import { isianKategori, susunKategori } from '../kategori-pengaduan';
 import type { InsertConfig } from './handlers/helpers';
 import { surveyInsertCfg } from './handlers/survey';
 import { leadsInsertCfg } from './handlers/leads';
@@ -499,7 +500,9 @@ const feedbackEdit: CustomEditCfg = {
   list: async () => {
     const [fb, cmp, tenants] = await Promise.all([
       turso().execute('SELECT id_feedback, id_penghuni, category, deskripsi, status FROM feedback ORDER BY id_feedback DESC LIMIT 10'),
-      turso().execute('SELECT id_complain, id_penghuni, category, description, status, reported_at FROM tenant_complain ORDER BY reported_at DESC LIMIT 10'),
+      turso().execute(`SELECT id_complain, id_penghuni, tipe, category, kelompok, subkategori, kategori_lainnya,
+                              description, status, reported_at
+                       FROM tenant_complain ORDER BY reported_at DESC LIMIT 10`),
       getActiveTenants()
     ]);
     const labelById: Record<string, string> = {};
@@ -508,14 +511,15 @@ const feedbackEdit: CustomEditCfg = {
     const out: EditEntry[] = [];
     for (const r of cmp.rows) {
       const tanggal = String(r.reported_at ?? '').slice(0, 10);
+      const tipe = String(r.tipe ?? 'Komplain');
       out.push({
         ref: `cmp-${r.id_complain}`,
-        label: `Komplain · ${fmtTanggal(tanggal)} · ${labelById[String(r.id_penghuni)] ?? r.id_penghuni}`,
+        label: `${tipe} · ${fmtTanggal(tanggal)} · ${labelById[String(r.id_penghuni)] ?? r.id_penghuni}`,
         values: {
           tanggal,
           sumber: labelById[String(r.id_penghuni)] ?? '',
-          kategoriFeedback: 'Komplain',
-          kategoriTerkait: String(r.category ?? ''),
+          kategoriFeedback: tipe,
+          ...isianKategori(r, tipe),
           isi: String(r.description ?? ''),
           status: String(r.status ?? '')
         }
@@ -543,28 +547,31 @@ const feedbackEdit: CustomEditCfg = {
     const tanggal = parseDateISO(String(values.tanggal ?? ''));
     const sumber = required(values.sumber, 'Sumber');
     const kategoriFeedback = required(values.kategoriFeedback, 'Kategori Feedback');
-    const kategoriTerkait = required(values.kategoriTerkait, 'Terkait');
     const isi = required(values.isi, 'Isi');
     const status = required(values.status, 'Status');
     const tenant = await getTenantByLabel(sumber);
     if (!tenant) throw new Error(`Penghuni "${sumber}" tidak ditemukan di Database Penghuni.`);
 
     if (ref.startsWith('cmp-')) {
-      if (!isKomplain(kategoriFeedback)) {
-        throw new Error('Entri ini tercatat sebagai Komplain — mengubah jenis ke Saran/Kritik tidak didukung dari edit. Input baru saja.');
-      }
+      const k = susunKategori(values, kategoriFeedback);
+      // Filter tipe menjaga jenis tidak berubah: kolom tipe sengaja tidak ikut di-SET.
       const res = await turso().execute({
-        sql: `UPDATE tenant_complain SET id_penghuni = ?, category = ?, title = ?, description = ?, status = ?, reported_at = ?
-              WHERE id_complain = ?`,
-        args: [tenant.id, kategoriTerkait, isi.slice(0, 100), isi, status, tanggal, ref.slice(4)]
+        sql: `UPDATE tenant_complain SET id_penghuni = ?, category = ?, kelompok = ?, subkategori = ?, kategori_lainnya = ?,
+                     title = ?, description = ?, status = ?, reported_at = ?
+              WHERE id_complain = ? AND COALESCE(tipe, 'Komplain') = ?`,
+        args: [tenant.id, k.category, k.kelompok, k.subkategori, k.kategori_lainnya,
+          isi.slice(0, 100), isi, status, tanggal, ref.slice(4), kategoriFeedback]
       });
-      if (res.rowsAffected === 0) throw new Error('Komplain tidak ditemukan (mungkin sudah dihapus).');
+      if (res.rowsAffected === 0) {
+        throw new Error('Entri tidak ditemukan atau jenisnya diubah (tidak didukung dari edit).');
+      }
       return;
     }
     if (ref.startsWith('fb-')) {
       if (isKomplain(kategoriFeedback)) {
         throw new Error('Entri ini tercatat sebagai Saran/Kritik — mengubah jenis ke Komplain tidak didukung dari edit. Input baru saja.');
       }
+      const kategoriTerkait = required(values.kategoriTerkait, 'Terkait');
       const res = await turso().execute({
         sql: `UPDATE feedback SET id_penghuni = ?, nama = ?, no_kamar = ?, category = ?, deskripsi = ?, status = ?,
                      reported_at = ?
