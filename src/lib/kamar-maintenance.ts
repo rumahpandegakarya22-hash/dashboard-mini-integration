@@ -11,7 +11,7 @@ import {
   type SumberMaintenance
 } from './kamar-maintenance-db';
 
-export { KATEGORI_PENGADUAN_KERUSAKAN, nomorKamar, type SumberMaintenance } from './kamar-maintenance-db';
+export { kerusakanKamar, nomorKamar, type SumberMaintenance } from './kamar-maintenance-db';
 
 /* Pembungkus aplikasi: klien Turso asli + cache master kamar dibuang setelah status berubah. */
 

@@ -6,7 +6,7 @@ import { writeAudit } from '@/lib/core/audit';
 import { teksKategori } from '@/lib/kategori-pengaduan';
 import { isStatusPengaduan, normalisasiStatus, STATUS_TERBUKA } from '@/lib/core/complain';
 import { getPenghuniByIds, labelPenghuni, urlBerkas } from '@/lib/teman-rara';
-import { KATEGORI_PENGADUAN_KERUSAKAN, bukaMaintenanceKamar, tutupMaintenanceRef } from '@/lib/kamar-maintenance';
+import { kerusakanKamar, bukaMaintenanceKamar, tutupMaintenanceRef } from '@/lib/kamar-maintenance';
 
 /**
  * Merespons pengaduan penghuni (dilaporkan dari aplikasi Teman Rara).
@@ -161,9 +161,7 @@ export async function PATCH(req: NextRequest) {
   let warning: string | undefined;
   try {
     const p = sebelum.rows[0];
-    const kerusakan =
-      String(p.tipe ?? 'Komplain').toLowerCase() === 'komplain' &&
-      KATEGORI_PENGADUAN_KERUSAKAN.some((k) => k.toLowerCase() === String(p.category ?? '').toLowerCase());
+    const kerusakan = kerusakanKamar(p);
     if (kerusakan && status === 'Diproses') {
       // Hanya pengaduan penghuni AKTIF yang memasang Maintenance; penghuni yang sudah checkout tidak.
       const kamar = (

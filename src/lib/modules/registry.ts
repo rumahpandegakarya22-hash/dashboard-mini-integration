@@ -505,9 +505,8 @@ export const MODULES: ModuleMeta[] = [
     // (atas) + panel menanggapi pengaduan dari aplikasi Teman Rara (bawah).
     title: 'Feedback & Pengaduan',
     ready: true,
-    // Improvement v1.1 §7: data masuk database Turso — Kategori "Komplain" → tabel
-    // tenant_complain, selain itu (Saran/Kritik) → tabel feedback. Kedua tabel punya
-    // CHECK constraint kolom category, makanya pilihan kategori tetap di bawah (lihat kategori-pengaduan.ts).
+    // Semua jenis (Komplain, Saran, Kritik) masuk tenant_complain, dibedakan kolom tipe.
+    // Kolom category punya CHECK constraint, makanya pilihan kategori tetap (lihat kategori-pengaduan.ts).
     fields: [
       { name: 'tanggal', label: 'Tanggal', type: 'date', required: true, defaultToday: true },
       {
@@ -525,8 +524,9 @@ export const MODULES: ModuleMeta[] = [
         type: 'select-async',
         required: true,
         master: 'setting:LOGBOOK_FEEDBACK:SETTING:Kategori',
-        helpText: 'Komplain dicatat sebagai keluhan penghuni (tenant complain); Saran/Kritik masuk log feedback.'
+        helpText: 'Komplain, Saran, dan Kritik tersimpan di daftar Pengaduan Penghuni, dibedakan menurut jenisnya.'
       },
+      // Nilai showIf 'Komplain'/'Saran'/'Kritik' harus sama dengan Settings LOGBOOK_FEEDBACK kolom Kategori.
       {
         name: 'kelompok',
         label: 'Kelompok',

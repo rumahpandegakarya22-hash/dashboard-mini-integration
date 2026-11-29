@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient, type Client } from '@libsql/client';
-import { bukaMaintenance, tutupMaintenance, tutupMaintenanceKamar, selaraskanStatus, selaraskanSemua } from './kamar-maintenance-db';
+import { kerusakanKamar, bukaMaintenance, tutupMaintenance, tutupMaintenanceKamar, selaraskanStatus, selaraskanSemua } from './kamar-maintenance-db';
 import { DDL_KAMAR_MAINTENANCE, pastikanSkemaKamar } from './kamar-maintenance-skema';
 import { readFileSync } from 'node:fs';
 
@@ -106,4 +106,14 @@ test('selaraskanSemua: pratinjau tidak menulis; Maintenance tanpa pemicu dilewat
   await selaraskanSemua(db, true);
   assert.equal(await status(db, 7), 'Booking');
   assert.equal(await status(db, 8), 'Maintenance');
+});
+
+test('kerusakanKamar: komplain fasilitas umum tidak dihitung kerusakan kamar', () => {
+  const dasar = { tipe: 'Komplain', category: 'Listrik' };
+  assert.equal(kerusakanKamar({ ...dasar, kelompok: 'Fasilitas Umum' }), false);
+  assert.equal(kerusakanKamar({ ...dasar, kelompok: 'Fasilitas Kamar' }), true);
+  assert.equal(kerusakanKamar({ ...dasar, kelompok: null }), true);
+  assert.equal(kerusakanKamar({ tipe: null, category: 'ac', kelompok: null }), true);
+  assert.equal(kerusakanKamar({ ...dasar, tipe: 'Saran', kelompok: null }), false);
+  assert.equal(kerusakanKamar({ ...dasar, category: 'Internet', kelompok: 'Fasilitas Kamar' }), false);
 });

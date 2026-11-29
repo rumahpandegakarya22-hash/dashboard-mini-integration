@@ -19,6 +19,15 @@ export const STATUS_BOOKING_AKTIF = ['Pending', 'Konfirmasi'];
 /** Kategori pengaduan Teman Rara yang berarti kerusakan fisik kamar/fasilitas. */
 export const KATEGORI_PENGADUAN_KERUSAKAN = ['Listrik', 'Air', 'AC', 'Fasilitas'];
 
+/** Apakah pengaduan ini kerusakan di kamar pelapor. Kelompok NULL = baris lama, tetap dihitung. */
+export function kerusakanKamar(p: Record<string, unknown>): boolean {
+  return (
+    String(p.tipe ?? 'Komplain').toLowerCase() === 'komplain' &&
+    p.kelompok !== 'Fasilitas Umum' &&
+    KATEGORI_PENGADUAN_KERUSAKAN.some((k) => k.toLowerCase() === String(p.category ?? '').toLowerCase())
+  );
+}
+
 export const nomorKamar = (v: unknown): string => String(Number(String(v ?? '').replace(/\D/g, '')) || '').trim();
 
 async function hitung(db: Client, sql: string, args: (string | number)[]): Promise<number> {
