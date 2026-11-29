@@ -7,8 +7,10 @@ import { argTanggal, kondisiTanggal } from '../tanggal';
 import { barisAdmin, type BarisKpi } from '../kpi-laporan';
 import { hitungKemunculan, perMinggu, type Titik } from '../grafik';
 import { ambilKpiLaporan } from './kpi';
+import { labelBulan } from '../periode';
+import { komplainAnonimUntukLaporan } from '../../masukan-anonim-db';
 
-export interface FeedbackMentah { tanggal: string; kamar: string | null; kategori: string | null; deskripsi: string; status: string }
+export interface FeedbackMentah { tanggal: string; kamar: string | null; kategori: string | null; deskripsi: string; status: string; tanpaTanggal?: boolean }
 export interface PelanggaranRow { tanggal: string; jenis: string; deskripsi: string; pihak: string; tindakan: string }
 export interface KecelakaanRow { tanggal: string; lokasi: string; petugas: string; kronologi: string; tindakan: string }
 
@@ -89,7 +91,7 @@ export function susunKinerjaAdmin(
     kecelakaan: { total: kecelakaan.length, lokasi: teratas(kecelakaan.map(k => k.lokasi)) },
     lampiran: {
       // Hanya No. Kamar, tanpa nama/telepon penghuni.
-      feedback: feedback.map((f, i) => [tglMentah(f.tanggal), f.kamar?.trim() || '-', f.kategori?.trim() || '-', f.deskripsi, status[i]]),
+      feedback: feedback.map((f, i) => [f.tanpaTanggal ? labelBulan(f.tanggal) : tglMentah(f.tanggal), f.kamar?.trim() || '-', f.kategori?.trim() || '-', f.deskripsi, status[i]]),
       pelanggaran: pelanggaran.map(p => [tglMentah(p.tanggal), p.jenis, p.deskripsi, p.pihak, p.tindakan]),
       kecelakaan: kecelakaan.map(k => [tglMentah(k.tanggal), k.lokasi, k.petugas, k.kronologi, k.tindakan]),
     },
@@ -99,7 +101,7 @@ export function susunKinerjaAdmin(
       jenisPelanggaran: hitungKemunculan(pelanggaran.map(p => p.jenis)),
       lokasiKecelakaan: hitungKemunculan(kecelakaan.map(k => k.lokasi)),
       mingguan: {
-        feedback: perMinggu(feedback.map(f => ({ tanggal: f.tanggal })), periode),
+        feedback: perMinggu(feedback.filter(f => !f.tanpaTanggal).map(f => ({ tanggal: f.tanggal })), periode),
         pelanggaran: perMinggu(pelanggaran.map(p => ({ tanggal: p.tanggal })), periode),
         kecelakaan: perMinggu(kecelakaan.map(k => ({ tanggal: k.tanggal })), periode),
       },
@@ -109,8 +111,8 @@ export function susunKinerjaAdmin(
 }
 
 export async function ambilKinerjaAdmin(periode: Periode, dibuat: Date = new Date()): Promise<DataKinerjaAdmin> {
-  // Sumber feedback = tenant_complain (ditulis modul Feedback & aplikasi penghuni); tabel `feedback` lama kosong.
-  const [res, pelanggaran, kecelakaan, dataKpi] = await Promise.all([
+  // Sumber feedback = tenant_complain (ditulis modul Feedback & aplikasi penghuni) + komplain anonim; tabel `feedback` lama kosong.
+  const [res, anonim, pelanggaran, kecelakaan, dataKpi] = await Promise.all([
     turso().execute({
       sql: `SELECT substr(c.reported_at, 1, 10) AS tanggal,
                    (SELECT t.no_kamar FROM active_tenant t WHERE t.id_penghuni = c.id_penghuni LIMIT 1) AS no_kamar, c.category, c.description, c.status
@@ -118,6 +120,7 @@ export async function ambilKinerjaAdmin(periode: Periode, dibuat: Date = new Dat
             WHERE ${kondisiTanggal('c.reported_at')} ORDER BY c.reported_at, c.id_complain`,
       args: argTanggal(periode),
     }),
+    komplainAnonimUntukLaporan(turso(), periode),
     ambilPelanggaran(periode),
     ambilKecelakaan(periode),
     ambilKpiLaporan(periode, dibuat, 'admin_finance'),
@@ -125,10 +128,13 @@ export async function ambilKinerjaAdmin(periode: Periode, dibuat: Date = new Dat
   const teks = (v: unknown) => (v == null ? null : String(v));
   return susunKinerjaAdmin(
     periode, dibuat,
-    res.rows.map(r => ({
-      tanggal: String(r.tanggal), kamar: teks(r.no_kamar), kategori: teks(r.category),
-      deskripsi: teks(r.description) ?? '', status: teks(r.status) ?? '',
-    })),
+    [
+      ...res.rows.map(r => ({
+        tanggal: String(r.tanggal), kamar: teks(r.no_kamar), kategori: teks(r.category),
+        deskripsi: teks(r.description) ?? '', status: teks(r.status) ?? '',
+      })),
+      ...anonim,
+    ],
     pelanggaran, kecelakaan, barisAdmin(dataKpi),
   );
 }

@@ -11,6 +11,11 @@ export function namaBulan(m: number): string {
   return BULAN[m - 1];
 }
 
+// 'YYYY-MM' -> 'Juni 2026'
+export function labelBulan(kode: string): string {
+  return `${namaBulan(Number(kode.slice(5, 7)))} ${kode.slice(0, 4)}`;
+}
+
 const dua = (n: number) => String(n).padStart(2, '0');
 
 // 'en-CA' menghasilkan YYYY-MM-DD; dipakai agar bulan "sekarang" mengikuti WIB, bukan UTC server.

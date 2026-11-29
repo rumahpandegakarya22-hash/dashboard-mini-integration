@@ -4,21 +4,22 @@ import { useEffect, useState } from 'react';
 import { CircleAlert, LoaderCircle, MessageSquareWarning, Paperclip } from 'lucide-react';
 import { STATUS_PENGADUAN, type StatusPengaduan } from '@/lib/core/complain';
 import OriginSelect from '@/components/ui/OriginSelect';
+import { labelBulan } from '@/lib/laporan-bulanan/periode';
 
 interface Aduan {
   id: string;
-  penghuni: string;
+  penghuni?: string; // kosong pada masukan anonim
   tipe: string; // Saran / Kritik / Komplain — panel ini menampilkan ketiganya
   kategori: string;
   judul: string;
   isi: string;
   status: StatusPengaduan;
   dilaporkan: string;
-  selesai: string | null;
+  selesai?: string | null;
   tanggapan: string;
   ditanggapiOleh: string | null;
   ditanggapiPada: string | null;
-  foto: string[];
+  foto?: string[];
 }
 
 const KELAS_STATUS: Record<StatusPengaduan, string> = {
@@ -28,7 +29,10 @@ const KELAS_STATUS: Record<StatusPengaduan, string> = {
   Dibatalkan: 'prio-badge'
 };
 
-export default function PengaduanPanel() {
+export default function PengaduanPanel({ anonim = false }: { anonim?: boolean }) {
+  const endpoint = anonim ? '/api/ops/masukan-anonim' : '/api/ops/pengaduan';
+  const judulPanel = anonim ? 'Masukan Anonim' : 'Pengaduan Penghuni';
+  const sebutan = anonim ? 'masukan anonim' : 'pengaduan';
   const [data, setData] = useState<Aduan[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -41,7 +45,7 @@ export default function PengaduanPanel() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/ops/pengaduan${filterSemua ? '?filter=semua' : ''}`);
+      const res = await fetch(`${endpoint}${filterSemua ? '?filter=semua' : ''}`);
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Gagal memuat pengaduan.');
       setData(json.data);
@@ -68,14 +72,18 @@ export default function PengaduanPanel() {
     setError('');
     setSukses('');
     try {
-      const res = await fetch('/api/ops/pengaduan', {
+      const res = await fetch(endpoint, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: a.id, status: d.status, tanggapan: d.tanggapan })
       });
       const json = await res.json();
+      if (res.status === 409) await load(); // dibatalkan penghuni sejak daftar dimuat
       if (!res.ok) throw new Error(json.error || 'Gagal menyimpan.');
-      setSukses(`Pengaduan "${a.judul}" diperbarui jadi ${d.status}. Penghuni dapat notifikasi di sinkronisasi harian berikutnya.`);
+      setSukses(
+        `${anonim ? 'Masukan' : 'Pengaduan'} "${a.judul}" diperbarui jadi ${d.status}. ` +
+          (anonim ? 'Penghuni bisa membaca tanggapan di aplikasi.' : 'Penghuni dapat notifikasi di sinkronisasi harian berikutnya.')
+      );
       await load();
     } catch (e: any) {
       setError(e.message || 'Gagal menyimpan.');
@@ -88,9 +96,9 @@ export default function PengaduanPanel() {
     setDraft((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
 
   return (
-    <section aria-label="Pengaduan Penghuni" style={{ marginTop: 28 }}>
+    <section aria-label={judulPanel} style={{ marginTop: 28 }}>
       <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <MessageSquareWarning size={16} /> Pengaduan Penghuni
+        <MessageSquareWarning size={16} /> {judulPanel}
         {data && <span className="count-badge">{data.length}</span>}
       </h2>
 
@@ -130,7 +138,7 @@ export default function PengaduanPanel() {
       </div>
 
       {loading && (
-        <div className="card" aria-busy="true" aria-label="Memuat pengaduan">
+        <div className="card" aria-busy="true" aria-label={`Memuat ${sebutan}`}>
           <div className="skeleton" style={{ height: 20, width: '45%' }} />
           <div className="skeleton" style={{ height: 72, marginTop: 14 }} />
           <div className="skeleton" style={{ height: 72, marginTop: 10 }} />
@@ -140,7 +148,7 @@ export default function PengaduanPanel() {
       {!loading && data?.length === 0 && (
         <div className="card">
           <p className="muted" style={{ margin: 0 }}>
-            {semua ? 'Belum ada pengaduan sama sekali.' : 'Tidak ada pengaduan yang perlu ditindak. Rapi.'}
+            {semua ? `Belum ada ${sebutan} sama sekali.` : `Tidak ada ${sebutan} yang perlu ditindak. Rapi.`}
           </p>
         </div>
       )}
@@ -156,19 +164,21 @@ export default function PengaduanPanel() {
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                 <span className={KELAS_STATUS[a.status]}>{a.status}</span>
                 <span className="muted" style={{ fontSize: '0.8125rem', minWidth: 0, overflowWrap: 'anywhere' }}>
-                  {a.tipe} · {a.kategori} · {a.dilaporkan}
+                  {a.tipe} · {a.kategori} · {anonim ? labelBulan(a.dilaporkan) : a.dilaporkan}
                 </span>
               </div>
 
               <h3 style={{ fontSize: '1rem', margin: '8px 0 2px' }}>{a.judul}</h3>
-              <p className="muted" style={{ margin: 0, fontSize: '0.8125rem' }}>
-                {a.penghuni}
-              </p>
+              {!anonim && (
+                <p className="muted" style={{ margin: 0, fontSize: '0.8125rem' }}>
+                  {a.penghuni}
+                </p>
+              )}
               {a.isi && (
                 <p style={{ fontSize: '0.875rem', whiteSpace: 'pre-line', marginTop: 10 }}>{a.isi}</p>
               )}
 
-              {a.foto.length > 0 && (
+              {!anonim && a.foto && a.foto.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
                   {a.foto.map((url) => (
                     <a key={url} href={url} target="_blank" rel="noreferrer" className="btn-plain">
@@ -185,41 +195,54 @@ export default function PengaduanPanel() {
                 </p>
               )}
 
-              <div className="field" style={{ marginTop: 12 }}>
-                <label htmlFor={`status-${a.id}`}>Status</label>
-                <OriginSelect
-                  id={`status-${a.id}`}
-                  ariaLabel="Status"
-                  value={d.status}
-                  onChange={(v) => ubah(a.id, { status: v as StatusPengaduan })}
-                  options={STATUS_PENGADUAN.map((s) => ({ value: s, label: s }))}
-                />
-              </div>
+              {anonim && a.status === 'Dibatalkan' ? (
+                <>
+                  {a.tanggapan && (
+                    <p style={{ fontSize: '0.875rem', whiteSpace: 'pre-line', marginTop: 10 }}>Tanggapan: {a.tanggapan}</p>
+                  )}
+                  <p className="help">Sudah dibatalkan, tidak bisa diubah.</p>
+                </>
+              ) : (
+                <>
+                  <div className="field" style={{ marginTop: 12 }}>
+                    <label htmlFor={`status-${a.id}`}>Status</label>
+                    <OriginSelect
+                      id={`status-${a.id}`}
+                      ariaLabel="Status"
+                      value={d.status}
+                      onChange={(v) => ubah(a.id, { status: v as StatusPengaduan })}
+                      options={STATUS_PENGADUAN.map((s) => ({ value: s, label: s }))}
+                    />
+                  </div>
 
-              <div className="field">
-                <label htmlFor={`tanggapan-${a.id}`}>
-                  Tanggapan {menutup && <span className="req">*</span>}
-                </label>
-                <textarea
-                  id={`tanggapan-${a.id}`}
-                  rows={3}
-                  maxLength={2000}
-                  value={d.tanggapan}
-                  placeholder="Ditulis untuk penghuni — jelaskan tindakan atau alasannya."
-                  onChange={(e) => ubah(a.id, { tanggapan: e.target.value })}
-                />
-                <p className="help">Tampil di aplikasi Teman Rara.</p>
-              </div>
+                  <div className="field">
+                    <label htmlFor={`tanggapan-${a.id}`}>
+                      Tanggapan {menutup && <span className="req">*</span>}
+                    </label>
+                    <textarea
+                      id={`tanggapan-${a.id}`}
+                      rows={3}
+                      maxLength={2000}
+                      value={d.tanggapan}
+                      placeholder="Ditulis untuk penghuni — jelaskan tindakan atau alasannya."
+                      onChange={(e) => ubah(a.id, { tanggapan: e.target.value })}
+                    />
+                    <p className="help">
+                      {anonim ? 'Penghuni bisa membaca tanggapan di aplikasi.' : 'Tampil di aplikasi Teman Rara.'}
+                    </p>
+                  </div>
 
-              <button
-                type="button"
-                className="btn"
-                disabled={busy === a.id || !berubah || (menutup && !d.tanggapan.trim())}
-                onClick={() => simpan(a)}
-              >
-                {busy === a.id && <LoaderCircle size={18} className="spin" />}
-                {busy === a.id ? 'Menyimpan...' : 'Simpan Tanggapan'}
-              </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={busy === a.id || !berubah || (menutup && !d.tanggapan.trim())}
+                    onClick={() => simpan(a)}
+                  >
+                    {busy === a.id && <LoaderCircle size={18} className="spin" />}
+                    {busy === a.id ? 'Menyimpan...' : 'Simpan Tanggapan'}
+                  </button>
+                </>
+              )}
             </div>
             );
           })}
