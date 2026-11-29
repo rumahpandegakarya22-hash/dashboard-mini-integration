@@ -2,6 +2,7 @@
 // id harus konsisten dengan MODULE_ACCESS di lib/roles.ts
 
 import type { FieldDef, FieldOption } from './types';
+import { KATEGORI as KATEGORI_PENGADUAN, KELOMPOK, SUBKATEGORI, LABEL_KATEGORI } from '../kategori-pengaduan';
 
 // Opsi statis modul maintenance (Turso-only, arahan 2026-07-19): nilai diambil dari
 // sheet SETTING LOG_INSPEKSI_PERAWATAN saat migrasi — sheet tidak dibaca lagi saat runtime.
@@ -506,7 +507,7 @@ export const MODULES: ModuleMeta[] = [
     ready: true,
     // Improvement v1.1 §7: data masuk database Turso — Kategori "Komplain" → tabel
     // tenant_complain, selain itu (Saran/Kritik) → tabel feedback. Kedua tabel punya
-    // CHECK constraint kolom category, makanya kategoriTerkait pilihan tetap di bawah.
+    // CHECK constraint kolom category, makanya pilihan kategori tetap di bawah (lihat kategori-pengaduan.ts).
     fields: [
       { name: 'tanggal', label: 'Tanggal', type: 'date', required: true, defaultToday: true },
       {
@@ -527,15 +528,53 @@ export const MODULES: ModuleMeta[] = [
         helpText: 'Komplain dicatat sebagai keluhan penghuni (tenant complain); Saran/Kritik masuk log feedback.'
       },
       {
+        name: 'kelompok',
+        label: 'Kelompok',
+        type: 'select',
+        required: true,
+        options: opsi([...KELOMPOK]),
+        showIf: { field: 'kategoriFeedback', equals: 'Komplain' }
+      },
+      {
+        name: 'subKamar',
+        label: 'Terkait',
+        type: 'select',
+        required: true,
+        options: opsi([...SUBKATEGORI['Fasilitas Kamar']]),
+        showIf: { field: 'kelompok', equals: 'Fasilitas Kamar' }
+      },
+      {
+        name: 'subUmum',
+        label: 'Terkait',
+        type: 'select',
+        required: true,
+        options: opsi([...SUBKATEGORI['Fasilitas Umum']]),
+        showIf: { field: 'kelompok', equals: 'Fasilitas Umum' }
+      },
+      {
         name: 'kategoriTerkait',
         label: 'Terkait',
         type: 'select',
         required: true,
-        // HARUS sama persis dgn CHECK(category) di tabel feedback & tenant_complain
-        options: ['Internet', 'Listrik', 'Air', 'AC', 'kebersihan', 'Keamanan', 'Fasilitas', 'Pelayanan', 'Lainnya'].map(
-          (v) => ({ value: v, label: v === 'kebersihan' ? 'Kebersihan' : v })
-        )
+        // value = CHECK(category) di tabel feedback & tenant_complain
+        options: KATEGORI_PENGADUAN.map((v) => ({ value: v, label: LABEL_KATEGORI[v] })),
+        showIf: { field: 'kategoriFeedback', equals: ['Saran', 'Kritik'] }
       },
+      // Urutan wajib: field acuan harus di atas turunannya (lihat resetTersembunyi).
+      ...(
+        [
+          ['lainnyaKamar', 'subKamar'],
+          ['lainnyaUmum', 'subUmum'],
+          ['lainnyaMasukan', 'kategoriTerkait']
+        ] as const
+      ).map(([name, acuan]): FieldDef => ({
+        name,
+        label: 'Sebutkan kategori lainnya',
+        type: 'text',
+        required: true,
+        placeholder: '3-100 karakter',
+        showIf: { field: acuan, equals: 'Lainnya' }
+      })),
       { name: 'isi', label: 'Isi', type: 'textarea', required: true },
       { name: 'status', label: 'Status', type: 'select-async', required: true, master: 'setting:LOGBOOK_FEEDBACK:SETTING:Status' }
     ]

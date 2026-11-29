@@ -155,7 +155,7 @@ export default function PengaduanPanel() {
             <div key={a.id} className="card border-beam">
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                 <span className={KELAS_STATUS[a.status]}>{a.status}</span>
-                <span className="muted" style={{ fontSize: '0.8125rem' }}>
+                <span className="muted" style={{ fontSize: '0.8125rem', minWidth: 0, overflowWrap: 'anywhere' }}>
                   {a.tipe} · {a.kategori} · {a.dilaporkan}
                 </span>
               </div>

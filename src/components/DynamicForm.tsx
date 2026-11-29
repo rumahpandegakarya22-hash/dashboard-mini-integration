@@ -17,6 +17,7 @@ import FlowButton from '@/components/ui/FlowButton';
 import OriginSelect from '@/components/ui/OriginSelect';
 import { GlassDateField } from '@/components/ui/GlassCalendar';
 import type { FieldDef, FieldOption, PreviewResult } from '@/lib/modules/types';
+import { resetTersembunyi, terlihat as isVisible } from '@/lib/modules/show-if';
 
 interface Props {
   moduleId: string;
@@ -141,16 +142,14 @@ export default function DynamicForm({ moduleId, fields, hasPreview, autoFillTrig
   }, [autoFillKey]);
 
   function update(name: string, val: string) {
-    const next = { ...values, [name]: val };
+    let next = { ...values, [name]: val };
     // Reset field yang bergantung ke field ini, biar tidak menyisakan pilihan yg jadi tidak valid.
     for (const f of fields) {
       if (f.dependsOn === name) next[f.name] = '';
     }
     // Reset field yang showIf-nya bergantung ke field ini dan jadi tidak terlihat lagi, biar tidak
     // menyisakan nilai lama dari field yang sudah disembunyikan (mis. ganti Jenis Pembayaran Sewa→DP).
-    for (const f of fields) {
-      if (f.showIf?.field === name && !isVisible(f, next)) next[f.name] = '';
-    }
+    next = resetTersembunyi(fields, next, name);
     setValues(next);
     if (!isEdit) localStorage.setItem(draftKey, JSON.stringify(next));
   }
@@ -413,13 +412,6 @@ function SuccessCheck() {
       />
     </svg>
   );
-}
-
-function isVisible(f: FieldDef, values: Record<string, string>): boolean {
-  if (!f.showIf) return true;
-  const val = values[f.showIf.field] ?? '';
-  const target = f.showIf.equals;
-  return Array.isArray(target) ? target.includes(val) : val === target;
 }
 
 /**
