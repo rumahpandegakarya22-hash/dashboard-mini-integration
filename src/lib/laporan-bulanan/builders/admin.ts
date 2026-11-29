@@ -37,7 +37,8 @@ export async function ambilPelanggaran(periode: Periode, db: Client = turso()): 
   const res = await db.execute({
     sql: `SELECT p.tanggal, p.jenis, p.deskripsi, p.tindakan, o.nama, o.no_kamar
           FROM pelanggaran_peraturan p LEFT JOIN occupancy_history o ON o.id_penghuni = p.id_penghuni
-          WHERE ${kondisiTanggal('p.tanggal')} ORDER BY p.tanggal, p.id`,
+          WHERE ${kondisiTanggal('p.tanggal')} AND p.void_pada IS NULL AND COALESCE(p.status, '') <> 'dibatalkan'
+          ORDER BY p.tanggal, p.id`,
     args: argTanggal(periode),
   });
   return res.rows.map(r => ({

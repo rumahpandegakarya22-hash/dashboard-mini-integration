@@ -10,6 +10,7 @@ import { submitCheckout } from './checkout';
 import { autoFillCheckout } from './checkout-lookup';
 import { submitFeedback } from './feedback';
 import { submitInspeksiKebersihan } from './inspeksi-kebersihan';
+import { submitKegiatanCleaning } from './kegiatan-cleaning';
 import { submitLeads } from './leads';
 import { submitKonten } from './konten';
 import { submitPromosi } from './promosi';
@@ -22,7 +23,6 @@ import { submitTambahVendor } from './tambah-vendor';
 import { submitTambahWaitingList } from './tambah-waiting-list';
 import { submitKamarSiap } from './kamar-siap';
 import { submitKepuasanPenghuni } from './kepuasan-penghuni';
-import { submitPelanggaran } from './pelanggaran-peraturan';
 import { submitKecelakaan } from './kecelakaan-kerja';
 
 /**
@@ -45,6 +45,7 @@ export const HANDLERS: Record<string, SubmitHandler> = {
   checkout: submitCheckout,
   feedback: submitFeedback,
   'inspeksi-kebersihan': submitInspeksiKebersihan,
+  'kegiatan-cleaning': submitKegiatanCleaning,
   leads: submitLeads,
   konten: submitKonten,
   promosi: submitPromosi,
@@ -59,7 +60,6 @@ export const HANDLERS: Record<string, SubmitHandler> = {
   'tambah-waiting-list': submitTambahWaitingList,
   'kamar-siap': submitKamarSiap,
   'kepuasan-penghuni': submitKepuasanPenghuni,
-  'pelanggaran-peraturan': submitPelanggaran,
   'kecelakaan-kerja': submitKecelakaan
 };
 

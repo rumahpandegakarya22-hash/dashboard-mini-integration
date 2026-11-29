@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { ChevronLeft, Gavel, ShieldAlert } from 'lucide-react';
+import { ChevronLeft, Scale, ShieldAlert } from 'lucide-react';
 import { getSessionUser } from '@/lib/core/auth';
-import JenisPelanggaranPanel from '@/components/JenisPelanggaranPanel';
+import AturanPoinPanel from '@/components/AturanPoinPanel';
 
-export default async function AdminJenisPelanggaranPage() {
+export default async function AdminAturanPoinPage() {
   const user = await getSessionUser();
   if (!user) return null;
 
@@ -27,14 +27,14 @@ export default async function AdminJenisPelanggaranPage() {
     <>
       <header className="page-head">
         <span className="icon-tile lg" aria-hidden>
-          <Gavel size={24} />
+          <Scale size={24} />
         </span>
         <div>
-          <h1 style={{ fontSize: '1.375rem' }}>Jenis Pelanggaran</h1>
-          <p className="page-head-sub">Pilihan jenis di form Pelanggaran Peraturan</p>
+          <h1 style={{ fontSize: '1.375rem' }}>Aturan Poin</h1>
+          <p className="page-head-sub">Bobot pelanggaran, tangga sanksi, dan batas waktu</p>
         </div>
       </header>
-      <JenisPelanggaranPanel />
+      <AturanPoinPanel bisaUbah={user.role === 'owner'} />
     </>
   );
 }

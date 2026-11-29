@@ -40,7 +40,6 @@ import { KODE_KATEGORI, hitungWaktuTiket } from './handlers/maintenance';
 import { inspeksiFasilitasInsertCfg } from './handlers/inspeksi-fasilitas';
 import { fmtTanggal } from '../format-tanggal';
 import { csatInsertCfg } from './handlers/kepuasan-penghuni';
-import { pelanggaranInsertCfg } from './handlers/pelanggaran-peraturan';
 import { kecelakaanInsertCfg } from './handlers/kecelakaan-kerja';
 import { aktivitasFinansialEdit } from './edit-jurnal';
 import { vendorInsertCfg } from './handlers/tambah-vendor';
@@ -735,12 +734,6 @@ export const EDIT_CONFIGS: Record<string, EditCfg> = {
     insert: csatInsertCfg,
     fieldByColumn: { periode: 'periode', id_penghuni: 'penghuni', skor: 'skor', komentar: 'komentar' },
     labelFields: ['periode', 'penghuni', 'skor']
-  },
-  'pelanggaran-peraturan': {
-    kind: 'turso-row',
-    insert: pelanggaranInsertCfg,
-    fieldByColumn: { tanggal: 'tanggal', id_penghuni: 'penghuni', jenis: 'jenis', deskripsi: 'deskripsi', tindakan: 'tindakan' },
-    labelFields: ['tanggal', 'jenis']
   },
   'kecelakaan-kerja': {
     kind: 'turso-row',
