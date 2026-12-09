@@ -11,6 +11,7 @@ import { hanyaOwner } from '@/lib/kalkulator/skema';
 import AnalitikPage, { PILIHAN_RENTANG } from '@/components/dashboard/pages/AnalitikPage';
 import { ambilAnalitik } from '@/lib/analitik/ambil';
 import PanelPengecualian from '@/components/dashboard/PanelPengecualian';
+import KartuRisikoPerawatan from '@/components/dashboard/KartuRisikoPerawatan';
 import { kodeBulanJakarta } from '@/lib/laporan-bulanan/periode';
 
 export const dynamic = 'force-dynamic';
@@ -100,6 +101,7 @@ export default async function DashboardViewPage({
       to={sp.to}
     >
       {view === 'overview' && hanyaOwner(user.role) && <PanelPengecualian />}
+      {view === 'overview' && hanyaOwner(user.role) && <KartuRisikoPerawatan />}
       {isDash && view !== 'stok' ? (
         <OverviewFor which={view as OverviewKey} loaded={loaded} period={period} from={sp.from} to={sp.to} />
       ) : (

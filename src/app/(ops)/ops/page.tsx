@@ -7,9 +7,14 @@ import HomeMenu from '@/components/HomeMenu';
 import Joblist from '@/components/Joblist';
 import PendingAnnouncement from '@/components/PendingAnnouncement';
 import { bolehBukaLandingAdmin } from '@/lib/landing-admin';
-import PengingatTagihan from '@/components/PengingatTagihan';
+import { ringkasTagihan } from '@/lib/pengingat/ringkas';
 import { bolehLihatPengingat } from '@/lib/pengingat/tagihan';
 import { muatKartuTagihan } from '@/lib/pengingat/beranda';
+import KartuRingkas from '@/components/KartuRingkas';
+import { bolehLihatKri } from '@/lib/kri/akses';
+import { muatKri } from '@/lib/kri/muat';
+import { ringkasKri } from '@/lib/kri/hitung';
+import { bolehBukaStatusKamar } from '@/lib/pengingat/tagihan';
 
 export default async function HomePage() {
   const user = await getSessionUser();
@@ -31,12 +36,34 @@ export default async function HomePage() {
   const bolehTagihan = bolehLihatPengingat(user.role);
   const tagihan = bolehTagihan ? await muatKartuTagihan() : null;
 
+  const bolehKri = bolehLihatKri(user.role);
+  const kri = bolehKri ? await muatKri() : null;
+  const ringkasan = kri ? ringkasKri(kri) : null;
+
   // Improvement v1.1 §3: tabel joblist di atas grid menu modul; pengingat tagihan di atas keduanya.
   return (
     <>
       <HomeGreeting userName={user.name} roleLabel={ROLE_LABEL[user.role]} />
       <PendingAnnouncement role={user.role} />
-      {bolehTagihan && <PengingatTagihan daftar={tagihan} />}
+      {bolehTagihan && (
+        <KartuRingkas
+          judul="Tagihan"
+          href="/ops/admin/status-kamar"
+          gagal={!tagihan}
+          butir={tagihan ? ringkasTagihan(tagihan) : []}
+        />
+      )}
+      {bolehKri && (
+        <KartuRingkas
+          judul="Risiko Perawatan"
+          href="/ops/admin/risiko-perawatan"
+          gagal={!ringkasan}
+          butir={[
+            { label: 'lewat', jumlah: ringkasan?.lewat ?? 0, nada: 'merah' },
+            { label: 'akan datang', jumlah: ringkasan?.akan_datang ?? 0, nada: 'kuning' }
+          ]}
+        />
+      )}
       <Joblist rows={joblistRows} divisi={divisi} />
       <HomeMenu
         isOwner={user.role === 'owner'}
@@ -44,6 +71,8 @@ export default async function HomePage() {
         canLandingPage={bolehBukaLandingAdmin({ ops: user.role })}
         canRiwayatBayar={user.role === 'owner' || user.role === 'admin_finance' || user.role === 'sales'}
         canInspeksi={user.role === 'owner' || user.role === 'admin_finance' || user.role === 'operasional'}
+        canKamar={bolehBukaStatusKamar(user.role)}
+        canRisiko={bolehKri}
         canPreForm={canUsePreForm(user.role)}
         modules={visible}
       />

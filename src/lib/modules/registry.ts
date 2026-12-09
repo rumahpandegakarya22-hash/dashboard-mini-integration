@@ -717,8 +717,14 @@ export const MODULES: ModuleMeta[] = [
     ready: true,
     fields: [
       { name: 'tanggalJadwal', label: 'Tanggal Jadwal', type: 'date', required: true, defaultToday: true },
-      { name: 'tanggalSelesai', label: 'Tanggal Selesai', type: 'date', required: false },
-      { name: 'fasilitasItem', label: 'Fasilitas/Item', type: 'text', required: true },
+      {
+        name: 'fasilitasItem',
+        label: 'Fasilitas/Item',
+        type: 'select-async',
+        required: true,
+        master: 'kri-fasilitas',
+        helpText: 'Daftar fasilitas dikelola Owner di Pengaturan > Aturan KRI.'
+      },
       {
         name: 'jenisPerawatan',
         label: 'Jenis Perawatan',
@@ -763,6 +769,14 @@ export const MODULES: ModuleMeta[] = [
         type: 'select',
         required: true,
         options: OPSI_STATUS_MAINTENANCE
+      },
+      {
+        name: 'tanggalSelesai',
+        label: 'Tanggal Selesai',
+        type: 'date',
+        required: true,
+        defaultToday: true,
+        showIf: { field: 'status', equals: 'Selesai' }
       },
       { name: 'catatan', label: 'Catatan/Dokumentasi', type: 'textarea', required: false },
       {

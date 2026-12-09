@@ -4,6 +4,8 @@ import { guardOps } from '@/lib/core/routing';
 import { canAccess, canUseInventory, canUsePreForm, ROLE_LABEL } from '@/lib/core/roles';
 import { MODULES } from '@/lib/modules/registry';
 import AppShell from '@/components/AppShell';
+import { bolehBukaStatusKamar } from '@/lib/pengingat/tagihan';
+import { bolehLihatKri } from '@/lib/kri/akses';
 import { bolehBukaLandingAdmin } from '@/lib/landing-admin';
 
 /**
@@ -29,6 +31,8 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
         canLandingPage={bolehBukaLandingAdmin({ ops: user.role })}
         canRiwayatBayar={user.role === 'owner' || user.role === 'admin_finance' || user.role === 'sales'}
         canInspeksi={user.role === 'owner' || user.role === 'admin_finance' || user.role === 'operasional'}
+        canKamar={bolehBukaStatusKamar(user.role)}
+        canRisiko={bolehLihatKri(user.role)}
         canPreForm={canUsePreForm(user.role)}
         canInventory={canUseInventory(user.role)}
         hasDashboardAccess={!!s.dashboardUser} modules={visible}>

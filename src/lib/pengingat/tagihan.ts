@@ -28,6 +28,9 @@ export interface Tagihan extends BarisTagihan {
   selisih: number;
 }
 
+/** Halaman Status Kamar: tiga role pengelola kamar + Sales (hanya bagian tagihan). */
+export const bolehBukaStatusKamar = (role: Role): boolean => role === 'owner' || role === 'admin_finance' || role === 'operasional' || role === 'sales';
+
 export const bolehLihatPengingat = (role: Role): boolean => role === 'owner' || role === 'admin_finance' || role === 'sales';
 
 export function tahapDari(selisih: number): Tahap | null {

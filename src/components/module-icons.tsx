@@ -13,7 +13,7 @@ import {
   DoorOpen,
   FileCog,
   FileSignature,
-  Gavel, Scale,
+  Gavel, Scale, Gauge,
   Globe,
   Hammer,
   HardHat,
@@ -112,6 +112,7 @@ export const NAV_PENGATURAN: { href: string; label: string; icon: LucideIcon; ow
   { href: '/ops/admin/kontrak', label: 'Setting Kontrak Sewa', icon: FileSignature },
   { href: '/ops/admin/aset-tetap', label: 'Aset Tetap & Penyusutan', icon: Landmark },
   { href: '/ops/admin/aturan-poin', label: 'Aturan Poin', icon: Scale },
+  { href: '/ops/admin/aturan-kri', label: 'Aturan KRI', icon: Gauge, ownerOnly: true },
   { href: '/ops/admin/kamar', label: 'Kelola Harga Kamar', icon: Tag, ownerOnly: true },
   { href: '/ops/admin/rekening', label: 'Rekening Pembayaran', icon: Wallet, ownerOnly: true },
   { href: '/ops/admin/users', label: 'Kelola User', icon: Users, ownerOnly: true }
@@ -140,6 +141,9 @@ export const NAV_CHECKOUT: { href: string; label: string; icon: LucideIcon; admi
 
 /** Status Kamar (tombol Maintenance manual) — owner, admin_finance, operasional. */
 export const NAV_STATUS_KAMAR = { href: '/ops/admin/status-kamar', label: 'Status Kamar', icon: BedDouble };
+
+/** Risiko Perawatan (KRI) — owner, operasional. */
+export const NAV_RISIKO_PERAWATAN = { href: '/ops/admin/risiko-perawatan', label: 'Risiko Perawatan', icon: Gauge };
 
 /** Draft Info Admin (pengumuman siap kirim ke WhatsApp) — owner, admin_finance. */
 export const NAV_DRAFT_INFO = { href: '/ops/admin/draft-info', label: 'Draft Info Admin', icon: Megaphone };

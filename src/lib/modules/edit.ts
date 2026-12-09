@@ -35,7 +35,8 @@ import { surveyInsertCfg } from './handlers/survey';
 import { leadsInsertCfg } from './handlers/leads';
 import { kontenInsertCfg } from './handlers/konten';
 import { promosiInsertCfg } from './handlers/promosi';
-import { KODE_KATEGORI, hitungWaktuTiket } from './handlers/maintenance';
+import { KODE_KATEGORI, fasilitasDariForm, cocokkanFasilitas, hitungWaktuTiket, wajibTanggalSelesai } from './handlers/maintenance';
+import { fasilitasKri } from '../kri/db';
 import { inspeksiFasilitasInsertCfg } from './handlers/inspeksi-fasilitas';
 import { fmtTanggal } from '../format-tanggal';
 import { csatInsertCfg } from './handlers/kepuasan-penghuni';
@@ -191,18 +192,21 @@ function workOrderEdit(divisiAsal: 'Inspeksi' | 'Cleaning'): CustomEditCfg {
 const perawatanPreventifEdit: CustomEditCfg = {
   kind: 'custom',
   list: async () => {
-    const res = await turso().execute(
-      `SELECT id_tiket, tanggal_lapor, tanggal_selesai, sumber_laporan, lokasi_item, kategori, penyebab,
-              deskripsi_kerusakan, prioritas, pelaksana, vendor, biaya, status, catatan_dokumentasi
-       FROM maintenance_pm ORDER BY no_urut DESC LIMIT ${LIST_LIMIT}`
-    );
+    const [res, aktif] = await Promise.all([
+      turso().execute(
+        `SELECT id_tiket, tanggal_lapor, tanggal_selesai, sumber_laporan, lokasi_item, kategori, penyebab,
+                deskripsi_kerusakan, prioritas, pelaksana, vendor, biaya, status, catatan_dokumentasi
+         FROM maintenance_pm ORDER BY no_urut DESC LIMIT ${LIST_LIMIT}`
+      ),
+      fasilitasKri(turso())
+    ]);
     return res.rows.map((r) => ({
       ref: String(r.id_tiket),
       label: `${r.id_tiket} · ${fmtTanggal(r.tanggal_lapor)} · ${r.sumber_laporan} (${r.status})`,
       values: {
         tanggalJadwal: String(r.tanggal_lapor ?? ''),
         tanggalSelesai: String(r.tanggal_selesai ?? ''),
-        fasilitasItem: String(r.sumber_laporan ?? ''),
+        fasilitasItem: cocokkanFasilitas(String(r.sumber_laporan ?? ''), aktif),
         jenisPerawatan: String(r.lokasi_item ?? ''),
         kategori: String(r.kategori ?? ''),
         penyebab: String(r.penyebab ?? ''),
@@ -220,6 +224,9 @@ const perawatanPreventifEdit: CustomEditCfg = {
     const kategori = required(values.kategori, 'Kategori');
     const kode = KODE_KATEGORI[kategori];
     if (!kode) throw new Error(`Kategori tidak valid: "${kategori}".`);
+    const status = required(values.status, 'Status');
+    const tanggalSelesai = wajibTanggalSelesai(status, values.tanggalSelesai);
+    const fasilitas = fasilitasDariForm(values, await fasilitasKri(turso()));
     const res = await turso().execute({
       sql: `UPDATE maintenance_pm SET tanggal_lapor = ?, tanggal_selesai = ?, sumber_laporan = ?, lokasi_item = ?,
                    kategori = ?, kode = ?, penyebab = ?, deskripsi_kerusakan = ?, prioritas = ?, pelaksana = ?,
@@ -227,8 +234,8 @@ const perawatanPreventifEdit: CustomEditCfg = {
             WHERE id_tiket = ?`,
       args: [
         parseDateISO(String(values.tanggalJadwal ?? '')),
-        values.tanggalSelesai ? parseDateISO(String(values.tanggalSelesai)) : null,
-        required(values.fasilitasItem, 'Fasilitas/Item'),
+        tanggalSelesai,
+        fasilitas,
         required(values.jenisPerawatan, 'Jenis Perawatan'),
         kategori,
         kode,
@@ -238,7 +245,7 @@ const perawatanPreventifEdit: CustomEditCfg = {
         required(values.pelaksana, 'Pelaksana'),
         String(values.vendor ?? '').trim() || null,
         values.biaya ? parseRupiah(values.biaya as string | number) : null,
-        required(values.status, 'Status'),
+        status,
         String(values.catatan ?? '').trim() || null,
         ref
       ]
