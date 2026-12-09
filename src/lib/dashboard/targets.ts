@@ -1,5 +1,5 @@
 /* =========================================================================
-   Target KPI: daftar definisi + nilai bawaan (dari SOW-DRAFT.md).
+   Target KPI: daftar definisi + nilai bawaan (nilai bawaan, bisa diubah Owner).
    Nilai yang berlaku = tabel `kpi_target` bila ada barisnya, kalau tidak nilai bawaan.
    Modul murni (tanpa DB) supaya bisa dipakai server dan client.
    ========================================================================= */

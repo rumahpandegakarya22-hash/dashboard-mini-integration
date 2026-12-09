@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Client } from '@libsql/client';
 import { aturFasilitas, bacaAturan, bacaFasilitas, bacaKri, fasilitasKri, GalatKri, simpanAturan, tambahFasilitas } from './db';
-import { dbUjiKri, pastikanFasilitas, tambahTiket } from './db-uji';
+import { dbUjiKri, tambahTiket } from './db-uji';
 import type { AturanKriInput } from './skema';
 
 const HARI = '2026-12-09';

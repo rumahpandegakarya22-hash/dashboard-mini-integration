@@ -1,0 +1,243 @@
+# Catatan Teknis — Keputusan Desain Fitur
+
+Ringkasan tujuan dan keputusan tiap fitur yang sudah dibangun. Kode adalah sumber kebenaran; catatan ini menjelaskan *kenapa*. Dirangkum 2026-12-09 dari spesifikasi dan rencana lama (isi lengkap ada di riwayat Git).
+
+---
+
+## Workstream A — Setting Landing Page (Design)
+
+Tanggal: 2026-08-12
+Status: disetujui untuk implementasi (menunggu review spec)
+
+### Konteks & temuan
+
+- Admin konten landing ada di Mini App: `src/app/(ops)/ops/admin/landing-page/LandingPageAdmin.tsx` + API `src/app/api/ops/landing-page/route.ts`.
+- Situs publik landing = repo terpisah `D:/Web App KTD/Landing Page Kost/kostku-landing` (Next.js 16 + Drizzle), **berbagi DB Turso yang sama**.
+- Landing page **100% DB-driven** — tidak ada foto hardcoded (`public/` cuma SVG default Next.js). Sumber tiap foto:
+  - Hero background = `galleryPhotos[0]` (foto galeri pertama, implisit) — via `app/_property-page.tsx` + `lib/data.ts`.
+  - Galeri = `landing_gallery_photos`.
+  - Poster video tour = `landing_properties.tour_video_poster_url` (fallback `gallery[0]`).
+  - Kartu kamar = `landing_rooms.photo_url`.
+  - Kartu fasilitas = `landing_facilities.photo_url`.
+  - Location = `maps_embed_url` (iframe, bukan foto).
+- API PUT sudah mendukung update semua child table (route.ts baris 61-67) — **backend edit sudah lengkap**.
+
+### Masalah yang diselesaikan
+
+1. Belum ada tombol Edit di 6 tab child (Kamar, Fasilitas, FAQ, Highlight, Galeri, Testimoni) — hanya Add + Delete.
+2. Foto tak berlabel: user tak tahu foto mana dipakai di section mana pada landing page.
+3. Hero photo tak bisa diset langsung — diam-diam mengambil foto galeri pertama.
+
+
+---
+
+### Workstream C — Sistem Akuntansi PSAK (Analisis + Desain)
+
+Tanggal: 2026-08-12
+Sumber referensi: Spreadsheet "Laporan Keuangan" (ID `1oLGpqG8bv5a4b-H2GhKMbgcqyKZXLhRioTK3gCZQcxI`, milik user, read-only).
+
+### Arsitektur spreadsheet referensi
+
+Sheet: Petunjuk, Pengaturan, Transaksi, Jurnal Umum, Buku Besar, Neraca Saldo, Daftar Akun, Input Sewa Dimuka, Laba Rugi, Neraca, Arus Kas.
+
+Alur data:
+```
+Transaksi → Neraca Saldo (mesin hitung per akun) → Laba Rugi / Neraca / Arus Kas
+Jurnal Umum & Buku Besar baca langsung dari Transaksi
+```
+
+Prinsip periode:
+- **Laba Rugi & Arus Kas** = arus SELAMA bulan terpilih.
+- **Neraca & Neraca Saldo** = posisi SAMPAI akhir bulan terpilih.
+- Saldo kas awal & laba ditahan dihitung otomatis dari transaksi SEBELUM periode.
+
+Cek kebenaran (harus 0): Neraca Saldo Debit=Kredit; Neraca Aset−Pasiva=0; Arus Kas vs saldo kas=0.
+
+### Model pencatatan (Transaksi)
+
+Kolom input: `Tanggal | Akun Debit | Akun Kredit | Nominal | Keterangan` (sisanya turunan).
+**1 baris = 1 jurnal seimbang** (double-entry). Ini **sama persis** dengan tabel Turso `jurnal_transaksi(tanggal, akun_debit_kode, akun_kredit_kode, nominal, keterangan)`.
+
+
+---
+
+### Rancangan: Generate Laporan Otomatis dari Database + Template
+
+Status: **DRAFT, keputusan inti sudah dijawab (bagian 9), menunggu persetujuan akhir dokumen ini.** Belum ada kode yang ditulis.
+Tanggal: 2 November 2026 · Properti: A (Kost Tiga Dara Putri UGM)
+
+### Tujuan
+
+Laporan bulanan yang sekarang ada di Google Drive (57 file Google Docs) dihasilkan otomatis dari Turso, dengan tampilan dan susunan **sama persis** dengan contoh di Drive. Staf tidak lagi menyusun laporan manual.
+
+Bukan tujuan: mengubah isi/format laporan, membuat laporan Properti B, mengganti modul laporan keuangan formal (Laba Rugi, Arus Kas, Neraca) yang sudah ada di `src/lib/laporan`.
+
+### Hasil membaca Drive
+
+Tiga folder, 57 Google Doc, semuanya berukuran kecil (0,6 sampai 8 KB teks). Periode Mei sampai Oktober 2026. Banyak file Juni ada 2 sampai 3 versi (tanda template diperbaiki bertahap). Folder `Kebersihan` di folder 2 kosong.
+
+| Folder | Isi | Jumlah | Template |
+|---|---|---|---|
+| 1. Laporan Kerja Divisi | Admin, Finance, Marketing, operasional, Sales | 22 | berbasis daftar tugas (logbook) |
+| 2. Laporan Kinerja | Admin, Keuangan, Marketing, Operasional, Sales | 28 | berbasis metrik dari data |
+| 3. Owner Review | satu laporan gabungan untuk pemilik | 7 | ringkasan eksekutif 6 bagian |
+
+Dari sini ada **3 keluarga laporan, 11 template**:
+
+### Keluarga A: Laporan Pekerjaan Bulanan (folder 1, divisi Admin/Keuangan/Marketing/Sales)
+Satu tata letak untuk empat divisi, hanya nama divisi dan nama staf yang beda.
+- Judul: `LAPORAN PEKERJAAN BULANAN` / `DIVISI {X} — KOST TIGA DARA` / `Periode: {Bulan Tahun}` / `Tanggal dibuat: dd/mm/yyyy`
+- A. RINGKASAN: tabel Indikator|Jumlah (Total Pekerjaan, Selesai, Proses, Tertunda, Persentase Selesai)
+- B. RINCIAN PEKERJAAN: kolom No, Tanggal, Pekerjaan, Bidang, PIC, Deadline, Status. Bila kosong: satu baris `(tidak ada data pada periode ini)`
+- C. CATATAN / KENDALA: dua baris titik-titik untuk diisi tangan
+- Tanda tangan: `Dibuat oleh, Staf {DIVISI}` dan `Disetujui oleh, Pengelola`
+
+### Keluarga B: Laporan Kerja Operasional dan Laporan Kinerja per divisi
+- **Operasional (folder 1)** ada dua gaya. Gaya "hitung tugas" (dipakai Juli sampai Oktober, tampak hasil generator): Ringkasan Eksekutif per sub-divisi (Maintenance, Inspeksi, Kebersihan) dengan kolom Total Task/Complete/In Progress/Pending/Lewat Deadline, lalu bagian A, B, C per sub-divisi. Gaya "kaya" (satu file Juni, tampak disunting manual): ringkasan naratif, tabel perawatan preventif dan perbaikan korektif berbiaya, rekap pengeluaran, catatan dan rekomendasi.
+- **Kinerja (folder 2)**, header `LAPORAN KINERJA {DIVISI}` / `Kost Tiga Dara Putri UGM` / `Periode | Dibuat: dd/mm/yyyy hh:mm`:
+  - Admin: A Feedback Penghuni, B Pelanggaran Peraturan, C Logbook Kecelakaan Kerja, lalu Lampiran 1 sampai 3 (detail logbook)
+  - Keuangan: A Arus Kas, B Laba/Rugi, C Pengeluaran per Kategori, D Rincian Transaksi (Tgl, Debit, Kredit, Nominal, Keterangan)
+  - Marketing: A Akuisisi Leads, B Kinerja Konten Sosmed, C Kinerja Kampanye/Promosi
+  - Operasional (Inspeksi & Maintenance): A Inspeksi Harian, B Perawatan Preventif, C Perbaikan Korektif, D Total Pengeluaran
+  - Sales: A Aktivitas Booking (+ tabel Tgl, Nama, Kamar, Status, Harga, Sumber), B Aktivitas Survey/Leads
+  - Tanda tangan: `Dibuat oleh, Staf Divisi` dan `Mengetahui, Pengelola Kost`
+
+### Keluarga C: Owner Review Bulanan (folder 3)
+Header `KOST TIGA DARA PUTRI UGM` / `Laporan Owner Review Bulanan` / `Periode` / `Dibuat otomatis {tanggal} · Sumber: ...`. Enam bagian: 1 Ringkasan Eksekutif (bullet), 2 Hunian & Penyewa (penghuni baru, penghuni keluar), 3 Keuangan (indikator + rincian transaksi), 4 Operasional (indikator + rincian pekerjaan), 5 Marketing, 6 Kualitas Data & Rekomendasi. Footer: `Laporan otomatis · ... · Hanya memuat data dalam periode laporan.`
+
+### Gaya visual (diambil dari ekspor HTML Drive)
+- Divisi dan Kinerja: Arial 11 pt, judul 20 sampai 26 pt, tabel border hitam 1 pt, sel header berlatar biru muda `#d9e2f3` (Keluarga A), margin 72 pt (1 inci), nama kertas A4 diasumsikan.
+- Owner Review: font judul Poppins, isi Lato, palet merah `#9e2227` / `#c92d31`, latar `#f8e9e9`, border `#e3d9d7`, teks `#33302f`, margin 54 pt.
+- Operasional gaya kaya: Arial + Georgia, header tabel `#efefef`, border `#888888`.
+- Detail pixel per template diverifikasi saat membangun, dengan membandingkan render PDF terhadap tangkapan layar dokumen Drive.
+
+
+---
+
+### Kalkulator Analisis Bisnis (Owner) — Design
+
+Tanggal: 2026-11-26 · Branch: `feat/kalkulator-bisnis` · Status: menunggu persetujuan
+
+### Maksud
+
+Owner punya spreadsheet "kalkulator Keuangan Kost Tiga Dara" untuk menghitung biaya listrik, biaya operasional, BEP, margin, payback, ROI, CAC, dan OER. Formulanya banyak yang salah (lihat §3) dan sebagian angka diketik manual sehingga tidak ikut berubah. Kalkulator ini dipindah ke Dashboard sebagai menu **khusus Owner**: simulator interaktif (slider, checkbox, input angka) dengan grafik, bisa dibuka di laptop dan HP, dengan formula yang sudah dibetulkan.
+
+### Tujuan, bukan-tujuan, anti-tujuan
+
+**Tujuan**
+- Semua hitungan spreadsheet tersedia, dengan formula yang benar dan satuan yang konsisten (bulanan vs tahunan dipisah tegas).
+- Setiap angka turunan dihitung dari input. Tidak ada angka hasil yang diketik manual.
+- Interaktif: hasil dan grafik berubah langsung saat input digeser atau dicentang.
+- Skenario bisa disimpan, dibuka lagi, diduplikasi, dan dihapus.
+- Hanya role `owner` yang bisa melihat menu, membuka halaman, dan memanggil API-nya.
+- Responsif: nyaman dipakai di laptop dan HP.
+
+**Bukan tujuan (MVP)**
+- Mengambil data riil dari database (kamar, jurnal, aset). Owner memilih pendekatan A (simulator manual).
+- Membandingkan dua skenario berdampingan, ekspor PDF/Excel, berbagi skenario ke role lain.
+- Perhitungan pajak yang rinci. Yang disediakan hanya persentase opsional atas pendapatan.
+
+**Anti-tujuan** (gagal walaupun "jalan")
+- Pengawas atau role lain bisa membuka kalkulator.
+- Ada angka hasil yang tidak sinkron dengan inputnya, mengulang masalah sheet.
+- Bulanan dan tahunan tercampur dalam satu angka.
+- Tampilannya berbeda gaya dari dashboard yang sudah ada.
+
+
+---
+
+### Desain: Pengingat Jatuh Tempo di Mini App
+
+Tanggal: 27 November 2026. Status: disetujui, sudah diimplementasikan; belum di-deploy.
+
+### Tujuan
+
+Admin, Owner, dan Sales melihat di beranda Mini App (`/ops`) siapa yang perlu ditagih, lalu menghubungi penghuni lewat WhatsApp dengan draft yang sudah terisi. Admin diingatkan lewat Telegram tanpa harus membuka web.
+
+Di luar lingkup: kirim WhatsApp otomatis, status "sudah dibroadcast", nominal tagihan, perubahan di Teman Rara.
+
+### Dasar jatuh tempo
+
+- Hanya penghuni aktif (ada di `active_tenant`). Penghuni yang sudah check-out tidak muncul.
+- Jatuh tempo = `periode_akhir` paling akhir dari `invoice_sewa` penghuni itu yang `tanggal_pembayaran`-nya terisi dan `void_pada` kosong. Kalau ada dua dengan tanggal sama, dipakai `id` terbesar.
+- Penghuni tanpa invoice seperti itu tidak muncul.
+- Setelah pembayaran berikutnya dicatat, jatuh temponya maju dan namanya hilang dari daftar. Void invoice memundurkannya lagi.
+- "Hari ini" dihitung dalam GMT+7, tidak bergantung zona waktu server.
+
+
+---
+
+### Desain: Analitik Visual Owner
+
+Disetujui di chat 28 November 2026 (pendekatan A, ditambah: komplain jadi Pareto, grafik mengikuti kaidah umum, histogram demografi).
+
+### Tujuan
+Owner melihat data operasional dalam grafik standar manajemen, di dashboard dan di PDF Owner Review.
+Referensi: Kuliah Manajemen Jilid 1 Bab 3.2 (pemilihan grafik) dan Jilid 2 Bab 5.2 (produktivitas).
+
+Bukan tujuan: perubahan skema, library grafik baru, akses untuk Pengawas atau role lain.
+
+### Pendekatan
+- A (dipilih): satu modul hitung murni, dashboard digambar komponen React, PDF digambar SVG string.
+- B (ditolak): satu SVG untuk keduanya; teks mengecil di HP.
+- Library grafik (ditolak): PDF tetap butuh penggambar sendiri.
+
+Posisi dan skala grafik dihitung satu kali (`tata-letak.ts`), dipakai kedua penggambar.
+
+
+---
+
+### Desain: Management by Exception (Owner)
+
+Disetujui di chat 28 November 2026: khusus owner, semua batas bisa diatur dari menu, sistem poin pelanggaran dikerjakan terpisah.
+Referensi: Kuliah Manajemen Jilid 1 Bab 1.6 dan Jilid 4 Bab 14.8 (Key Risk Indicators).
+
+### Tujuan
+Owner melihat paling atas hanya hal yang melewati batas toleransi.
+Bukan tujuan: notifikasi (email/WA), poin pelanggaran, peringatan untuk role lain, perubahan skema.
+
+### Pendekatan
+Satu modul aturan murni (`src/lib/pengecualian/susun.ts`) dipakai Overview owner dan Owner Review.
+Batas disimpan di `kpi_target` (kunci `mbe_*`), diubah di halaman Target KPI, bagian yang hanya terlihat owner.
+
+
+---
+
+### Desain: Sistem Poin Pelanggaran
+
+Status: **disetujui 28 November 2026**. Belum ada kode atau perubahan database.
+Sumber aturan: Google Doc `Contoh_Sistem_Sanksi_Kost_Tiga_Dara` (draf, diubah 6 Nov 2026) dan `Improvement Peraturan Kost`.
+
+### Tujuan
+Standar terukur, bukti wajib, dan sanksi bertingkat yang diterapkan sama ke semua penghuni.
+Semua angka aturan bisa diatur dari menu. Penghuni melihat poinnya di Teman Rara.
+
+Bukan tujuan: pemutusan sewa otomatis, penagihan denda otomatis lewat payment gateway, CCTV atau unggah rekaman otomatis.
+
+### Keputusan (28 Nov)
+- Sanksi: peringatan dan denda uang.
+- Bila tabel tangga (bagian 3) berbeda dengan simulasi (bagian 8), **tabel yang benar**.
+- Poin turun dengan dua aturan: berkurang bertahap saat bersih, dan hangus karena umur.
+- Mencapai tingkat berdenda lagi karena pelanggaran baru = denda baru. Satu catatan tidak pernah menagih dua kali.
+- Denda dibayar masuk akun 4102 Denda; laporan bulanan merinci denda dan pemakaiannya untuk kebersihan.
+- Penghuni melihat poin di Teman Rara.
+
+
+---
+
+### Desain: Key Risk Indicator (KRI) Perawatan
+
+Tanggal: 9 Desember 2026. Status: disetujui di chat 9 Desember 2026.
+
+### Tujuan
+Owner dan Operasional melihat perawatan atau inspeksi rutin yang sudah lewat jadwalnya (servis AC, inspeksi kelistrikan, dan sejenisnya) sebelum jadi kerusakan. Peringatan muncul sebelum jatuh tempo, tetap tampil selama belum dikerjakan, dan ikut terkirim ke Telegram.
+
+Bukan tujuan: KRI di luar perawatan (keuangan, penghuni), penjadwalan otomatis tiket, WhatsApp atau email, KRI per unit/kamar, peringatan di PDF laporan bulanan.
+Gagal bila: peringatan tampil "aman" padahal datanya tidak ada, atau staf harus mengisi data dua kali.
+
+### Keputusan (atas persetujuan di chat 9 Desember 2026)
+- Daftar aturan KRI terpisah, dikelola Owner.
+- Basis "kapan terakhir" = tiket Perawatan Preventif yang sudah ada. Staf tidak memilih KRI dan tidak mengisi form baru.
+- Peringatan muncul di Owner dan Operasional, dengan peringatan akan datang.
+- Telegram: ditambahkan ke cron yang sudah ada, satu proses, pesan terpisah dari pengingat tagihan.
+

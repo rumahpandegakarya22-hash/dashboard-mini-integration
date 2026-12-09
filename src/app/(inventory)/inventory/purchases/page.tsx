@@ -16,7 +16,7 @@ import {
   Clock
 } from "lucide-react";
 import type { InvUser } from "@/components/inventory/Navbar";
-import { fmtTanggal, fmtWaktu } from "@/lib/format-tanggal";
+import { fmtWaktu } from "@/lib/format-tanggal";
 
 interface Material {
   id: number;

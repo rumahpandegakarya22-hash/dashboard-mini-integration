@@ -4,7 +4,7 @@
    PORT VERBATIM dari `server/compute.js` repo Dashboard lama (Fase 2 migrasi).
    Aturan §11.2.1: TIDAK ADA perbaikan logika/aritmetika saat memindahkan —
    termasuk formula bertanda [PENDING] (§11.2.4). Setiap perubahan perilaku
-   harus lewat perubahan sadar yang dicatat di docs/MIGRASI.md.
+   harus lewat perubahan sadar yang dicatat di komentar kode.
 
    Di spreadsheet Rumah_Pandega_LIVE_v2, banyak kolom adalah FORMULA
    (mis. engagement, ER%, CPL, tgl keluar estimasi, durasi perbaikan, SLA,
@@ -29,7 +29,7 @@
                 100% baris produksi yang ada. Bukan tebakan, tapi juga bukan
                 salinan rumus.
      [PENDING]  aritmetika ambigu — best-effort; WAJIB dikonfirmasi dari
-                formula asli via scripts/dump-formulas.ts (lihat FORMULA_CONFIG).
+                formula asli spreadsheet (lihat FORMULA_CONFIG).
    ========================================================================= */
 
 /**
@@ -49,8 +49,8 @@ interface ComputeCtx {
 
 /* -------------------------------------------------------------------------
    FORMULA_CONFIG — satu tempat untuk semua parameter formula yang BELUM
-   dikunci dari spreadsheet. Setelah menjalankan `npx tsx scripts/dump-formulas.ts`
-   di komputer (dengan service account), ganti nilai di sini agar 100% identik.
+   dikunci dari spreadsheet. Setelah rumus asli dikonfirmasi,
+   ganti nilai di sini agar 100% identik.
    ------------------------------------------------------------------------- */
 const FORMULA_CONFIG = {
   /* Tier harga kamar per tipe [LOOKUP dari data migrasi — 3 tipe diketahui].
@@ -94,7 +94,7 @@ const FORMULA_CONFIG = {
 
      Nilai '1_PARAMETER'!$B$9 = 3 — baris "SLA perbaikan (hari)", keterangan
      "Maks hari penyelesaian komplain". Angka ini dulu tidak tertangkap karena
-     dump-formulas.ts memotong sheet di baris ke-6; cap sudah diperbaiki dan
+     dump rumus lama memotong sheet di baris ke-6; cap sudah diperbaiki dan
      dump dijalankan ULANG (21 Juli 2026), barulah baris 7 & 9 terbaca.
 
      Tebakan lama { Tinggi:2, Sedang:3, Rendah:5 } DIBUANG: kolom prioritas

@@ -18,7 +18,7 @@ import { kartuMarketing } from './kpi-cards';
 import { hariPeriode } from '@/lib/dashboard/kpi-calc';
 
 export default function MarketingOverview({ data, period, from, to, range, kpi, target }: OverviewProps) {
-  const { leads, survey } = data;
+  const { leads } = data;
 
   const leadsP = filterByPeriod(leads, 'tanggal', period, from, to);
   const nLeads = leadsP.length;

@@ -27,11 +27,6 @@ const ALAMAT = ['Jl. Pandega Karya No.22', 'Depok, Sleman DIY'];
 const TELEPON = '(+62) 822 3334 3839';
 const EMAIL_KONTAK = 'rumahpandegakarya22@gmail.com';
 
-const BULAN_ID = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-];
-
 /**
  * Logo ditanam sebagai data URI dari public/logo-kost.png — aman karena target
  * akhirnya PDF, bukan email (Gmail memblokir data URI, Chromium tidak).

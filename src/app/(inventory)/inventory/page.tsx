@@ -93,7 +93,6 @@ export default function Dashboard() {
     );
   }
 
-  const isOwner = user?.role === "OWNER";
 
   return (
     <div className="min-h-screen flex flex-col">

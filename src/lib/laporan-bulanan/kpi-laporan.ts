@@ -4,7 +4,7 @@ import { targetBawaan, type TargetMap } from '@/lib/dashboard/targets';
 import { esc, rupiah } from './format';
 
 /* Scorecard KPI untuk laporan bulanan. Angkanya datang dari loadKpi (rumus yang sama dengan Dashboard);
-   file ini hanya memberi target SOW (docs/SOW-DRAFT.md) dan menentukan status tercapai/belum.
+   file ini hanya memberi target KPI dan menentukan status tercapai/belum.
    Murni, tanpa database. */
 
 export type StatusKpi = 'tercapai' | 'belum' | 'info';

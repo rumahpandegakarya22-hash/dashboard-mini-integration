@@ -65,7 +65,6 @@ export function daftarIsian(isi: string): Isian[] {
   return [...hasil.values()];
 }
 
-const dua = (n: number) => String(n).padStart(2, '0');
 
 function tanggalDari(iso: string): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);

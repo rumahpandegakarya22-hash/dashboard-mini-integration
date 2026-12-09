@@ -11,9 +11,6 @@ Satu aplikasi Next.js 16 (App Router, TypeScript) yang melayani dua sisi:
 Keduanya berbagi satu instance Clerk, satu database Turso, dan satu secret TOTP —
 sehingga **satu login dan satu kali scan QR 2FA berlaku untuk keduanya**.
 
-Hasil migrasi dari dua repo terpisah; log keputusan lengkap ada di
-[`docs/MIGRASI.md`](docs/MIGRASI.md) dan daftar penyimpangan di
-[`docs/PENYIMPANGAN.md`](docs/PENYIMPANGAN.md).
 
 ---
 
@@ -49,13 +46,9 @@ Akun pertama: daftar lewat `/sign-up`, lalu jadikan Owner dengan
 | `npm run dev` | server pengembangan |
 | `npm run build` | build produksi |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npx tsx scripts/golden-check.ts` | paritas data layer lama vs baru |
-| `npx tsx scripts/contract-check.ts` | paritas kontrak API per role |
+| `npm test` | semua tes unit (`src/**/*.test.ts`) |
 | `npx tsx scripts/access-matrix-check.ts` | matriks akses (dashboard/ops/keduanya/pending) |
-| `npx tsx scripts/css-coverage-check.ts` | kelas komponen vs CSS tema |
-| `npx tsx scripts/hydrate-check.ts` | cakupan hidrasi data dashboard |
 | `npx tsx scripts/recompute-turso.ts [--commit]` | hitung ulang kolom formula ke Turso |
-| `npx tsx scripts/dump-formulas.ts` | ekspor rumus asli spreadsheet (mengunci formula `[PENDING]`) |
 | `npx tsx scripts/seed-occupancy-history.ts [--commit]` | isi occupancy_history |
 
 ---
@@ -112,4 +105,4 @@ mengimpor dari `lib/`.
 - Jurnal sewa dimuka tetap digenerate menu "Kost Tools" di spreadsheet
   (Apps Script — lihat `docs/apps-script/`).
 - Empat formula bertanda `[PENDING]` di `lib/dashboard/compute.ts` belum
-  dikunci dari rumus asli spreadsheet; jalankan `scripts/dump-formulas.ts`.
+  dikunci dari rumus asli spreadsheet.

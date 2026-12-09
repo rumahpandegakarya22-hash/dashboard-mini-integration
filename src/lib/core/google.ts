@@ -6,7 +6,6 @@ import { google } from 'googleapis';
  * Token dibuat lewat: npx tsx scripts/gmail-token.ts
  */
 
-const SCOPES = ['https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/drive.file'];
 
 export function oauthTersedia(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_REFRESH_TOKEN);

@@ -16,7 +16,7 @@
    Cara pakai:
      npx tsx scripts/bootstrap-owner.ts <username>
 
-   PENYIMPANGAN PORT (dicatat di docs/MIGRASI.md):
+   PENYIMPANGAN PORT (dicatat di komentar kode):
    - Klien Clerk diambil dari `@clerk/nextjs/server`, bukan `@clerk/express`
      (paket Express tidak ikut ke app terpadu).
    - Script ini hanya menyetel namespace DASHBOARD (`role`/`status`), sesuai

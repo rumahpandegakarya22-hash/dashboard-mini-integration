@@ -3,7 +3,7 @@
    Tidak menulis apa pun ke database. */
 import './_env';
 import { turso } from '../src/lib/core/turso';
-import { fmtTanggal, fmtTeks } from '../src/lib/format-tanggal';
+import { fmtTanggal } from '../src/lib/format-tanggal';
 
 const rp = (n: number) => n.toLocaleString('id-ID');
 

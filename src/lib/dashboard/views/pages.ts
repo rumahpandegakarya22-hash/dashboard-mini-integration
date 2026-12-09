@@ -5,7 +5,7 @@
    SEMUA fungsi di sini murni: menerima data hasil hidrasi, mengembalikan baris
    tabel. Tidak ada state global, tidak ada DOM.
 
-   PENYIMPANGAN YANG DISENGAJA (atas instruksi user, lihat docs/MIGRASI.md §4.7):
+   PENYIMPANGAN YANG DISENGAJA (atas instruksi user):
    cabang FALLBACK SINTETIS tidak ikut di-port. Di app.js, `dokumenRows()`,
    `tiketRows()`, `logInspeksiRows()`, `logPerbaikanRows()` membangkitkan baris
    karangan ("Kontrak Sewa", "Servis AC", "Kamar 09") saat sumber kosong —

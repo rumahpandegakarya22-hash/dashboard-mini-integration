@@ -11,16 +11,13 @@ import {
   Printer, 
   Download, 
   AlertTriangle, 
-  CheckCircle,
-  Clock,
   ArrowLeft,
   Save,
   CheckCircle2,
-  FileText,
   X
 } from "lucide-react";
 import type { InvUser } from "@/components/inventory/Navbar";
-import { fmtTanggal, fmtWaktu } from "@/lib/format-tanggal";
+import { fmtTanggal } from "@/lib/format-tanggal";
 
 interface Opname {
   id: number;

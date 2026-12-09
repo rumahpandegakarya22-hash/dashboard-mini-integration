@@ -10,7 +10,6 @@ const c = (id: number, tanggal: string, kode: string, poin: number, lain: Partia
 const TANGGA: Tingkat[] = [1, 2, 3, 4, 5, 6].map((a) => ({ ambang: a, nama: `T${a}`, denda: a === 4 ? 100_000 : 0, akhiriSewa: a === 6 }));
 const MULAI = '2026-01-01';
 const harap = (xs: CatatanLengkap[]) => harapanSanksi(xs, MULAI, TANGGA);
-const kunci = (xs: { id: number; jenis: string; ambang: number }[]) => xs.map((x) => `${x.id}:${x.jenis}:${x.ambang}`).sort();
 
 test('harapan: total sebelum dan sesudah tiap catatan, urut tanggal', () => {
   const r = harap([c(2, '2026-03-20', 'S1', 2), c(1, '2026-03-10', 'R1', 1)]);

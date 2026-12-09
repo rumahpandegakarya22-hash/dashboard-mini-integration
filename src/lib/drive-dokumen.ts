@@ -19,9 +19,6 @@ import { driveClient, withRetry } from './core/google';
    nama sementara, lalu diganti di sini ketika semuanya sudah pasti.
    ========================================================================== */
 
-const JENIS_DOKUMEN = ['KTP', 'SIM', 'KK', 'Kontrak'] as const;
-type JenisDokumen = (typeof JENIS_DOKUMEN)[number];
-
 /**
  * Buang karakter yang menyulitkan di nama berkas Drive.
  * Garis miring jadi tanda hubung, BUKAN spasi, supaya nomor invoice tetap terbaca

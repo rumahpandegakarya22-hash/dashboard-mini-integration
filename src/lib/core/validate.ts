@@ -29,7 +29,7 @@ export function parseRupiah(input: string | number): number {
  * seperti Budget / Spend Aktual / Denda / Pajak / Diskon sah bernilai 0 —
  * pola lama `values.x ? parseRupiah(values.x) : 0` gagal untuk input "0"
  * (string "0" truthy → parseRupiah melempar "Nominal tidak valid"). Ditemukan
- * lewat scripts/smoke-insert-handlers.ts saat migrasi Wave 2.
+ * saat migrasi Wave 2.
  */
 export function parseRupiahOptional(input: unknown): number {
   const s = String(input ?? '').trim();

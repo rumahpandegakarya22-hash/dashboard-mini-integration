@@ -15,7 +15,7 @@
    Fallback data sintetis milik app.js (PENGHUNI_RAW, logbookRows(), tiketRows(),
    dst.) TIDAK ikut di-port: itu data demo yang menyamar jadi data nyata saat
    sumber kosong. Perilaku baru: sumber kosong → daftar kosong → empty-state.
-   Dicatat sebagai penyimpangan sadar di docs/MIGRASI.md.
+   Penyimpangan sadar, dicatat di komentar ini.
    ========================================================================= */
 
 import { parseDate, parseDateTime, fmtDateID, fmtNum, startOfDay } from '../format';
@@ -315,7 +315,6 @@ export function hydrateTiket(sheets: SheetsOut): TiketRow[] {
       .filter((x) => x.lokasi || x.desk)
       .map((x, i) => {
         const tK = parseDateTime(x.tglKerusakan);
-        const tL = parseDateTime(x.tglLapor || x.tgl);
         const tS = parseDateTime(x.tglSelesai);
         // Response Time (jam) = waktu laporan masuk -> mulai ditindak (tiket lama tanpa waktu itu = null,
         // tidak ditebak). Resolution Time (hari) dihitung sendiri, bukan dari kolom.

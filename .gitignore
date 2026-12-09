@@ -36,3 +36,7 @@ RINGKASAN*.txt
 
 .vercel
 .env*
+
+# Catatan pribadi pemilik (tidak ikut paket jual)
+CATATAN-PEMILIK.md
+!env.template
