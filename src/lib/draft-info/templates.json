@@ -130,13 +130,13 @@
     "no": "21",
     "bab": "BAB VI — KOMUNIKASI SALES & CALON PENGHUNI",
     "judul": "Konfirmasi Booking & Pembayaran",
-    "isi": "Halo Kak {{Nama}},\n\nBooking Anda telah DIKONFIRMASI ✅\n\nDetail Booking:\nNo. Booking : BK-XXXX-XXX\nKamar : {{No. Kamar}} ({{Tipe}})\nCheck-in : {{DD Bulan YYYY}}\nDurasi : {{X bulan}}\nHarga : Rp {{Total}}\nDP diterima : Rp {{Jumlah DP}}\nSisa : Rp {{Sisa}} (dibayar saat check-in)\n\nRekening pembayaran:\n🏦 BRI —  0892-0102-1802-537 a.n. Dwi Antari K A Roem\n\nSampai ketemu! 😊\nAdmin Kost Tiga Dara"
+    "isi": "Halo Kak {{Nama}},\n\nBooking Anda telah DIKONFIRMASI ✅\n\nDetail Booking:\nNo. Booking : BK-XXXX-XXX\nKamar : {{No. Kamar}} ({{Tipe}})\nCheck-in : {{DD Bulan YYYY}}\nDurasi : {{X bulan}}\nHarga : Rp {{Total}}\nDP diterima : Rp {{Jumlah DP}}\nSisa : Rp {{Sisa}} (dibayar saat check-in)\n\nRekening pembayaran:\n🏦 {{Bank — No. Rekening a.n. Nama}}\n\nSampai ketemu! 😊\nAdmin Kost Tiga Dara"
   },
   {
     "no": "22",
     "bab": "BAB VII — PEMBAYARAN & TAGIHAN",
     "judul": "Pengingat Pembayaran Bulanan",
-    "isi": "Halo Kak {{Nama}} 😊\n\nSekedar mengingatkan, tagihan sewa kamar {{No. Kamar}} untuk bulan {{Nama Bulan YYYY}} sudah jatuh tempo:\n\n💰 Jumlah : Rp {{Harga}}\n📅 Jatuh tempo : {{Tanggal}}\n\nPembayaran dapat melalui:\n🏦 BRI —  0892-0102-1802-537 a.n. Dwi Antari K A Roem\n\n\nMohon konfirmasi setelah transfer ya 🙏\n\nTerima kasih!\nSalam,\nAdmin Kost Tiga Dara"
+    "isi": "Halo Kak {{Nama}} 😊\n\nSekedar mengingatkan, tagihan sewa kamar {{No. Kamar}} untuk bulan {{Nama Bulan YYYY}} sudah jatuh tempo:\n\n💰 Jumlah : Rp {{Harga}}\n📅 Jatuh tempo : {{Tanggal}}\n\nPembayaran dapat melalui:\n🏦 {{Bank — No. Rekening a.n. Nama}}\n\n\nMohon konfirmasi setelah transfer ya 🙏\n\nTerima kasih!\nSalam,\nAdmin Kost Tiga Dara"
   },
   {
     "no": "23",

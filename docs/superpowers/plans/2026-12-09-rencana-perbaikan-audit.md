@@ -1,14 +1,14 @@
 # Rencana Perbaikan Hasil Audit — Bertahap (MVP dulu)
 
-Dasar: `docs/superpowers/specs/2026-12-09-audit-menyeluruh-design.md`. **Keputusan 2026-12-09: model jual = lisensi per pembeli (single-tenant, satu instalasi per pembeli). Jalur (b) SaaS tidak dikerjakan.** Rencana belum dieksekusi. Sudah dikerjakan: pembersihan catatan usang, kode mati, skrip sekali-pakai, dependensi `bcryptjs`, dan skrip `npm test` (sebagian tugas 0.2). Ringkasan PDF: `docs/Catatan-Audit-Kesiapan-Jual.pdf`. Eksekusi lewat `superpowers:executing-plans` atau `subagent-driven-development` setelah Anda setuju. Tiap fase = satu cabang + satu PR, bisa dirilis sendiri.
+Dasar: `docs/superpowers/specs/2026-12-09-audit-menyeluruh-design.md`. **Keputusan 2026-12-09: model jual = lisensi per pembeli (single-tenant, satu instalasi per pembeli). Jalur (b) SaaS tidak dikerjakan.** **Keputusan tambahan:** Teman Rara dijual terpisah (app ini harus jalan tanpanya); target pembeli = pengusaha kost operator mandiri; dukungan pasca-jual diputuskan di akhir. **Fase 0 selesai 2026-12-09** (Next 16.5.1, akses berkas/master/upload per peran, rekening dihapus dari migrasi 039 dan template draft, `npm test`). Pembersihan catatan usang, kode mati, skrip sekali-pakai, dump, dan `bcryptjs` juga selesai. Ringkasan PDF: `docs/Catatan-Audit-Kesiapan-Jual.pdf`.
 
 Aturan: fase 0–2 berlaku apa pun model jualnya. Fase 4–5 menunggu keputusan model jual (spec bagian 12).
 
-## Fase 0 — Tambal mendesak (± 1 hari)
+## Fase 0 — Tambal mendesak — SELESAI 2026-12-09
 
 | # | Tugas | File | Selesai bila |
 |---|---|---|---|
-| 0.1 | Naik `next` ke ≥ 16.5.1; `npm audit` ulang; naikkan `cross-spawn`, `ws`, `postcss`, `nanoid`, `brace-expansion` yang tidak major | `package.json`, `package-lock.json` | `npm run build` hijau, `npx tsx --test "src/**/*.test.ts"` hijau, `npm audit --omit=dev` tanpa critical |
+| 0.1 | (selesai: Next 16.5.1, 17 → 6 kerentanan, 0 kritis; sisa: `zod` 3→4 major dan 5 moderat) Naik `next` ke ≥ 16.5.1; `npm audit` ulang; naikkan `cross-spawn`, `ws`, `postcss`, `nanoid`, `brace-expansion` yang tidak major | `package.json`, `package-lock.json` | `npm run build` hijau, `npx tsx --test "src/**/*.test.ts"` hijau, `npm audit --omit=dev` tanpa critical |
 | 0.2 | Skrip `"test"` tunggal + `"verify": "tsc --noEmit && npm test"` | `package.json` | `npm run verify` jalan di satu perintah |
 | 0.3 | `/api/ops/berkas/[fileId]`: batasi per peran (peta jenis dokumen → peran) | `api/ops/berkas/[fileId]/route.ts` | Tes: peran Sales/Marketing ditolak 403 untuk berkas penghuni |
 | 0.4 | `/api/ops/master/[type]`: peta peran per tipe + `rateLimitOk` | `api/ops/master/[type]/route.ts`, `lib/master.ts` | Tes unit peta peran; Sales tidak bisa `tenants` |

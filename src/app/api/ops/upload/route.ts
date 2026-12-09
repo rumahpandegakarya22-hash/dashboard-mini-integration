@@ -3,6 +3,7 @@ import { Readable } from 'node:stream';
 import { getSessionUser } from '@/lib/core/auth';
 import { driveClient } from '@/lib/core/google';
 import { rateLimitOk } from '@/lib/core/redis';
+import { bolehUpload } from '@/lib/core/akses-berkas';
 
 /**
  * Upload file (bukti foto WO / dokumen) ke Google Drive via Service Account
@@ -51,6 +52,8 @@ export async function POST(req: NextRequest) {
   const file = form?.get('file');
   const kind = String(form?.get('kind') || '');
   if (!(file instanceof File)) return NextResponse.json({ error: 'File tidak ditemukan di request.' }, { status: 400 });
+
+  if (!bolehUpload(user.role, kind)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
 
   const folderId = KIND_FOLDERS[kind];
   if (!folderId) {

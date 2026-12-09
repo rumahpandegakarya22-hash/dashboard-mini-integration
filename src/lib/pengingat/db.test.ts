@@ -70,10 +70,10 @@ test('tanggal sama: id terbesar; jam dipotong; teks bebas dilewati; tipe jatuh k
   assert.deepEqual(hasil.map((b) => [b.idPenghuni, b.jatuhTempo, b.bulan, b.tipe]), [['P1', '2026-11-30', 3, 'Classic']]);
 });
 
-test('migrasi: rekening awal terisi dan tidak menimpa perubahan', async () => {
+test('migrasi: tidak menyemai rekening dan tidak menimpa isi yang ada', async () => {
   const db = await dbUji();
-  assert.deepEqual((await bacaRekening(db)).rekening, { bank: 'BRI', nomor: '0892-0102-1802-537', atasNama: 'Dwi Antari K A Roem' });
-  await db.execute("UPDATE app_config SET value = 'rusak' WHERE key = 'rekening_pembayaran'");
-  await db.executeMultiple(fs.readFileSync('db/schema/039_pengingat_tagihan.sql', 'utf8'));
   assert.equal((await bacaRekening(db)).rekening, null);
+  await db.execute("INSERT INTO app_config (key, value) VALUES ('rekening_pembayaran', '{\"bank\":\"Bank X\",\"nomor\":\"123\",\"atasNama\":\"Uji\"}')");
+  await db.executeMultiple(fs.readFileSync('db/schema/039_pengingat_tagihan.sql', 'utf8'));
+  assert.deepEqual((await bacaRekening(db)).rekening, { bank: 'Bank X', nomor: '123', atasNama: 'Uji' });
 });

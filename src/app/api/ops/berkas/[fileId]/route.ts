@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { driveClient, withRetry } from '@/lib/core/google';
 import { rateLimitOk } from '@/lib/core/redis';
+import { bolehBukaBerkas } from '@/lib/core/akses-berkas';
 
 /**
  * Penyaji berkas Google Drive untuk layar Ops.
@@ -21,6 +22,7 @@ const MIME_AMAN = new Set(['image/jpeg', 'image/png', 'image/webp', 'application
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ fileId: string }> }) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Belum login.' }, { status: 401 });
+  if (!bolehBukaBerkas(user.role)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
 
   const { fileId } = await params;
   // ID Drive: alfanumerik, dash, underscore. Menolak selain itu mencegah

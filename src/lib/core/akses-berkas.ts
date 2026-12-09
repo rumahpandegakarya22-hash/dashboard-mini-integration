@@ -1,0 +1,36 @@
+import { canAccess, type Role } from './roles';
+
+/** Peran selain Owner yang boleh membuka berkas Drive (KTP, bukti bayar, foto kerja). */
+const PEMBUKA_BERKAS: Role[] = ['admin_finance', 'operasional'];
+export const bolehBukaBerkas = (r: Role): boolean => r === 'owner' || PEMBUKA_BERKAS.includes(r);
+
+/** Jenis unggahan → peran yang boleh mengunggah (Owner selalu boleh). Jenis tak dikenal ditolak. */
+export const PERAN_UPLOAD: Record<string, Role[]> = {
+  penghuni: ['admin_finance'],
+  kontrak: ['admin_finance'],
+  'pembayaran-dp': ['admin_finance'],
+  'pembayaran-sewa': ['admin_finance'],
+  nota: ['admin_finance'],
+  feedback: ['admin_finance'],
+  pelanggaran: ['admin_finance'],
+  'kondisi-kamar': ['operasional'],
+  maintenance: ['operasional'],
+  cleaning: ['operasional'],
+  'work-order': ['sales', 'operasional']
+};
+export const bolehUpload = (r: Role, kind: string): boolean => r === 'owner' || (PERAN_UPLOAD[kind] ?? []).includes(r);
+
+/** Data master yang memuat data penghuni atau keuangan. Selain ini terbuka bagi semua peran yang login. */
+const MASTER_SENSITIF = new Set(['tenants', 'penghuni-aktif', 'penghuni-csat', 'checkout-belum-siap', 'accounts', 'akun-pendapatan', 'kaslist', 'sumber-dana']);
+
+function memakaiMaster(node: unknown, type: string): boolean {
+  if (!node || typeof node !== 'object') return false;
+  if ((node as { master?: unknown }).master === type) return true;
+  return Object.values(node).some((v) => memakaiMaster(v, type));
+}
+
+/** Master sensitif hanya untuk peran yang punya modul yang memakainya. */
+export function bolehMaster(role: Role, type: string, modul: { id: string }[], boleh = canAccess): boolean {
+  if (role === 'owner' || !MASTER_SENSITIF.has(type)) return true;
+  return modul.some((m) => memakaiMaster(m, type) && boleh(role, m.id));
+}

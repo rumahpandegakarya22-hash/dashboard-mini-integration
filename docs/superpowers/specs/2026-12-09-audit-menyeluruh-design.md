@@ -168,9 +168,9 @@ Diuji dengan Edge headless pada 390×844 dan 1366×800 untuk `/ops`, `/dashboard
 ## 12. Keputusan yang butuh Anda (belum diputuskan sendiri)
 
 1. **Model jual — DIPUTUSKAN 2026-12-09: lisensi per pembeli (single-tenant).** Pilihan awal: (a) Lisensi kode + instalasi per pembeli (single-tenant, tiap pembeli punya Clerk/Turso/Vercel sendiri). (b) SaaS multi-tenant yang Anda operasikan. Dampaknya sangat besar: (a) butuh skema reproducible, konfigurasi merek, panduan instalasi; (b) butuh `tenant_id` di setiap tabel, isolasi data, tagihan, dukungan, kepatuhan PDP sebagai pengendali/prosesor. Rekomendasi sementara: **mulai (a)**, karena (b) menulis ulang hampir seluruh lapisan data.
-2. **Target pembeli.** Pemilik kost 20–100 kamar dengan satu operator? Operator multi-properti? Software house? Menentukan apakah Teman Rara ikut dijual atau diganti.
+2. **Target pembeli — DIPUTUSKAN: pengusaha kost operator mandiri.** Menentukan apakah Teman Rara ikut dijual atau diganti.
 3. **Teman Rara.** Dijual bersama, dibuat opsional (fitur online penghuni dimatikan), atau dipisahkan lewat antarmuka?
-4. **Siapa yang menanggung dukungan** pasca-jual (SLA, pembaruan keamanan)?
-5. **Pembersihan data.** Setuju semua dump/dummy dan kredensial dikosongkan dari paket serah-terima?
+4. **Dukungan pasca-jual — diputuskan di akhir.**
+5. **Pembersihan data — DISETUJUI dan dikerjakan:** dump, data dummy, catatan bisnis dikeluarkan dari repo; `.env.local` tetap di mesin Anda (tidak pernah ter-commit), rotasi kunci saat serah-terima.
 
 Rencana perbaikan disusun agar fase 0 dan 1 berlaku apa pun jawabannya.
