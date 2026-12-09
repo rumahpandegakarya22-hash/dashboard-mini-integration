@@ -1,5 +1,5 @@
 /* =========================================================================
-   Kost Tiga Dara — Recompute Turso (ON-WRITE)
+   Kost — Recompute Turso (ON-WRITE)
 
    PORT VERBATIM dari `server/recompute-turso.js` repo Dashboard lama (Fase 2).
 

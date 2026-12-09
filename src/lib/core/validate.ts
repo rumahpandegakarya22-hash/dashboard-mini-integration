@@ -1,3 +1,4 @@
+import { MEREK } from '@/config/merek';
 /** Normalisasi No. HP Indonesia ke format 628xxxxxxxxx (dikembalikan sebagai TEKS). */
 export function normalizePhone(input: string): string {
   let p = String(input).replace(/[^0-9+]/g, '');
@@ -84,7 +85,7 @@ export function selisihMenit(dari: string | null | undefined, sampai: string | n
  * tetap DITERIMA sebagai input & dinormalisasi ke angka polos, sama seperti normalizePhone menerima "0812...".
  */
 export function normalizeRoomId(input: string): string {
-  const m = String(input).trim().toUpperCase().match(/^(?:KTD[-\s]?)?(\d{1,3})$/);
+  const m = String(input).trim().toUpperCase().match(new RegExp(`^(?:${MEREK.awalanId}[-\\s]?)?(\\d{1,3})$`));
   if (!m) throw new Error(`Nomor kamar tidak valid: "${input}".`);
   return String(parseInt(m[1], 10));
 }

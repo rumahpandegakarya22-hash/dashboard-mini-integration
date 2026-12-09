@@ -5,6 +5,7 @@ import { kerangkaDokumen } from '../shell';
 import { kepalaLaporan } from '../kepala';
 import { barKartu, barisDonut, barisGrafik, donutKartu, garisKartu, kartuAngka, segmenDari, WARNA_SERI } from '../grafik';
 import { rupiahRingkas } from '../ringkasan';
+import { MEREK } from '@/config/merek';
 
 const kv = (baris: [string, string][]) =>
   `<table>${baris.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
@@ -16,7 +17,7 @@ export function htmlKinerjaSales(d: DataKinerjaSales): string {
     `<tr><td>${tgl(b.tanggal)}</td><td>${esc(b.nama)}</td><td>${esc(b.kamar)}</td><td>${esc(b.status)}</td><td>${rupiah(b.harga)}</td><td>${esc(b.sumber)}</td></tr>`).join('');
 
   const isi = `
-${kepalaLaporan('LAPORAN KINERJA SALES', 'Kost Tiga Dara Putri UGM', `Periode: ${label}   |   Dibuat: ${waktuWib(d.dibuat, true)}`)}
+${kepalaLaporan('LAPORAN KINERJA SALES', MEREK.namaLengkap, `Periode: ${label}   |   Dibuat: ${waktuWib(d.dibuat, true)}`)}
 <h3>A. Indikator Kinerja Sales — ${label}</h3>
 ${scorecardHtml(d.kpi)}
 <h3>Ringkasan Visual — ${label}</h3>

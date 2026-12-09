@@ -5,6 +5,8 @@ import { turso } from '@/lib/core/turso';
 import { writeAudit } from '@/lib/core/audit';
 import { isStatusPengaduan } from '@/lib/core/complain';
 import { daftarMasukanAnonim, tanggapiMasukanAnonim } from '@/lib/masukan-anonim-db';
+import { MEREK } from '@/config/merek';
+import { fiturMati } from '@/lib/core/fitur';
 
 // Sengaja tanpa Maintenance kamar: pengirim tidak diketahui.
 
@@ -18,6 +20,7 @@ async function gate() {
 }
 
 export async function GET(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const g = await gate();
   if (g.error) return g.error;
 
@@ -26,6 +29,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const g = await gate();
   if (g.error) return g.error;
   const user = g.user!;

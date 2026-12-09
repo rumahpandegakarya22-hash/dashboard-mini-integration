@@ -3,6 +3,7 @@ import path from 'node:path';
 import { cssFont } from './pdf';
 import { fmtTanggal } from '../format-tanggal';
 import type { InvoiceDp, InvoiceSewa } from './data';
+import { MEREK } from '@/config/merek';
 
 /* ==========================================================================
    Template invoice — mengikuti desain "Template Invoice Pembayaran Sewa/DP"
@@ -23,9 +24,9 @@ const W = {
   garis: '#c9c5be'
 };
 
-const ALAMAT = ['Jl. Pandega Karya No.22', 'Depok, Sleman DIY'];
-const TELEPON = '(+62) 822 3334 3839';
-const EMAIL_KONTAK = 'rumahpandegakarya22@gmail.com';
+const ALAMAT = MEREK.alamat.split(',').map((x) => x.trim()).filter(Boolean);
+const TELEPON = MEREK.telepon;
+const EMAIL_KONTAK = MEREK.emailKontak;
 
 /**
  * Logo ditanam sebagai data URI dari public/logo-kost.png — aman karena target
@@ -41,7 +42,7 @@ function logoDataUri(): string | null {
 function blokLogo(): string {
   const uri = logoDataUri();
   return uri
-    ? `<img class="logo" src="${uri}" alt="Logo Kost Tiga Dara">`
+    ? `<img class="logo" src="${uri}" alt="Logo ${MEREK.nama}">`
     : `<div class="logo-placeholder">LOGO<br><span>public/logo-kost.png</span></div>`;
 }
 
@@ -203,7 +204,7 @@ function layout(o: { noInv: string; tanggal: string; kepada: string; items: stri
     </div>
 
     <div class="penutup">
-      <div class="serif t1">Terima kasih sudah mempercayai Kost Tiga Dara Putri UGM</div>
+      <div class="serif t1">Terima kasih sudah mempercayai ${MEREK.namaLengkap}</div>
       <div class="t2">Tempat pulang setelah hari yang panjang</div>
       <div class="kontak">
         <div class="serif k-judul">Contact Us</div>

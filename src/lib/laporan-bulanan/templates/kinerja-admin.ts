@@ -4,6 +4,7 @@ import { scorecardHtml } from '../kpi-laporan';
 import { kerangkaDokumen } from '../shell';
 import { kepalaLaporan } from '../kepala';
 import { barKartu, barVertikalKartu, barisDonut, barisGrafik, donutKartu, garisKartu, kartuAngka, segmenDari, WARNA_SERI } from '../grafik';
+import { MEREK } from '@/config/merek';
 
 const kv = (baris: [string, string][]) =>
   `<table>${baris.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
@@ -21,7 +22,7 @@ export function htmlKinerjaAdmin(d: DataKinerjaAdmin): string {
   const { feedback: f, pelanggaran: p, kecelakaan: k, lampiran: l, grafik: g } = d;
 
   const isi = `
-${kepalaLaporan('LAPORAN KINERJA ADMIN', 'Kost Tiga Dara Putri UGM', `Periode: ${label}   |   Dibuat: ${waktuWib(d.dibuat, true)}`)}
+${kepalaLaporan('LAPORAN KINERJA ADMIN', MEREK.namaLengkap, `Periode: ${label}   |   Dibuat: ${waktuWib(d.dibuat, true)}`)}
 <h3>A. Indikator Kinerja Admin — ${label}</h3>
 ${scorecardHtml(d.kpi)}
 <h3>Ringkasan Visual — ${label}</h3>

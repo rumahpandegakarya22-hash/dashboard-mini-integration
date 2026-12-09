@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { getClerkSessionUser } from '@/lib/core/auth';
 import { generateTotpSecret } from '@/lib/core/totp';
 import { rateLimitOk } from '@/lib/core/redis';
+import { MEREK } from '@/config/merek';
 
 /** Mulai pendaftaran 2FA: buat secret baru (pending) + QR utk discan Google Authenticator. */
 export async function POST() {
@@ -13,7 +14,7 @@ export async function POST() {
     return NextResponse.json({ error: 'Terlalu banyak percobaan. Tunggu beberapa menit.' }, { status: 429 });
   }
 
-  const label = `Kost Tiga Dara (${sess.user.username || sess.user.id})`;
+  const label = `${MEREK.nama} (${sess.user.username || sess.user.id})`;
   const secret = generateTotpSecret(label);
 
   const client = await clerkClient();

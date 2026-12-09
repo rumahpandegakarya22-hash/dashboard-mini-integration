@@ -3,6 +3,7 @@ import { esc, tgl, waktuWib } from '../format';
 import { kerangkaDokumen } from '../shell';
 import { barKartu, barisDonut, barisGrafik, donutKartu, garisKartu, hitungKemunculan, kartuAngka, perMinggu, segmenDari, WARNA_SERI } from '../grafik';
 import { ringkasTugas } from '../tugas';
+import { MEREK } from '@/config/merek';
 
 const TITIK = '.'.repeat(85);
 
@@ -15,7 +16,7 @@ export function htmlPekerjaan(d: DataPekerjaan): string {
 
   const isi = `
 <h1 style="text-align:center">LAPORAN PEKERJAAN BULANAN</h1>
-<h2 style="text-align:center">DIVISI ${nama.toUpperCase()} — KOST TIGA DARA</h2>
+<h2 style="text-align:center">DIVISI ${nama.toUpperCase()} — ${MEREK.nama.toUpperCase()}</h2>
 <p>Periode: ${esc(d.periode.label)}</p>
 <p>Tanggal dibuat: ${waktuWib(d.dibuat, false)}</p>
 <h3>A. RINGKASAN</h3>

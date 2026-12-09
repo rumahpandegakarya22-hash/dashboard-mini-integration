@@ -1,5 +1,5 @@
 /* =========================================================================
-   Kost Tiga Dara — Sumber Data Turso untuk dashboard (ON-READ)
+   Kost — Sumber Data Turso untuk dashboard (ON-READ)
 
    PORT VERBATIM dari `server/turso-source.js` + bagian baca dari
    `server/turso.js` repo Dashboard lama (Fase 2 migrasi).

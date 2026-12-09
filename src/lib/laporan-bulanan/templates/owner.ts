@@ -5,6 +5,7 @@ import { ringkasanHtml } from '../ringkasan';
 import { kerangkaDokumen } from '../shell';
 import { analitikHtml } from '../grafik-analitik';
 import { pengecualianHtml } from '../pengecualian-html';
+import { MEREK } from '@/config/merek';
 
 const tabel = (kepala: string[], baris: string[][], kosong: string) =>
   baris.length
@@ -18,10 +19,10 @@ export function htmlOwner(d: DataOwner): string {
   const t = d.tataTertib;
 
   const isi = `
-<h1 style="text-align:center">KOST TIGA DARA PUTRI UGM</h1>
+<h1 style="text-align:center">${MEREK.namaLengkap.toUpperCase()}</h1>
 <h2 style="text-align:center">Laporan Owner Review Bulanan</h2>
 <p style="text-align:center">Periode: ${label}</p>
-<p style="text-align:center">Dibuat otomatis ${waktuWib(d.dibuat, true)} · Sumber: Database Kost Tiga Dara</p>
+<p style="text-align:center">Dibuat otomatis ${waktuWib(d.dibuat, true)} · Sumber: Database ${MEREK.nama}</p>
 ${pengecualianHtml(d.pengecualian)}
 <h2>1. Ringkasan Eksekutif</h2>
 ${ringkasanHtml(d.ringkasan)}
@@ -92,6 +93,6 @@ ${d.kpi.divisi.some(v => v.belumDaftar.length)
 <h2>8. Analitik Visual — ${esc(d.analitik.rentang)}</h2>
 <p class="catatan">Bab ini memuat 12 bulan sampai bulan laporan, supaya tren, Pareto, dan histogram punya cukup data.</p>
 ${analitikHtml(d.analitik.grafik)}
-<p style="text-align:center;font-size:9pt;margin-top:18pt">Laporan otomatis · Kost Tiga Dara Putri UGM · Bagian 1–7 memuat data periode laporan; bagian 8 memuat 12 bulan terakhir.</p>`;
+<p style="text-align:center;font-size:9pt;margin-top:18pt">Laporan otomatis · ${MEREK.namaLengkap} · Bagian 1–7 memuat data periode laporan; bagian 8 memuat 12 bulan terakhir.</p>`;
   return kerangkaDokumen(isi, 'owner');
 }

@@ -1,5 +1,5 @@
 /* =========================================================================
-   Kost Tiga Dara — Seed occupancy_history (Retention Rate)
+   Kost — Seed occupancy_history (Retention Rate)
 
    PORT VERBATIM dari `server/seed-occupancy-history.js` repo Dashboard lama.
 

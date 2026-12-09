@@ -5,6 +5,7 @@ import { kerangkaDokumen } from '../shell';
 import { kepalaLaporan } from '../kepala';
 import { barKartu, barisDonut, barisGrafik, donutKartu, garisKartu, kartuAngka, segmenDari, WARNA_SERI } from '../grafik';
 import { rupiahRingkas } from '../ringkasan';
+import { MEREK } from '@/config/merek';
 
 const kv = (baris: [string, string][]) =>
   `<table>${baris.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
@@ -20,7 +21,7 @@ export function htmlKinerjaOperasional(d: DataKinerjaOperasional): string {
   const barisK = k.rows.map(r => [tgl(r.tgl), esc(r.lokasi), esc(r.kerusakan), esc(r.prioritas), rupiah(r.biaya), esc(r.status)]);
 
   const isi = `
-${kepalaLaporan('LAPORAN KINERJA OPERASIONAL (INSPEKSI &amp; MAINTENANCE)', 'Kost Tiga Dara Putri UGM', `Periode: ${label}   |   Dibuat: ${waktuWib(d.dibuat, true)}`)}
+${kepalaLaporan('LAPORAN KINERJA OPERASIONAL (INSPEKSI &amp; MAINTENANCE)', MEREK.namaLengkap, `Periode: ${label}   |   Dibuat: ${waktuWib(d.dibuat, true)}`)}
 <h3>A. Indikator Kinerja Operasional — ${label}</h3>
 ${scorecardHtml(d.kpi)}
 <h3>Ringkasan Visual — ${label}</h3>

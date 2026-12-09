@@ -4,6 +4,8 @@ import { canAccess } from '@/lib/core/roles';
 import { turso } from '@/lib/core/turso';
 import { writeAudit } from '@/lib/core/audit';
 import { getPenghuniByIds, labelPenghuni } from '@/lib/teman-rara';
+import { MEREK } from '@/config/merek';
+import { fiturMati } from '@/lib/core/fitur';
 
 /* Panel pengelola untuk pengajuan Checkout dari aplikasi penghuni Teman Rara.
    Alur:
@@ -17,6 +19,7 @@ const TABEL = 'tr_checkout_request';
 const MODUL = 'checkout';
 
 export async function GET(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Belum login.' }, { status: 401 });
   if (!canAccess(user.role, MODUL)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
@@ -60,6 +63,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const t0 = Date.now();
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Belum login.' }, { status: 401 });

@@ -1,4 +1,4 @@
-# Kost Tiga Dara — Dashboard & Mini App Operasional (terpadu)
+# Kost — Dashboard & Mini App Operasional (terpadu)
 
 Satu aplikasi Next.js 16 (App Router, TypeScript) yang melayani dua sisi:
 
@@ -16,26 +16,7 @@ sehingga **satu login dan satu kali scan QR 2FA berlaku untuk keduanya**.
 
 ## Setup
 
-1. **Node.js ≥ 20** (Next 16). Repo ini **wajib berada di drive NTFS** — exFAT
-   tidak mendukung symlink/junction sehingga `next build` maupun `next dev`
-   gagal total di sana.
-2. `npm install`
-3. `cp .env.example .env.local` lalu isi. Kunci per subsistem dijelaskan di
-   dalam berkas contohnya.
-4. **Clerk:** buat app di clerk.com → salin API Keys. Aktifkan metode login yang
-   diinginkan (username/email + password, Google, Apple). Tambahkan webhook
-   `{DOMAIN}/api/webhooks/clerk` untuk event `user.created` → salin Signing
-   Secret. Tanpa webhook, akun baru tetap aman (default `pending`), hanya saja
-   statusnya tidak eksplisit.
-5. **Turso:** isi `TURSO_DATABASE_URL` & `TURSO_AUTH_TOKEN`.
-6. **Google:** buat Service Account, aktifkan Sheets & Drive API, share seluruh
-   spreadsheet dan folder Drive ke email service account (Editor; Database
-   Penghuni cukup Viewer).
-7. **Upstash Redis:** untuk lock, idempotensi, dan rate limit.
-8. `npm run dev` → http://localhost:3000
-
-Akun pertama: daftar lewat `/sign-up`, lalu jadikan Owner dengan
-`npx tsx scripts/bootstrap-owner.ts <username>`.
+Langkah lengkap ada di [`docs/INSTALASI.md`](docs/INSTALASI.md). Singkatnya: isi `.env.local` dari `env.template`, siapkan database dengan `scripts/setup-pembeli.ts`, lalu `npm run dev`.
 
 ---
 
@@ -99,10 +80,6 @@ mengimpor dari `lib/`.
 
 ## Catatan operasional
 
-- Database Penghuni bersifat **read-only** bagi app.
-- Sebelum menulis ke Sheets, app memverifikasi kontrak header; struktur sheet
-  yang diubah manual akan menolak penulisan.
-- Jurnal sewa dimuka tetap digenerate menu "Kost Tools" di spreadsheet
-  (Apps Script — lihat `docs/apps-script/`).
-- Empat formula bertanda `[PENDING]` di `lib/dashboard/compute.ts` belum
-  dikunci dari rumus asli spreadsheet.
+- Semua data ada di Turso (libSQL); Google Drive hanya untuk berkas (KTP, bukti bayar, foto) dan arsip PDF.
+- Skema dan migrasi: `db/baseline.sql`, `db/migrasi/`, jalankan `npm run migrate -- --commit`. Pasang pembeli baru: `docs/INSTALASI.md`.
+- Jurnal sewa dan invoice dibuat app sendiri (`src/lib/jurnal.ts`, `src/lib/invoice/`).

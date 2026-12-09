@@ -13,6 +13,7 @@ import { motion } from 'framer-motion';
 import { NamaPengunggahProvider } from '@/components/PengunggahContext';
 import { ChevronLeft, House, LoaderCircle, LogOut, Menu, Settings, ShieldCheck, LayoutDashboard, Package } from 'lucide-react';
 import { DIVISION_GROUPS, NAV_TEMAN_RARA, NAV_LANDING_PAGE, NAV_RIWAYAT_BAYAR, NAV_PENGATURAN, NAV_PENGHUNI, NAV_CHECKIN, NAV_CHECKOUT, NAV_LAPORAN_KEUANGAN, NAV_STATUS_KAMAR, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO, moduleIcon } from './module-icons';
+import { MEREK } from '@/config/merek';
 
 /** Item sidebar dengan pil aktif yang meluncur (layoutId bersama) — pola
  * manuarora700: satu elemen `motion` dipindah antar item lewat shared layout
@@ -98,12 +99,12 @@ export default function AppShell({ userName, roleLabel, isOwner, canKelola,
   const allAdminNav = [...NAV_TEMAN_RARA, ...NAV_PENGATURAN, NAV_PENGHUNI, NAV_LANDING_PAGE, NAV_RIWAYAT_BAYAR, NAV_LAPORAN_KEUANGAN, NAV_STATUS_KAMAR, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO, ...NAV_CHECKIN, ...NAV_CHECKOUT];
   const activeAdminPage = allAdminNav.find((n) => pathname.startsWith(n.href));
   const topTitle = isHome
-    ? 'Kost Tiga Dara'
+    ? MEREK.nama
     : activeAdminPage
       ? activeAdminPage.label
       : isAccount
         ? 'Keamanan Akun'
-        : activeModule?.title ?? 'Kost Tiga Dara';
+        : activeModule?.title ?? MEREK.nama;
   const initial = (userName.trim()[0] || '?').toUpperCase();
 
   const groups = DIVISION_GROUPS.map((g) => ({
@@ -129,7 +130,7 @@ export default function AppShell({ userName, roleLabel, isOwner, canKelola,
             <House size={20} />
           </span>
           <div>
-            <div className="side-brand-name">Kost Tiga Dara</div>
+            <div className="side-brand-name">{MEREK.nama}</div>
             <div className="side-brand-sub">Mini App Operasional</div>
           </div>
         </div>

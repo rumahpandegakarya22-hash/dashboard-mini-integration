@@ -1,5 +1,5 @@
 /* =========================================================================
-   Kost Tiga Dara — Aturan akses data Dashboard (RLS di server)
+   Kost — Aturan akses data Dashboard (RLS di server)
 
    PORT VERBATIM dari `server/server.js` repo Dashboard lama (Fase 2 migrasi).
    Regex TIDAK diubah sedikit pun (§11.2.1) — perubahan sekecil apa pun di sini

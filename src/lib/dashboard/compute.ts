@@ -1,12 +1,12 @@
 /* =========================================================================
-   Kost Tiga Dara — Compute Engine (paritas formula spreadsheet → Turso)
+   Kost — Compute Engine (paritas formula spreadsheet → Turso)
 
    PORT VERBATIM dari `server/compute.js` repo Dashboard lama (Fase 2 migrasi).
    Aturan §11.2.1: TIDAK ADA perbaikan logika/aritmetika saat memindahkan —
    termasuk formula bertanda [PENDING] (§11.2.4). Setiap perubahan perilaku
    harus lewat perubahan sadar yang dicatat di komentar kode.
 
-   Di spreadsheet Rumah_Pandega_LIVE_v2, banyak kolom adalah FORMULA
+   Di spreadsheet spreadsheet lama, banyak kolom adalah FORMULA
    (mis. engagement, ER%, CPL, tgl keluar estimasi, durasi perbaikan, SLA,
    ROI, saldo normal COA, tier harga kamar). Saat data di-export ke CSV lalu
    di-migrasi ke Turso, formula itu "beku" jadi nilai statis. Artinya BARIS

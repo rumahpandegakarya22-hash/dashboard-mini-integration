@@ -22,6 +22,7 @@ import { ambilKinerjaAdmin } from './builders/admin';
 import { htmlKinerjaAdmin } from './templates/kinerja-admin';
 import { buildArusKas, buildLabaRugi, buildNeraca } from '@/lib/laporan/generator';
 import { htmlArusKas, htmlKeuanganLengkap, htmlLabaRugi, htmlNeraca } from '@/lib/laporan/template';
+import { MEREK } from '@/config/merek';
 
 export interface LaporanDef {
   id: string;
@@ -69,7 +70,7 @@ function laporanKeuangan(jenis: 'Cashflow' | 'LabaRugi' | 'Neraca', judul: strin
       if (jenis === 'Cashflow') return htmlArusKas(await buildArusKas(periode.dari, periode.sampai), periode.kode, oleh);
       return htmlNeraca(await buildNeraca(periode.sampai), periode.kode, oleh);
     },
-    namaFile: periode => `${periode.kode.slice(5, 7)}${periode.kode.slice(2, 4)}-${jenis}-Kost Tiga Dara.pdf`,
+    namaFile: periode => `${periode.kode.slice(5, 7)}${periode.kode.slice(2, 4)}-${jenis}-${MEREK.nama}.pdf`,
   };
 }
 
@@ -88,7 +89,7 @@ const laporanKeuanganLengkap: LaporanDef = {
     ]);
     return htmlKeuanganLengkap(ak, lr, neraca, periode.kode, oleh);
   },
-  namaFile: periode => `${periode.kode.slice(5, 7)}${periode.kode.slice(2, 4)}-Lengkap-Kost Tiga Dara.pdf`,
+  namaFile: periode => `${periode.kode.slice(5, 7)}${periode.kode.slice(2, 4)}-Lengkap-${MEREK.nama}.pdf`,
 };
 
 // Tugas berikutnya menambah satu objek per laporan ke array ini.

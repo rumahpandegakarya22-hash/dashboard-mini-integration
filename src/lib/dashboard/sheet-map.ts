@@ -1,5 +1,5 @@
 /* =========================================================================
-   Kost Tiga Dara — Peta Tabel Turso → Tab Spreadsheet
+   Kost — Peta Tabel Turso → Tab Spreadsheet
 
    PORT VERBATIM dari `server/sheet-map.js` repo Dashboard lama (Fase 2).
    Isi peta dikonversi secara mekanis dari sumber, bukan diketik ulang.

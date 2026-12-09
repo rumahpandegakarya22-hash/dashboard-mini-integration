@@ -3,6 +3,7 @@ import { esc, isoWib, tgl, waktuWib } from '../format';
 import { kerangkaDokumen } from '../shell';
 import { barKartu, barVertikalKartu, barisDonut, barisGrafik, donutKartu, garisKartu, hitungKemunculan, kartuAngka, perMinggu, segmenDari, WARNA_SERI } from '../grafik';
 import { lewatDeadline } from '../tugas';
+import { MEREK } from '@/config/merek';
 
 const kv = (baris: [string, string | number][]) =>
   `<table>${baris.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
@@ -45,7 +46,7 @@ ${h.total
 
   const isi = `
 <h1 style="text-align:center">LAPORAN KERJA DIVISI OPERASIONAL</h1>
-<h2 style="text-align:center">Kost Tiga Dara Putri UGM</h2>
+<h2 style="text-align:center">${MEREK.namaLengkap}</h2>
 <p>Lingkup: Maintenance, Inspeksi, Kebersihan   |   Periode: ${esc(d.periode.label)}   |   Dibuat: ${waktuWib(d.dibuat, true)}</p>
 <h3>Ringkasan Eksekutif</h3>
 <table><tr><th>Divisi</th><th>Total Task</th><th>Complete</th><th>In Progress</th><th>Pending</th><th>Lewat Deadline</th></tr>${ringkasan}</table>

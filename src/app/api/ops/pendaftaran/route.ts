@@ -6,6 +6,8 @@ import { writeAudit } from '@/lib/core/audit';
 import { urlBerkas } from '@/lib/teman-rara';
 import { rapikanBarang } from '@/lib/barang-tambahan';
 import { selaraskanStatusKamar } from '@/lib/kamar-maintenance';
+import { MEREK } from '@/config/merek';
+import { fiturMati } from '@/lib/core/fitur';
 
 /**
  * Review pendaftaran penghuni baru yang mengisi sendiri lewat aplikasi Teman Rara.
@@ -37,6 +39,7 @@ async function gate() {
 }
 
 export async function GET(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const g = await gate();
   if (g.error) return g.error;
 
@@ -100,6 +103,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const g = await gate();
   if (g.error) return g.error;
   const user = g.user!;

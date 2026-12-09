@@ -1,5 +1,5 @@
 /* =========================================================================
-   Kost Tiga Dara — RLS per role untuk data Dashboard
+   Kost — RLS per role untuk data Dashboard
 
    PORT VERBATIM dari `filterSheetsForRole` / `filterTablesForRole` di
    `server/server.js` repo Dashboard lama (Fase 2 migrasi).

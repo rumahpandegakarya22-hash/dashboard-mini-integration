@@ -30,7 +30,7 @@ const fasum = (nama: string, jumlah: number, harga: number, penyusutan = false):
   aktif: true
 });
 
-/** Isi sheet "kalkulator Keuangan Kost Tiga Dara" setelah formulanya dikoreksi (lihat spec §3–§4). */
+/** Isi sheet "kalkulator Keuangan kost" setelah formulanya dikoreksi (lihat spec §3–§4). */
 export const SKENARIO_DEFAULT: SkenarioInput = {
   umum: { hariPerBulan: 30, tarifListrik: 1444, pajakAktif: false, pajakPersen: 0 },
   tipeKamar: [

@@ -1,5 +1,5 @@
 /* =========================================================================
-   Kost Tiga Dara — Koneksi DB Inventory Stock (libSQL, read-only)
+   Kost — Koneksi DB Inventory Stock (libSQL, read-only)
 
    PORT VERBATIM dari `server/inventory.js` repo Dashboard lama (Fase 2).
 

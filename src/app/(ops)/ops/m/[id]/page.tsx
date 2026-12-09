@@ -5,6 +5,7 @@ import { getSessionUser } from '@/lib/core/auth';
 import { canAccess } from '@/lib/core/roles';
 import { MODULES } from '@/lib/modules/registry';
 import { isEditable } from '@/lib/modules/edit';
+import { MEREK } from '@/config/merek';
 import { punyaPanel, panelFirst } from '@/lib/modules/panel';
 import { moduleIcon } from '@/components/module-icons';
 import Accordion from '@/components/Accordion';
@@ -90,7 +91,7 @@ export default async function ModulePage({
         <>
           {punyaPanel(mod.id) ? (
             <>
-              {panelFirst(mod.id) && <ModulePanel moduleId={mod.id} />}
+              {panelFirst(mod.id) && MEREK.temanRara && <ModulePanel moduleId={mod.id} />}
               <Accordion
                 title={`Input ${mod.title.split(' & ')[0]} Manual`}
                 subtitle="Untuk yang dicatat langsung oleh staf, bukan dari aplikasi penghuni"
@@ -105,7 +106,7 @@ export default async function ModulePage({
                   />
                 </div>
               </Accordion>
-              {!panelFirst(mod.id) && <ModulePanel moduleId={mod.id} />}
+              {!panelFirst(mod.id) && MEREK.temanRara && <ModulePanel moduleId={mod.id} />}
             </>
           ) : (
             <div className="form-col">
@@ -118,7 +119,7 @@ export default async function ModulePage({
               />
             </div>
           )}
-          {!punyaPanel(mod.id) && <ModulePanel moduleId={mod.id} />}
+          {!punyaPanel(mod.id) && MEREK.temanRara && <ModulePanel moduleId={mod.id} />}
         </>
       ) : (
         <div className="card success-card">

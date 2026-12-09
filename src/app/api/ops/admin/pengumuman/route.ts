@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser, type SessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { writeAudit } from '@/lib/core/audit';
+import { MEREK } from '@/config/merek';
+import { fiturMati } from '@/lib/core/fitur';
 
 /**
  * Kelola papan informasi aplikasi penghuni (pengumuman & peraturan kost).
@@ -71,6 +73,7 @@ function bacaIsi(body: Record<string, unknown>) {
 }
 
 export async function GET(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const g = await gate();
   if (g.error) return g.error;
 
@@ -102,6 +105,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const g = await gate();
   if (g.error) return g.error;
   const user = g.user as SessionUser;
@@ -141,6 +145,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const g = await gate();
   if (g.error) return g.error;
   const user = g.user as SessionUser;
@@ -194,6 +199,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const g = await gate();
   if (g.error) return g.error;
   const user = g.user as SessionUser;

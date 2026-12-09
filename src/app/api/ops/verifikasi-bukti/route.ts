@@ -6,6 +6,8 @@ import { writeAudit } from '@/lib/core/audit';
 import { getPenghuniByIds, labelPenghuni, urlBerkas } from '@/lib/teman-rara';
 import { barisJurnalDp, barisJurnalSewa, kodeAkunKas } from '@/lib/jurnal';
 import { fmtTanggal } from '@/lib/format-tanggal';
+import { MEREK } from '@/config/merek';
+import { fiturMati } from '@/lib/core/fitur';
 
 /**
  * Verifikasi bukti bayar yang diunggah penghuni lewat aplikasi Teman Rara.
@@ -33,6 +35,7 @@ async function gate() {
 }
 
 export async function GET(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const g = await gate();
   if (g.error) return g.error;
 
@@ -83,6 +86,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const g = await gate();
   if (g.error) return g.error;
   const user = g.user!;

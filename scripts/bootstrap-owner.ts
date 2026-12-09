@@ -1,5 +1,5 @@
 /* =========================================================================
-   Kost Tiga Dara — Bootstrap akun Owner
+   Kost — Bootstrap akun Owner
 
    PORT dari `server/bootstrap-owner.js` repo Dashboard lama (Fase 2).
 

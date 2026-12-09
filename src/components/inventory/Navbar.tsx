@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import { MEREK } from '@/config/merek';
 import {
   Package,
   ShoppingCart,
@@ -90,7 +91,7 @@ export default function Navbar() {
               <Package className="h-5 w-5 text-white" />
             </div>
             <div className="flex flex-col leading-tight">
-              <span className="font-extrabold text-sm text-ink tracking-wide">Tiga Dara</span>
+              <span className="font-extrabold text-sm text-ink tracking-wide">{MEREK.nama}</span>
               <span className="font-semibold text-xs text-taupe-dark tracking-wider">Inventory</span>
             </div>
           </Link>

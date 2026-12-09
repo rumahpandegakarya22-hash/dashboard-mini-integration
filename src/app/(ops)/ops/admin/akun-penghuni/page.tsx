@@ -2,8 +2,11 @@ import Link from 'next/link';
 import { ChevronLeft, ShieldAlert, UsersRound } from 'lucide-react';
 import { getSessionUser } from '@/lib/core/auth';
 import AkunPenghuniPanel from '@/components/AkunPenghuniPanel';
+import { MEREK } from '@/config/merek';
+import { notFound } from 'next/navigation';
 
 export default async function AdminAkunPenghuniPage() {
+  if (!MEREK.temanRara) notFound();
   const user = await getSessionUser();
   if (!user) return null; // (ops)/layout sudah redirect ke /login
 

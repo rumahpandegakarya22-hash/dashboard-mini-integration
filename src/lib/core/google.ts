@@ -17,13 +17,7 @@ function getAuth() {
   return auth;
 }
 
-let _sheets: ReturnType<typeof google.sheets> | null = null;
 let _drive: ReturnType<typeof google.drive> | null = null;
-
-export function sheetsClient() {
-  if (!_sheets) _sheets = google.sheets({ version: 'v4', auth: getAuth() });
-  return _sheets;
-}
 
 export function driveClient() {
   if (!_drive) _drive = google.drive({ version: 'v3', auth: getAuth() });

@@ -1,4 +1,5 @@
 import { turso } from './core/turso';
+import { MEREK } from '@/config/merek';
 
 /* ==========================================================================
    Pembentukan baris jurnal untuk pembayaran Sewa & DP.
@@ -190,8 +191,8 @@ export function barisJurnalSewa(p: InputJurnalSewa): BarisJurnal[] {
     pajak: p.pajak,
     tanggalBayar: p.tanggalBayar,
     tanggalDiskon: p.periodeAwal, // bulan pertama periode sewa
-    keteranganUtama: `Terima sewa ${p.jumlahBulan} bln dimuka ${p.nama} KTD ${p.noKamar}`,
-    keteranganEkor: `sewa ${p.nama} KTD ${p.noKamar}`
+    keteranganUtama: `Terima sewa ${p.jumlahBulan} bln dimuka ${p.nama} ${MEREK.awalanId} ${p.noKamar}`,
+    keteranganEkor: `sewa ${p.nama} ${MEREK.awalanId} ${p.noKamar}`
   });
 
   const sewaPerBulan = Math.round(p.totalSewa / p.jumlahBulan);
@@ -260,8 +261,8 @@ export function barisJurnalDp(p: {
     pajak: p.pajak,
     tanggalBayar: p.tanggalBayar,
     tanggalDiskon: p.tanggalBayar, // DP tidak punya periode; diskon jatuh di tanggal bayar
-    keteranganUtama: `Terima DP ${p.nama} KTD ${p.noKamar}`,
-    keteranganEkor: `DP ${p.nama} KTD ${p.noKamar}`
+    keteranganUtama: `Terima DP ${p.nama} ${MEREK.awalanId} ${p.noKamar}`,
+    keteranganEkor: `DP ${p.nama} ${MEREK.awalanId} ${p.noKamar}`
   });
 }
 

@@ -7,6 +7,8 @@ import { teksKategori } from '@/lib/kategori-pengaduan';
 import { isStatusPengaduan, normalisasiStatus, STATUS_TERBUKA } from '@/lib/core/complain';
 import { getPenghuniByIds, labelPenghuni, urlBerkas } from '@/lib/teman-rara';
 import { kerusakanKamar, bukaMaintenanceKamar, tutupMaintenanceRef } from '@/lib/kamar-maintenance';
+import { MEREK } from '@/config/merek';
+import { fiturMati } from '@/lib/core/fitur';
 
 /**
  * Merespons pengaduan penghuni (dilaporkan dari aplikasi Teman Rara).
@@ -36,6 +38,7 @@ async function gate() {
 }
 
 export async function GET(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const g = await gate();
   if (g.error) return g.error;
 
@@ -95,6 +98,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!MEREK.temanRara) return fiturMati();
   const g = await gate();
   if (g.error) return g.error;
   const user = g.user!;

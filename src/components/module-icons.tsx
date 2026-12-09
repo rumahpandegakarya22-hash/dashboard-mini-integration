@@ -1,8 +1,8 @@
 // Peta ikon lucide per modul + pengelompokan divisi untuk navigasi.
 // Satu gaya ikon (stroke 24×24) di seluruh app — tidak ada emoji sebagai ikon.
 
-import {
-  BarChart3,
+import { MEREK } from '@/config/merek';
+import {  BarChart3,
   BedDouble,
   CalendarCheck,
   CheckSquare,
@@ -90,10 +90,12 @@ export const DIVISION_GROUPS: { label: string; ids: string[] }[] = [
   { label: 'Cleaning', ids: ['kegiatan-cleaning', 'wo-cleaning', 'pemakaian-stok-cleaning'] }
 ];
 
-export const NAV_TEMAN_RARA: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: '/ops/admin/pengumuman', label: 'Pengumuman', icon: Megaphone },
-  { href: '/ops/admin/akun-penghuni', label: 'Akun Penghuni', icon: UsersRound }
-];
+export const NAV_TEMAN_RARA: { href: string; label: string; icon: LucideIcon }[] = MEREK.temanRara
+  ? [
+      { href: '/ops/admin/pengumuman', label: 'Pengumuman', icon: Megaphone },
+      { href: '/ops/admin/akun-penghuni', label: 'Akun Penghuni', icon: UsersRound }
+    ]
+  : [];
 
 /**
  * Admin Landing Page ada di proyek landing sendiri. Tautan ini membuka tab baru lewat route penghubung yang

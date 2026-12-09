@@ -1,6 +1,7 @@
 import type { Lampiran } from '@/lib/core/email';
 import type { HasilCron } from './cron';
 import { esc, waktuWib } from './format';
+import { MEREK } from '@/config/merek';
 
 export type KeluargaEmail = 'owner' | 'keuangan' | 'kerja' | 'kinerja';
 export interface ItemEmail { id: string; keluarga: KeluargaEmail }
@@ -61,7 +62,7 @@ export function rakitEmail(o: {
   bagian: number;
   dari: number;
 }): { subject: string; html: string } {
-  const subject = `Laporan Bulanan Kost Tiga Dara - ${o.label}${o.dari > 1 ? ` (bagian ${o.bagian}/${o.dari})` : ''}`;
+  const subject = `Laporan Bulanan ${MEREK.nama} - ${o.label}${o.dari > 1 ? ` (bagian ${o.bagian}/${o.dari})` : ''}`;
   const kelompok = KELOMPOK.map(([kunci, judul]) => {
     const daftar = o.berkas.filter(b => b.keluarga === kunci);
     if (daftar.length === 0) return '';
@@ -72,7 +73,7 @@ export function rakitEmail(o: {
     : '';
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;line-height:1.5">`
     + `<p>Halo,</p>`
-    + `<p>Terlampir laporan bulanan <b>Kost Tiga Dara Putri UGM</b> periode <b>${esc(o.label)}</b> (${o.berkas.length} berkas PDF).</p>`
+    + `<p>Terlampir laporan bulanan <b>${MEREK.namaLengkap}</b> periode <b>${esc(o.label)}</b> (${o.berkas.length} berkas PDF).</p>`
     + lanjutan
     + kelompok
     + `<p style="margin-top:20px;color:#666;font-size:12px">Email ini dikirim otomatis pada ${esc(o.waktu)} WIB. Alamat tujuan diatur owner di halaman Laporan.</p>`

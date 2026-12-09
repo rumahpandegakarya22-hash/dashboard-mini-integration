@@ -3,7 +3,7 @@
    `barStops*` di public/app.js (Fase 4).
 
    Nilai warna TIDAK diubah sedikit pun (R8). Palet Owner sengaja memakai
-   Brand Identity Guideline Kost Tiga Dara (crimson/dusty rose/charcoal/blush),
+   Brand Identity Guideline (crimson/dusty rose/charcoal/blush),
    BUKAN biru seperti divisi lain.
    ========================================================================= */
 

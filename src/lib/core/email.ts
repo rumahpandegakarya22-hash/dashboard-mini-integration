@@ -1,3 +1,4 @@
+import { MEREK } from '@/config/merek';
 export type Lampiran = { namaFile: string; mime: string; isi: Buffer };
 
 /**
@@ -16,7 +17,7 @@ export async function kirimEmail(opts: {
   if (!apiKey) throw new Error('BREVO_API_KEY belum di-set di environment.');
 
   const senderEmail = process.env.BREVO_SENDER_EMAIL || 'noreply@kosttgadara.com';
-  const senderName = process.env.BREVO_SENDER_NAME || 'Kost Tiga Dara';
+  const senderName = process.env.BREVO_SENDER_NAME || MEREK.nama;
 
   const tujuan = [...new Set((Array.isArray(opts.to) ? opts.to : [opts.to]).map((e) => sanitizeHeader(e)).filter(Boolean))];
   if (tujuan.length === 0) throw new Error('Alamat tujuan email kosong.');

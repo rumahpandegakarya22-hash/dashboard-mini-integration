@@ -4,6 +4,7 @@ import { formatTanggal } from '../draft-info/render';
 import { tambahBulan } from '../jurnal';
 import type { Role } from '../core/roles';
 import { barisRekening, type Rekening } from './rekening';
+import { MEREK } from '@/config/merek';
 
 export type Tahap = 'terlambat' | 'jatuh_tempo' | 'pengingat';
 export const URUTAN_TAHAP: Tahap[] = ['terlambat', 'jatuh_tempo', 'pengingat'];
@@ -83,7 +84,7 @@ export function susunDraft(t: Tagihan, rekening: Rekening): string {
     '',
     'Terima kasih!',
     'Salam,',
-    'Admin Kost Tiga Dara'
+    'Admin ' + MEREK.nama
   ].join('\n');
 }
 

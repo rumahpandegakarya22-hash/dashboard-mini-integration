@@ -1,7 +1,7 @@
 import { Megaphone } from 'lucide-react';
 import { getSessionUser } from '@/lib/core/auth';
 import DraftInfoPanel from '@/components/DraftInfoPanel';
-import templates from '@/lib/draft-info/templates.json';
+import { templates } from '@/lib/draft-info/templates';
 import type { TemplateInfo } from '@/lib/draft-info/parse-html';
 import { turso } from '@/lib/core/turso';
 import { bacaRekening } from '@/lib/pengingat/db';

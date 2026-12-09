@@ -10,6 +10,9 @@ const env = {
   CRON_SECRET: 'e2e-cron',
   TOTP_STEPUP_SECRET: 'e2e-secret-e2e-secret-e2e-secret',
   NEXT_TELEMETRY_DISABLED: '1',
+  NEXT_PUBLIC_TEMAN_RARA: '',
+  NEXT_PUBLIC_NAMA_KOST: 'Kost Uji',
+  NEXT_PUBLIC_AWALAN_ID: 'UJI',
   // Kosongkan layanan luar supaya uji tidak pernah menyentuh produksi walau .env.local ada.
   ...Object.fromEntries(
     ['INVENTORY_DATABASE_URL', 'INVENTORY_AUTH_TOKEN', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'BREVO_API_KEY', 'GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_PRIVATE_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN', 'TEMAN_RARA_BASE_URL', 'LANDING_ADMIN_URL', 'LANDING_SSO_SECRET', 'DRIVE_FOLDER_BACKUP'].map((k) => [k, ''])

@@ -1,3 +1,4 @@
+import { MEREK } from '@/config/merek';
 /* =========================================================================
    Tautan "pengakuan sewa" → tanggal uang diterima.
 
@@ -19,7 +20,7 @@ export interface BarisTautan {
   ket: string;
 }
 
-const RE_TERIMA = /^Terima sewa\s+(\d+)\s*bln dimuka\s+(.+?)\s+KTD\s+(.+?)\s*$/i;
+const RE_TERIMA = new RegExp(`^Terima sewa\\s+(\\d+)\\s*bln dimuka\\s+(.+?)\\s+${MEREK.awalanId}\\s+(.+?)\\s*$`, 'i');
 const RE_PENGAKUAN = /^Pengakuan sewa bln-\d+\s+(?:Sewa|Listrik)\s+(.+?)\s+\(([^()]+)\)\s*(?:\[s\/d [^\]]*\])?\s*$/i;
 
 /** Telat bayar paling lama / bayar di muka paling jauh (hari) yang masih dianggap satu pembayaran. */

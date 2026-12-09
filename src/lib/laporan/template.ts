@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Baris, LaporanTable, NeracaTable } from './generator';
 import { fmtTanggal } from '../format-tanggal';
+import { MEREK } from '@/config/merek';
 
 const W = {
   latar: '#f7f6f2',
@@ -11,8 +12,8 @@ const W = {
   aksen: '#4a6c5c',
 };
 
-const NAMA_KOST = 'Kost Tiga Dara';
-const ALAMAT = 'Jl. Pandega Karya No.22, Depok, Sleman DIY';
+const NAMA_KOST = MEREK.nama;
+const ALAMAT = MEREK.alamat;
 
 const BULAN_ID = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -28,7 +29,7 @@ function logoDataUri(): string | null {
 function blokLogo(): string {
   const uri = logoDataUri();
   return uri
-    ? `<img class="logo" src="${uri}" alt="Logo Kost Tiga Dara">`
+    ? `<img class="logo" src="${uri}" alt="Logo ${MEREK.nama}">`
     : `<div class="logo-placeholder">LOGO</div>`;
 }
 

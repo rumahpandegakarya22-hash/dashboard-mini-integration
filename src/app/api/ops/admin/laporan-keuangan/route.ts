@@ -7,6 +7,7 @@ import { htmlLabaRugi, htmlArusKas, htmlNeraca } from '@/lib/laporan/template';
 import { htmlKePdf } from '@/lib/invoice/pdf';
 import { arsipkanLaporan } from '@/lib/invoice/arsip';
 import { kirimEmail } from '@/lib/core/email';
+import { MEREK } from '@/config/merek';
 
 const ALLOWED = new Set(['owner', 'admin_finance', 'sales']);
 
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
 
   const mm = String(month).padStart(2, '0');
   const yy = String(year).slice(-2);
-  const namaFile = `${mm}${yy}-${jenis}-Kost Tiga Dara.pdf`;
+  const namaFile = `${mm}${yy}-${jenis}-${MEREK.nama}.pdf`;
 
   // Best-effort: Drive gagal tidak throw ke user
   const driveUrl = await arsipkanLaporan(namaFile, pdf);

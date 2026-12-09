@@ -41,3 +41,11 @@ test('seed awal bisa dijalankan setelah baseline dan aman diulang', async () => 
   const c = Number((await db.execute('SELECT count(*) c FROM coa')).rows[0].c);
   assert.ok(c > 100);
 });
+
+test('awalan ID pembeli menggantikan KTD di trigger', async () => {
+  const db = createClient({ url: ':memory:' });
+  await migrasi(db, process.cwd(), 'XYZ');
+  const sql = (await db.execute("SELECT group_concat(sql, ' ') s FROM sqlite_master WHERE type='trigger'")).rows[0].s as string;
+  assert.ok(sql.includes("'XYZ-'"));
+  assert.ok(!sql.includes('KTD-'));
+});

@@ -10,6 +10,7 @@ import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { ClerkProvider } from '@clerk/nextjs';
 import Providers from '@/components/Providers';
+import { MEREK } from '@/config/merek';
 
 /**
  * Inter dimuat via CSS @import di styles/dashboard-font.css (bukan
@@ -18,10 +19,10 @@ import Providers from '@/components/Providers';
  */
 
 export const metadata: Metadata = {
-  title: 'Kost Tiga Dara',
-  description: 'Dashboard manajemen & operasional harian Kost Tiga Dara Putri UGM',
+  title: MEREK.nama,
+  description: `Dashboard manajemen & operasional harian ${MEREK.namaLengkap}`,
   manifest: '/manifest.json',
-  appleWebApp: { capable: true, statusBarStyle: 'default', title: 'Kost TD' }
+  appleWebApp: { capable: true, statusBarStyle: 'default', title: MEREK.namaPendek }
 };
 
 export const viewport: Viewport = {

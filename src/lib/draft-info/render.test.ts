@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { daftarIsian, formatRupiah, gabungTanggalJam, jenisDari, perangkatSeluler, susunPesan, tautanWhatsApp } from './render';
 import { parseTemplateHtml, dekodeEntitas } from './parse-html';
-import templates from './templates.json';
+import { templates } from './templates';
 
 const cari = (no: string) => templates.find((t) => t.no === no)!;
 

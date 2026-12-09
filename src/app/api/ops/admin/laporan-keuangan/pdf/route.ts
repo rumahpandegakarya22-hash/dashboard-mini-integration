@@ -3,6 +3,7 @@ import { getSessionUser } from '@/lib/core/auth';
 import { buildLabaRugi, buildArusKas, buildNeraca } from '@/lib/laporan/generator';
 import { htmlLabaRugi, htmlArusKas, htmlNeraca } from '@/lib/laporan/template';
 import { htmlKePdf } from '@/lib/invoice/pdf';
+import { MEREK } from '@/config/merek';
 
 const ALLOWED = new Set(['owner', 'admin_finance', 'sales']);
 
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
   const pdf = await htmlKePdf(html);
   const mm = String(month).padStart(2, '0');
   const yy = String(year).slice(-2);
-  const namaFile = `${mm}${yy}-${jenis}-Kost Tiga Dara.pdf`;
+  const namaFile = `${mm}${yy}-${jenis}-${MEREK.nama}.pdf`;
 
   return new NextResponse(new Uint8Array(pdf), {
     status: 200,

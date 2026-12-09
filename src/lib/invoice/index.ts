@@ -4,6 +4,7 @@ import { arsipkanInvoice } from './arsip';
 import { getInvoiceDp, getInvoiceSewa } from './data';
 import { htmlKePdf } from './pdf';
 import { renderInvoiceDp, renderInvoiceSewa, tanggalId } from './template';
+import { MEREK } from '@/config/merek';
 
 export type HasilKirimInvoice = { terkirim: boolean; email?: string; pesan: string };
 
@@ -39,7 +40,7 @@ export async function kirimInvoice(
 
     await kirimEmail({
       to: inv.email,
-      subject: `${opts.batal ? 'DIBATALKAN ' : opts.revisi ? 'REVISI ' : ''}Invoice ${jenis} Kost Tiga Dara Putri UGM — ${inv.no_inv}`,
+      subject: `${opts.batal ? 'DIBATALKAN ' : opts.revisi ? 'REVISI ' : ''}Invoice ${jenis} ${MEREK.namaLengkap} — ${inv.no_inv}`,
       html: badanEmail(
         inv.nama,
         jenis === 'Sewa' ? (inv as any).periode_awal : null,
@@ -85,7 +86,7 @@ function badanEmail(nama: string, periodeAwal: string | null, periodeAkhir: stri
         ? `Ada penyesuaian data pada invoice Kakak. Terlampir invoice revisi${escHtml(periode)}; mohon gunakan invoice ini dan abaikan invoice sebelumnya.`
         : `Terima kasih atas pembayarannya ya! Terlampir invoice resmi${escHtml(periode)}. Mohon disimpan ya, Kak, siapa tahu suatu saat dibutuhkan.`
     }</p>
-    <p style="margin:0;">Salam,<br>Pengelola Kost Tiga Dara Putri UGM</p>
+    <p style="margin:0;">Salam,<br>Pengelola ${MEREK.namaLengkap}</p>
   </div>
 </body></html>`;
 }

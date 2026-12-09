@@ -60,3 +60,13 @@ test('cron butuh rahasia', async ({ request }) => {
     expect((await request.get(`/api/cron/${p}`)).status(), p).toBe(401);
   }
 });
+
+test('Teman Rara mati: halaman dan API terkait 404', async ({ request }) => {
+  for (const p of ['/ops/admin/pengumuman', '/ops/admin/akun-penghuni', '/ops/admin/wifi']) {
+    // Halaman di-stream (loading.tsx), jadi status bisa 200; isi halaman 404 yang diperiksa.
+    expect(await (await request.get(p, hdr('owner'))).text(), p).toContain('Halaman tidak ditemukan');
+  }
+  for (const p of ['pendaftaran', 'pengaduan', 'pengajuan', 'verifikasi-bukti', 'admin/akun-penghuni', 'admin/pengumuman']) {
+    expect((await request.get(`/api/ops/${p}`, hdr('owner'))).status(), p).toBe(404);
+  }
+});

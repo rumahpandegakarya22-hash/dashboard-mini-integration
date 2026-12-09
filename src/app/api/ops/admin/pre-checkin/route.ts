@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
+import { MEREK } from '@/config/merek';
 
 const ALLOWED_ROLES = ['owner', 'operasional'] as const;
 
@@ -101,7 +102,7 @@ export async function POST(req: Request) {
     }
     kondisiKamarId = kk_id;
   } else {
-    const id_kamar = `KTD-${no_kamar}`;
+    const id_kamar = `${MEREK.awalanId}-${no_kamar}`;
     const res = await turso().execute({
       sql: `INSERT INTO kondisi_kamar
               (id_kamar, no_kamar, id_penghuni, nama_penghuni,

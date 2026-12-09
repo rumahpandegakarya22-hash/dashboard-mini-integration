@@ -5,6 +5,7 @@ import { kerangkaDokumen } from '../shell';
 import { kepalaLaporan } from '../kepala';
 import { barVertikalKartu, barisDonut, barisGrafik, donutKartu, garisKartu, kartuAngka, WARNA_SERI } from '../grafik';
 import { gabungSegmen, rupiahRingkas } from '../ringkasan';
+import { MEREK } from '@/config/merek';
 
 const kv = (baris: [string, string][]) =>
   `<table>${baris.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
@@ -33,7 +34,7 @@ export function htmlKinerjaKeuangan(d: DataKinerjaKeuangan): string {
     `<tr><td>${tgl(t.tanggal)}</td><td>${esc(t.debit)}</td><td>${esc(t.kredit)}</td><td>${rupiah(t.nominal)}</td><td>${esc(teksTgl(t.keterangan))}</td></tr>`).join('');
 
   const isi = `
-${kepalaLaporan('LAPORAN KINERJA KEUANGAN', 'Kost Tiga Dara Putri UGM', `Periode: ${label}   |   Dibuat: ${waktuWib(d.dibuat, true)}`)}
+${kepalaLaporan('LAPORAN KINERJA KEUANGAN', MEREK.namaLengkap, `Periode: ${label}   |   Dibuat: ${waktuWib(d.dibuat, true)}`)}
 <p>Catatan: ini rekap kinerja kas &amp; laba bulanan. Laporan akuntansi formal (Laba Rugi, Neraca, Arus Kas) tetap dihasilkan melalui modul Laporan Keuangan.</p>
 <h3>A. Indikator Kinerja Keuangan — ${label}</h3>
 ${scorecardHtml(d.kpi)}
