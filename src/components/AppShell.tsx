@@ -12,7 +12,7 @@ import { useClerk } from '@clerk/nextjs';
 import { motion } from 'framer-motion';
 import { NamaPengunggahProvider } from '@/components/PengunggahContext';
 import { ChevronLeft, House, LoaderCircle, LogOut, Menu, Settings, ShieldCheck, Users, LayoutDashboard, Package } from 'lucide-react';
-import { DIVISION_GROUPS, NAV_TEMAN_RARA, NAV_LANDING_PAGE, NAV_RIWAYAT_BAYAR, NAV_PENGATURAN, NAV_PENGHUNI, NAV_CHECKIN, NAV_CHECKOUT, NAV_LAPORAN_KEUANGAN, NAV_STATUS_KAMAR, NAV_DRAFT_INFO, moduleIcon } from './module-icons';
+import { DIVISION_GROUPS, NAV_TEMAN_RARA, NAV_LANDING_PAGE, NAV_RIWAYAT_BAYAR, NAV_PENGATURAN, NAV_PENGHUNI, NAV_CHECKIN, NAV_CHECKOUT, NAV_LAPORAN_KEUANGAN, NAV_STATUS_KAMAR, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO, moduleIcon } from './module-icons';
 
 /** Item sidebar dengan pil aktif yang meluncur (layoutId bersama) — pola
  * manuarora700: satu elemen `motion` dipindah antar item lewat shared layout
@@ -69,6 +69,10 @@ interface Props {
   canRiwayatBayar?: boolean;
   /** Owner, Admin, Inspeksi — akses form Pre-Check In & Pre-Check Out. */
   canInspeksi?: boolean;
+  /** Owner, Admin, Operasional, Sales — halaman Status Kamar (Sales hanya bagian tagihan). */
+  canKamar?: boolean;
+  /** Owner dan Operasional — halaman Risiko Perawatan (KRI). */
+  canRisiko?: boolean;
   /** Inventory Stock: tidak untuk Sales/Marketing. */
   canInventory?: boolean;
   /** Pre-Check In/Out Form: Owner dan Operasional saja. */
@@ -78,7 +82,7 @@ interface Props {
 }
 
 export default function AppShell({ userName, roleLabel, isOwner, canKelola,
-  hasDashboardAccess, canLandingPage, canRiwayatBayar, canInspeksi, canInventory, canPreForm, modules, children }: Props) {
+  hasDashboardAccess, canLandingPage, canRiwayatBayar, canInspeksi, canKamar, canRisiko, canInventory, canPreForm, modules, children }: Props) {
   const pathname = usePathname();
   const { signOut } = useClerk();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -91,7 +95,7 @@ export default function AppShell({ userName, roleLabel, isOwner, canKelola,
   const isAccount = pathname.startsWith('/ops/account');
   const activeModule = modules.find((m) => pathname === `/ops/m/${m.id}`);
   // Cari judul halaman admin aktif dari semua nav admin
-  const allAdminNav = [...NAV_TEMAN_RARA, ...NAV_PENGATURAN, NAV_PENGHUNI, NAV_LANDING_PAGE, NAV_RIWAYAT_BAYAR, NAV_LAPORAN_KEUANGAN, NAV_STATUS_KAMAR, NAV_DRAFT_INFO, ...NAV_CHECKIN, ...NAV_CHECKOUT];
+  const allAdminNav = [...NAV_TEMAN_RARA, ...NAV_PENGATURAN, NAV_PENGHUNI, NAV_LANDING_PAGE, NAV_RIWAYAT_BAYAR, NAV_LAPORAN_KEUANGAN, NAV_STATUS_KAMAR, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO, ...NAV_CHECKIN, ...NAV_CHECKOUT];
   const activeAdminPage = allAdminNav.find((n) => pathname.startsWith(n.href));
   const topTitle = isHome
     ? 'Kost Tiga Dara'
@@ -192,12 +196,19 @@ export default function AppShell({ userName, roleLabel, isOwner, canKelola,
             </div>
           )}
 
-          {canInspeksi && (
+          {(canKamar || canRisiko) && (
             <div>
               <div className="side-group-label">Kamar</div>
-              <SideLink href={NAV_STATUS_KAMAR.href} active={pathname.startsWith(NAV_STATUS_KAMAR.href)} icon={NAV_STATUS_KAMAR.icon}>
-                {NAV_STATUS_KAMAR.label}
-              </SideLink>
+              {canKamar && (
+                <SideLink href={NAV_STATUS_KAMAR.href} active={pathname.startsWith(NAV_STATUS_KAMAR.href)} icon={NAV_STATUS_KAMAR.icon}>
+                  {NAV_STATUS_KAMAR.label}
+                </SideLink>
+              )}
+              {canRisiko && (
+                <SideLink href={NAV_RISIKO_PERAWATAN.href} active={pathname.startsWith(NAV_RISIKO_PERAWATAN.href)} icon={NAV_RISIKO_PERAWATAN.icon}>
+                  {NAV_RISIKO_PERAWATAN.label}
+                </SideLink>
+              )}
             </div>
           )}
 

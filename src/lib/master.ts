@@ -1,5 +1,6 @@
 import { redis, nsKey } from './core/redis';
 import { turso } from './core/turso';
+import { fasilitasKri } from './kri/db';
 import { fetchMaterials } from './inventory';
 import { normalizeRoomId } from './core/validate';
 
@@ -512,6 +513,8 @@ export async function getMasterData(type: string): Promise<unknown> {
   }
   if (type.startsWith('setting:')) return getGenericSettingOptions(type);
   switch (type) {
+    case 'kri-fasilitas':
+      return (await fasilitasKri(turso())).map((f) => ({ id: f, label: f }));
     case 'rooms':
       return getRooms();
     case 'rooms-available':

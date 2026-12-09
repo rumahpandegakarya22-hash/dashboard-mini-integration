@@ -600,6 +600,16 @@ Beranda Mini App berisi kartu menu sesuai role-mu, dan di bawahnya Joblist: work
 
 Keduanya mirip: tanggal, fasilitas atau lokasi, kategori, penyebab (Wear and Tear atau Human Eror), deskripsi, prioritas, pelaksana, vendor, biaya, status, dan lampiran. Status yang tersedia: Selesai, Proses, Tertunda, Menunggu Vendor.
 
+Khusus Preventif: **Fasilitas/Item** berupa pilihan dari daftar fasilitas KRI (misalnya AC, Kelistrikan), tanpa ketik manual. Fasilitas yang belum ada di daftar harus ditambahkan Owner dulu di Pengaturan > Aturan KRI. Bila status **Selesai**, **Tanggal Selesai** wajib diisi; tanggal itulah yang dipakai KRI sebagai "terakhir dilakukan".
+
+### Risiko Perawatan (KRI)
+
+KRI memantau perawatan rutin yang punya jadwal, misalnya servis AC tiap 90 hari atau inspeksi kelistrikan tiap 180 hari. Owner mengatur di **Pengaturan > Aturan KRI**. Di bagian atas ada daftar fasilitas yang dipantau (bisa ditambah, atau dinonaktifkan bila tidak dipakai aturan aktif). Lalu daftar aturan: fasilitas (dipilih dari daftar), jenis perawatan (kosong = semua jenis), interval, berapa hari sebelum jatuh tempo mulai muncul **Akan datang**, dan tanggal awal (kapan terakhir dilakukan sebelum ada catatan tiket).
+
+Status dihitung dari tiket Perawatan Preventif berstatus Selesai yang fasilitas dan jenisnya cocok. Tiga status: **Aman**, **Akan datang** (mendekati jatuh tempo), **Lewat** (jatuh tempo terlewat, tampil terus sampai ada tiket Selesai yang cocok). KRI berlaku per kelompok fasilitas, bukan per unit: servis satu AC menutup KRI "AC". Untuk memisahkan, buat beberapa aturan (mis. AC Lantai 1 dan AC Lantai 2).
+
+Owner dan Operasional melihat ringkasannya di kartu **Risiko Perawatan** di beranda, rinciannya di menu **Kamar > Risiko Perawatan**. Telegram mengirim pesan terpisah dari pengingat tagihan: sekali saat Akan datang, sekali saat Lewat, lalu diulang tiap 7 hari selama belum dikerjakan.
+
 Khusus Korektif ada dua waktu: Waktu Laporan Masuk dan Waktu Mulai Ditindak. Waktu mulai ditindak terisi otomatis saat status diubah ke Proses. Isi tanggal selesai begitu pekerjaan tuntas, karena tiket tanpa tanggal selesai dianggap belum selesai dan tidak masuk hitungan Resolution Time.
 
 ### Inspeksi Kebersihan dan Inspeksi Fasilitas

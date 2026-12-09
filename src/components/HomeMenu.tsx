@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { DIVISION_GROUPS, NAV_TEMAN_RARA, NAV_PENGATURAN, NAV_PENGHUNI, NAV_RIWAYAT_BAYAR, NAV_LAPORAN_KEUANGAN, NAV_LANDING_PAGE, NAV_CHECKIN, NAV_CHECKOUT, NAV_STATUS_KAMAR, NAV_DRAFT_INFO, moduleIcon } from './module-icons';
+import { DIVISION_GROUPS, NAV_TEMAN_RARA, NAV_PENGATURAN, NAV_PENGHUNI, NAV_RIWAYAT_BAYAR, NAV_LAPORAN_KEUANGAN, NAV_LANDING_PAGE, NAV_CHECKIN, NAV_CHECKOUT, NAV_STATUS_KAMAR, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO, moduleIcon } from './module-icons';
 import type { NavModule } from './AppShell';
 
 interface Props {
@@ -11,13 +11,15 @@ interface Props {
   canLandingPage?: boolean;
   canRiwayatBayar?: boolean;
   canInspeksi?: boolean;
+  canKamar?: boolean;
+  canRisiko?: boolean;
   canPreForm?: boolean;
   modules: NavModule[];
 }
 
 const EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
 
-export default function HomeMenu({ isOwner, canKelola, canLandingPage, canRiwayatBayar, canInspeksi, canPreForm, modules }: Props) {
+export default function HomeMenu({ isOwner, canKelola, canLandingPage, canRiwayatBayar, canInspeksi, canKamar, canRisiko, canPreForm, modules }: Props) {
   const groups = DIVISION_GROUPS.map((g) => ({
     label: g.label,
     items: g.ids.map((id) => modules.find((m) => m.id === id)).filter((m): m is NavModule => !!m)
@@ -131,11 +133,12 @@ export default function HomeMenu({ isOwner, canKelola, canLandingPage, canRiwaya
         </section>
       )}
 
-      {canInspeksi && (
+      {(canKamar || canRisiko) && (
         <section aria-label="Kamar">
           <h2 className="section-title">Kamar</h2>
           <div className="module-grid">
-            <ModuleCard id="status-kamar" title={NAV_STATUS_KAMAR.label} href={NAV_STATUS_KAMAR.href} icon={NAV_STATUS_KAMAR.icon} />
+            {canKamar && <ModuleCard id="status-kamar" title={NAV_STATUS_KAMAR.label} href={NAV_STATUS_KAMAR.href} icon={NAV_STATUS_KAMAR.icon} />}
+            {canRisiko && <ModuleCard id="risiko-perawatan" title={NAV_RISIKO_PERAWATAN.label} href={NAV_RISIKO_PERAWATAN.href} icon={NAV_RISIKO_PERAWATAN.icon} />}
           </div>
         </section>
       )}

@@ -1,6 +1,7 @@
 import { turso } from '../../core/turso';
 import { nowWib, parseDateISO, parseDateTimeLocal, parseRupiah, required } from '../../core/validate';
 import { saveLampiran } from './helpers';
+import { fasilitasKri } from '../../kri/db';
 import type { SubmitHandler } from '../types';
 
 // Turso-only (arahan 2026-07-19): tiket maintenance ditulis ke maintenance_pm/maintenance_cm,
@@ -84,10 +85,32 @@ async function biayaKeJoblistAdmin(p: {
   }
 }
 
+/** Nama fasilitas dari daftar yang cocok (tanpa beda huruf besar-kecil), atau '' bila tidak ada. */
+export function cocokkanFasilitas(nilai: string, aktif: string[]): string {
+  return aktif.find((a) => a.trim().toLowerCase() === nilai.trim().toLowerCase()) ?? '';
+}
+
+/** Fasilitas/Item hanya boleh dari daftar fasilitas KRI aktif; tidak ada teks bebas. */
+export function fasilitasDariForm(values: Record<string, unknown>, aktif: string[]): string {
+  const pilihan = required(values.fasilitasItem, 'Fasilitas/Item');
+  const cocok = cocokkanFasilitas(pilihan, aktif);
+  if (!cocok) throw new Error(`Fasilitas "${pilihan}" tidak ada di daftar fasilitas KRI. Pilih dari daftar, atau minta Owner menambahkannya.`);
+  return cocok;
+}
+
+/** Status Selesai wajib bertanggal: KRI memakai tanggal ini sebagai "terakhir dilakukan". */
+export function wajibTanggalSelesai(status: string, tanggalSelesai: unknown): string | null {
+  const t = String(tanggalSelesai ?? '').trim();
+  if (!t) {
+    if (status === 'Selesai') throw new Error('Tanggal Selesai wajib diisi bila status Selesai.');
+    return null;
+  }
+  return parseDateISO(t);
+}
+
 export const submitPerawatanPreventif: SubmitHandler = async (values, ctx) => {
   const tanggalJadwal = parseDateISO(String(values.tanggalJadwal ?? ''));
-  const tanggalSelesai = values.tanggalSelesai ? parseDateISO(String(values.tanggalSelesai)) : null;
-  const fasilitasItem = required(values.fasilitasItem, 'Fasilitas/Item');
+  const fasilitasItem = fasilitasDariForm(values, await fasilitasKri(turso()));
   const jenisPerawatan = required(values.jenisPerawatan, 'Jenis Perawatan');
   const kategori = required(values.kategori, 'Kategori');
   const kode = KODE_KATEGORI[kategori];
@@ -99,6 +122,7 @@ export const submitPerawatanPreventif: SubmitHandler = async (values, ctx) => {
   const vendor = String(values.vendor ?? '').trim() || null;
   const biaya = values.biaya ? parseRupiah(values.biaya as string | number) : 0;
   const status = required(values.status, 'Status');
+  const tanggalSelesai = wajibTanggalSelesai(status, values.tanggalSelesai);
   const catatan = String(values.catatan ?? '').trim() || null;
 
   const idTiket = await insertTiket(
