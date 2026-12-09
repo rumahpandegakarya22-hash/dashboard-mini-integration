@@ -10,7 +10,7 @@
 import type { AuthState } from './auth';
 import { canUseInventory } from './roles';
 
-export type Landing = '/login' | '/2fa' | '/dashboard' | '/ops' | '/inventory' | '/pending';
+export type Landing = '/login' | '/2fa' | '/2fa/setup' | '/dashboard' | '/ops' | '/inventory' | '/pending';
 
 /**
  * Tujuan akar `/`. Urutan gerbang sengaja: sesi → step-up 2FA → akses.
@@ -22,6 +22,7 @@ export type Landing = '/login' | '/2fa' | '/dashboard' | '/ops' | '/inventory' |
 export function resolveLanding(s: AuthState): Landing {
   if (!s.signedIn) return '/login';
   if (s.needsTotp) return '/2fa';
+  if (s.perluSetup2fa) return '/2fa/setup';
   if (s.dashboardUser) return '/dashboard';
   if (s.user) return '/ops';
   return '/pending';
@@ -31,6 +32,7 @@ export function resolveLanding(s: AuthState): Landing {
 export function guardDashboard(s: AuthState): true | Landing {
   if (!s.signedIn) return '/login';
   if (s.needsTotp) return '/2fa';
+  if (s.perluSetup2fa) return '/2fa/setup';
   if (!s.dashboardUser) return '/pending';
   return true;
 }
@@ -39,6 +41,7 @@ export function guardDashboard(s: AuthState): true | Landing {
 export function guardOps(s: AuthState): true | Landing {
   if (!s.signedIn) return '/login';
   if (s.needsTotp) return '/2fa';
+  if (s.perluSetup2fa) return '/2fa/setup';
   if (!s.user) return '/pending';
   return true;
 }

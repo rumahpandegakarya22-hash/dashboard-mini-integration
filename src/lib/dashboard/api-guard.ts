@@ -41,6 +41,9 @@ export async function requireDashboardAuth(limiterKey?: string): Promise<GuardRe
       res: NextResponse.json({ error: 'Verifikasi 2FA diperlukan', totpRequired: true }, { status: 401 })
     };
   }
+  if (s.perluSetup2fa) {
+    return { ok: false, res: NextResponse.json({ error: 'Aktifkan 2FA dulu.', setup2fa: true }, { status: 403 }) };
+  }
   if (!s.dashboardUser) {
     return { ok: false, res: NextResponse.json({ error: 'Akun belum memiliki role' }, { status: 403 }) };
   }

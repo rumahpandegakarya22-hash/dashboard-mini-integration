@@ -10,7 +10,7 @@
    melihat tab keuangan lewat halaman meski API-nya menolak.
    ========================================================================= */
 
-import { readComputedSheets, isConfigured, type SheetGrid } from '../source';
+import { readComputedSheets, readTabelGagal, isConfigured, type SheetGrid } from '../source';
 import { filterSheetsForRole } from '../rls';
 import { hydrateDashboard } from './hydrate';
 import { readInventory, isInventoryConfigured, type InventoryData } from '../inventory';
@@ -41,6 +41,8 @@ export interface DashboardPageData {
   targets: TargetMap;
   /** Hanya terisi untuk halaman Beban Dimuka. */
   bebanDimuka: ItemBebanDimuka[];
+  /** Tabel yang gagal dibaca; angka terkait tidak lengkap. */
+  tabelGagal: string[];
 }
 
 export async function loadDashboardData(
@@ -82,13 +84,15 @@ export async function loadDashboardData(
       waitingList,
       kpi: {},
       targets: targetBawaan(),
-      bebanDimuka: []
+      bebanDimuka: [],
+      tabelGagal: []
     };
   }
 
   // Penyusutan aset dicatat otomatis ke jurnal; hanya dipicu oleh Owner dan Admin and Finance (Pengawas baca saja).
   if (role === 'owner' || role === 'admin_finance') await pastikanPenyusutanTerkini();
   const all = await readComputedSheets();
+  const tabelGagal = await readTabelGagal();
   const sheets = filterSheetsForRole(all, role); // RLS — lihat catatan di header
   const data = hydrateDashboard(sheets, { tursoPayments, transaksi, tursoTempo });
   const txGrid = findTransaksiGrid(sheets);
@@ -103,7 +107,7 @@ export async function loadDashboardData(
 
   const bebanDimuka = opts?.withBebanDimuka ? await loadBebanDimuka() : [];
 
-  return { data, finance, txGrid, range, configured: true, inventory, waitingList, kpi, targets, bebanDimuka };
+  return { data, finance, txGrid, range, configured: true, inventory, waitingList, kpi, targets, bebanDimuka, tabelGagal };
 }
 
 /** Baca semua invoice dari Turso (invoice_sewa), termasuk yang belum dibayar. */

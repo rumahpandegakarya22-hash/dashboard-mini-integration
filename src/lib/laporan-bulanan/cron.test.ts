@@ -72,3 +72,14 @@ test('jalankanCron: pemanggilan kedua, semua sudah ada -> dilewati tanpa generat
   assert.equal(generate, 2);
   assert.deepEqual(kedua.map(h => h.status), ['dilewati', 'dilewati']);
 });
+
+test('jalankanCron: batas maks menunda sisanya dan yang sudah ada tetap dilewati', async () => {
+  const dipanggil: string[] = [];
+  const hasil = await jalankanCron({
+    laporan: lap('a', 'b', 'c', 'd'), kode: '2026-10', maks: 1,
+    sudahAda: async id => id === 'a',
+    generate: async id => { dipanggil.push(id); },
+  });
+  assert.deepEqual(hasil.map(h => h.status), ['dilewati', 'dibuat', 'ditunda', 'ditunda']);
+  assert.deepEqual(dipanggil, ['b']);
+});

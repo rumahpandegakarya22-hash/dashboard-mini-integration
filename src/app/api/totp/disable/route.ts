@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { clerkClient } from '@clerk/nextjs/server';
 import { cookies } from 'next/headers';
-import { getAuthState, getClerkSessionUser, STEPUP_COOKIE, LEGACY_STEPUP_COOKIE } from '@/lib/core/auth';
+import { getAuthState, peran2faWajib, getClerkSessionUser, STEPUP_COOKIE, LEGACY_STEPUP_COOKIE } from '@/lib/core/auth';
 import { verifyTotpCode } from '@/lib/core/totp';
 import { rateLimitOk } from '@/lib/core/redis';
 
@@ -13,6 +13,9 @@ export async function POST(req: NextRequest) {
   const sess = await getClerkSessionUser();
   const user = s.needsTotp ? null : s.user || s.dashboardUser;
   if (!user || !sess) return NextResponse.json({ error: 'Belum login / verifikasi 2FA dulu.' }, { status: 401 });
+  if (peran2faWajib(s.opsRole) || peran2faWajib(s.dashboardRole)) {
+    return NextResponse.json({ error: '2FA wajib untuk peran Anda dan tidak bisa dimatikan.' }, { status: 403 });
+  }
   if (!(await rateLimitOk(`totp:disable:${user.id}`, 10, 300))) {
     return NextResponse.json({ error: 'Terlalu banyak percobaan. Tunggu beberapa menit.' }, { status: 429 });
   }

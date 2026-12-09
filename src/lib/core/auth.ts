@@ -59,6 +59,8 @@ export interface AuthState {
   /** true = akun aktif (di salah satu sisi) dgn 2FA aktif tapi sesi ini belum verifikasi TOTP. */
   needsTotp: boolean;
   totpEnrolled: boolean;
+  /** true = peran wajib 2FA (Owner, Admin Finance) tetapi belum mendaftarkan authenticator. */
+  perluSetup2fa: boolean;
   /** Terisi hanya jika miniappStatus active + punya miniappRole valid. */
   user: SessionUser | null;
   opsRole: Role | null;
@@ -170,6 +172,9 @@ async function hasValidStepup(sessionId: string): Promise<boolean> {
   }
 }
 
+/** Peran yang wajib memakai 2FA: yang melihat uang dan data pribadi penghuni. */
+export const peran2faWajib = (r: string | null): boolean => r === 'owner' || r === 'admin_finance';
+
 // ---- gerbang utama ----
 
 const SIGNED_OUT: AuthState = {
@@ -177,6 +182,7 @@ const SIGNED_OUT: AuthState = {
   status: null,
   needsTotp: false,
   totpEnrolled: false,
+  perluSetup2fa: false,
   user: null,
   opsRole: null,
   opsStatus: 'pending',
@@ -201,6 +207,7 @@ function bypassDev(): AuthState | null {
     status: 'active',
     needsTotp: false,
     totpEnrolled: false,
+    perluSetup2fa: false,
     user: palsu,
     opsRole: 'owner',
     opsStatus: 'active',
@@ -237,11 +244,15 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
   // 2FA menjaga KEDUA sisi: aktif di salah satu saja sudah cukup untuk diwajibkan.
   const needsTotp = (opsActive || dashboardActive) && totpEnrolled && !(await hasValidStepup(sessionId));
 
+  const perluSetup2fa =
+    !totpEnrolled && ((opsActive && peran2faWajib(opsRole)) || (dashboardActive && peran2faWajib(dashboardRole)));
+
   return {
     signedIn: true,
     status: opsStatus,
     needsTotp,
     totpEnrolled,
+    perluSetup2fa,
     user: opsActive ? toSessionUser(cu, opsRole!) : null,
     opsRole,
     opsStatus,
@@ -265,7 +276,7 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
  */
 export async function getDashboardUser(): Promise<DashboardSessionUser | null> {
   const s = await getAuthState();
-  return s.needsTotp ? null : s.dashboardUser;
+  return s.needsTotp || s.perluSetup2fa ? null : s.dashboardUser;
 }
 
 /**
@@ -274,7 +285,7 @@ export async function getDashboardUser(): Promise<DashboardSessionUser | null> {
  */
 export async function getSessionUser(): Promise<SessionUser | null> {
   const s = await getAuthState();
-  return s.needsTotp ? null : s.user;
+  return s.needsTotp || s.perluSetup2fa ? null : s.user;
 }
 
 /**

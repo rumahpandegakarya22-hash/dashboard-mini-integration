@@ -100,6 +100,11 @@ export default async function DashboardViewPage({
       from={sp.from}
       to={sp.to}
     >
+      {loaded.tabelGagal.length > 0 && (
+        <div role="alert" style={{ margin: '0 0 12px', padding: '10px 14px', border: '1px solid #c0392b', background: '#fdecea', color: '#7b1d12', borderRadius: 8, fontSize: 14 }}>
+          Data tidak lengkap: tabel {loaded.tabelGagal.join(', ')} gagal dibaca. Angka di halaman ini bisa lebih kecil dari kenyataan. Coba muat ulang; jika berlanjut, hubungi admin sistem.
+        </div>
+      )}
       {view === 'overview' && hanyaOwner(user.role) && <PanelPengecualian />}
       {view === 'overview' && hanyaOwner(user.role) && <KartuRisikoPerawatan />}
       {isDash && view !== 'stok' ? (

@@ -19,6 +19,7 @@ const base: AuthState = {
   status: 'pending',
   needsTotp: false,
   totpEnrolled: false,
+  perluSetup2fa: false,
   user: null,
   opsRole: null,
   opsStatus: 'pending',

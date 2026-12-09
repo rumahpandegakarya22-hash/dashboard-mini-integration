@@ -130,8 +130,8 @@ export async function kirimEmailBulanan(d: DepsEmail): Promise<HasilEmail> {
 
 // Email hanya dikirim bila semua laporan periode itu ada; bila ada yang gagal, ditunda sampai cron/Run berikutnya.
 export async function emailSetelahCron(hasil: HasilCron[], kirim: () => Promise<HasilEmail>): Promise<HasilEmail> {
-  if (hasil.some(h => h.status === 'gagal')) {
-    return { status: 'ditunda', alasan: 'Ada laporan yang gagal dibuat; email dikirim setelah semuanya berhasil.' };
+  if (hasil.some(h => h.status === 'gagal' || h.status === 'ditunda')) {
+    return { status: 'ditunda', alasan: 'Ada laporan yang gagal atau belum dibuat; email dikirim setelah semuanya selesai.' };
   }
   try {
     return await kirim();

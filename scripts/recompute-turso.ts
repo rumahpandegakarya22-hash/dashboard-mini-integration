@@ -55,7 +55,8 @@ async function main() {
   }
   console.log(`Mode: ${COMMIT ? 'COMMIT (menulis ke Turso)' : 'DRY-RUN (tidak menulis)'}`);
 
-  const raw = await readAllTables();
+  const { tables: raw, gagal } = await readAllTables();
+  if (gagal.length) throw new Error(`Batal: tabel gagal dibaca (${gagal.join(", ")}); menulis balik bisa merusak data.`);
   const computed = computeAll(raw);
 
   let totalCells = 0;

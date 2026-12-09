@@ -6,8 +6,9 @@ import { emailSetelahCron, kirimEmailBulanan } from '@/lib/laporan-bulanan/email
 import { adalahBulanBerjalan, parsePeriode, periodeSebelumnya } from '@/lib/laporan-bulanan/periode';
 import { LAPORAN, generateLaporan, laporanSudahAda, laporanUntukEmail, renderPdf } from '@/lib/laporan-bulanan/registry';
 
-// 14 laporan + 1 email berurutan butuh sekitar 1-2 menit. Bila paket Vercel membatasi 60 detik,
-// pecah dengan parameter ?kelompok= dan tambah entri cron (belum diimplementasikan).
+// Tiap pemanggilan membuat paling banyak MAKS_BARU laporan; sisanya diselesaikan jadwal berikutnya
+// (cron jalan beberapa kali per hari pada tanggal 1-3). Email baru terkirim setelah semua laporan ada.
+const MAKS_BARU = 5;
 export const maxDuration = 300;
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,7 @@ export async function GET(req: NextRequest) {
     laporan: LAPORAN,
     kode,
     sudahAda: id => laporanSudahAda(id, kode),
+    maks: MAKS_BARU,
     generate: async id => {
       const r = await generateLaporan(id, kode, 'Jadwal otomatis');
       pdfBaru.set(id, { namaFile: r.namaFile, pdf: r.pdf });

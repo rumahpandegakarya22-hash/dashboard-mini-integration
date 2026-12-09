@@ -53,10 +53,11 @@ export type SheetGrid = (string | number | null)[][];
 export type SheetsOut = Record<string, SheetGrid>;
 
 const TTL_L1 = 10 * 1000; // cache in-memory (L1) 10 detik
-let cache: { at: number; tables: DbTables | null; sheets: SheetsOut | null } = {
+let cache: { at: number; tables: DbTables | null; sheets: SheetsOut | null; gagal: string[] } = {
   at: 0,
   tables: null,
-  sheets: null
+  sheets: null,
+  gagal: []
 };
 
 export function isConfigured(): boolean {
@@ -76,9 +77,10 @@ export async function readTable(name: string): Promise<DbRow[]> {
 
 /* Baca SEMUA tabel → { tableName: [rows] }. Tabel yang error (mis. belum ada)
    dikembalikan sebagai array kosong + dicatat, tidak menggagalkan keseluruhan. */
-export async function readAllTables(): Promise<DbTables> {
+export async function readAllTables(): Promise<{ tables: DbTables; gagal: string[] }> {
   // Baca semua tabel PARALEL (sebelumnya sequential = ~20 round-trip beruntun,
   // ~2 dtk. Turso remote ~100ms/query; paralel memangkas ke ~0.35 dtk).
+  const gagal: string[] = [];
   const hasil = await Promise.all(
     TABLES.map(async (t): Promise<[string, DbRow[]]> => {
       try {
@@ -87,11 +89,12 @@ export async function readAllTables(): Promise<DbTables> {
         return [t, t === 'payment' ? rows.filter((r) => r.status !== 'Cancelled') : rows];
       } catch (e: any) {
         console.warn(`[turso] gagal baca tabel ${t}: ${e?.message}`);
+        gagal.push(t);
         return [t, []];
       }
     })
   );
-  return Object.fromEntries(hasil);
+  return { tables: Object.fromEntries(hasil), gagal };
 }
 
 function fmtCell(v: any): any {
@@ -259,15 +262,20 @@ const readAllTablesCached = cached(readAllTables, ['dashboard', 'all-tables'], T
 async function loadAll(force?: boolean) {
   // L1 in-memory (0ms) untuk hit beruntun dalam satu instance.
   if (!force && cache.tables && Date.now() - cache.at < TTL_L1) return cache;
-  const raw = force ? await readAllTables() : await readAllTablesCached();
+  const { tables: raw, gagal } = force ? await readAllTables() : await readAllTablesCached();
   // Batas SLA tiket diatur di tabel kpi_target (Owner/kepala Operasional); gagal baca = bawaan 3 hari.
   const computed = computeAll(raw, { slaHari: (await loadTargets()).sla_hari });
-  cache = { at: Date.now(), tables: computed, sheets: toSheets(computed) };
+  cache = { at: Date.now(), tables: computed, sheets: toSheets(computed), gagal };
   return cache;
 }
 
 export async function readComputedTables(force?: boolean): Promise<DbTables> {
   return (await loadAll(force)).tables!;
+}
+
+/** Nama tabel yang gagal dibaca pada muat terakhir (kosong = semua utuh). */
+export async function readTabelGagal(): Promise<string[]> {
+  return (await loadAll()).gagal;
 }
 
 export async function readComputedSheets(force?: boolean): Promise<SheetsOut> {
