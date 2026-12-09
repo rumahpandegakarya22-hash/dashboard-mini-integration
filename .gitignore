@@ -40,3 +40,7 @@ RINGKASAN*.txt
 # Catatan pribadi pemilik (tidak ikut paket jual)
 CATATAN-PEMILIK.md
 !env.template
+
+e2e/.tmp/
+test-results/
+playwright-report/

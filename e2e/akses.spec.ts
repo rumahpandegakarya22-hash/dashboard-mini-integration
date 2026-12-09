@@ -1,0 +1,62 @@
+import { test, expect } from '@playwright/test';
+import { canAccess, ROLES, type Role } from '../src/lib/core/roles';
+import { MODULES } from '../src/lib/modules/registry';
+import { bolehBukaBerkas } from '../src/lib/core/akses-berkas';
+
+const OPS: Role[] = ROLES.filter((r) => r !== 'pengawas');
+const hdr = (r: string) => ({ headers: { cookie: `dev_role=${r}` } });
+
+test.describe('modul Ops per peran (halaman)', () => {
+  for (const peran of OPS) {
+    test(peran, async ({ request }) => {
+      for (const m of MODULES) {
+        const res = await request.get(`/ops/m/${m.id}`, hdr(peran));
+        expect(res.status(), `${peran} ${m.id}`).toBe(200);
+        const ditolak = (await res.text()).includes('Tidak punya akses');
+        expect(ditolak, `${peran} ${m.id}`).toBe(!canAccess(peran, m.id));
+      }
+    });
+  }
+});
+
+test.describe('API sensitif per peran', () => {
+  test('berkas Drive: hanya peran berhak', async ({ request }) => {
+    for (const peran of OPS) {
+      const res = await request.get('/api/ops/berkas/abcdefghijklmnop', hdr(peran));
+      expect(res.status() === 403, `${peran}`).toBe(!bolehBukaBerkas(peran));
+    }
+  });
+
+  test('master penghuni: ditolak untuk Sales dan Marketing, terbuka untuk Admin Finance', async ({ request }) => {
+    for (const peran of ['sales', 'marketing']) {
+      expect((await request.get('/api/ops/master/tenants', hdr(peran))).status(), peran).toBe(403);
+    }
+    expect((await request.get('/api/ops/master/tenants', hdr('admin_finance'))).status()).toBe(200);
+    expect((await request.get('/api/ops/master/rooms', hdr('sales'))).status()).toBe(200);
+  });
+
+  test('upload: jenis salah peran ditolak sebelum menyentuh Drive', async ({ request }) => {
+    const res = await request.post('/api/ops/upload', {
+      ...hdr('marketing'),
+      multipart: { kind: 'kontrak', file: { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('x') } }
+    });
+    expect(res.status()).toBe(403);
+  });
+
+  test('submit modul tanpa hak ditolak', async ({ request }) => {
+    const res = await request.post('/api/ops/submit/penghuni-baru', { ...hdr('sales'), data: { requestId: 'e2e-1', values: {} } });
+    expect(res.status()).toBe(403);
+  });
+});
+
+test('health memeriksa DB dan Redis', async ({ request }) => {
+  const res = await request.get('/api/health');
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toMatchObject({ ok: true, db: true, redis: true });
+});
+
+test('cron butuh rahasia', async ({ request }) => {
+  for (const p of ['backup', 'laporan-bulanan', 'pengingat-tagihan']) {
+    expect((await request.get(`/api/cron/${p}`)).status(), p).toBe(401);
+  }
+});

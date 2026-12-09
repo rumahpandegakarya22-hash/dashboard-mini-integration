@@ -11,3 +11,10 @@ export function bypassDevAktif(env: Record<string, string | undefined> = process
     !env.CI
   );
 }
+
+const PERAN = ['owner', 'pengawas', 'admin_finance', 'operasional', 'sales', 'marketing'];
+
+/** Peran akun palsu saat bypass aktif: cookie dev_role (uji E2E per peran), lalu DEV_BYPASS_ROLE, lalu owner. */
+export function peranBypass(cookie?: string, env: Record<string, string | undefined> = process.env): string {
+  return [cookie, env.DEV_BYPASS_ROLE].find((r) => r && PERAN.includes(r)) ?? 'owner';
+}

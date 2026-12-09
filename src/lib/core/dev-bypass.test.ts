@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bypassDevAktif } from './dev-bypass';
+import { bypassDevAktif, peranBypass } from './dev-bypass';
 
 const dev = { NODE_ENV: 'development', DEV_BYPASS_AUTH: '1' };
 
@@ -34,4 +34,11 @@ test('mati di CI', () => {
 
 test('env kosong sama sekali = mati', () => {
   assert.equal(bypassDevAktif({}), false);
+});
+
+test('peranBypass: cookie, lalu env, lalu owner; nilai tak valid diabaikan', () => {
+  assert.equal(peranBypass('sales', { DEV_BYPASS_ROLE: 'marketing' }), 'sales');
+  assert.equal(peranBypass(undefined, { DEV_BYPASS_ROLE: 'marketing' }), 'marketing');
+  assert.equal(peranBypass('admin', {}), 'owner');
+  assert.equal(peranBypass(), 'owner');
 });

@@ -17,7 +17,7 @@ import type { User } from '@clerk/nextjs/server';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { normalizeRole, isDashboardRole, type Role } from './roles';
-import { bypassDevAktif } from './dev-bypass';
+import { bypassDevAktif, peranBypass } from './dev-bypass';
 import type { DashboardRole } from '@/config/dashboard-access';
 
 export interface SessionUser {
@@ -199,20 +199,22 @@ const SIGNED_OUT: AuthState = {
  *
  * Tanpa ini, memeriksa tampilan /ops di lokal butuh sesi Clerk yang valid.
  */
-function bypassDev(): AuthState | null {
+async function bypassDev(): Promise<AuthState | null> {
   if (!bypassDevAktif()) return null;
-  const palsu: SessionUser = { id: 'dev-bypass', username: 'dev', name: 'Dev Lokal', role: 'owner' };
+  const peran = peranBypass((await cookies()).get('dev_role')?.value) as Role;
+  const palsu: SessionUser = { id: 'dev-bypass', username: 'dev', name: 'Dev Lokal', role: peran };
+  const punyaOps = peran !== 'pengawas';
   return {
     signedIn: true,
     status: 'active',
     needsTotp: false,
     totpEnrolled: false,
     perluSetup2fa: false,
-    user: palsu,
-    opsRole: 'owner',
+    user: punyaOps ? palsu : null,
+    opsRole: punyaOps ? peran : null,
     opsStatus: 'active',
-    dashboardUser: { ...palsu, role: 'owner', kepala: true },
-    dashboardRole: 'owner',
+    dashboardUser: { ...palsu, role: peran, kepala: peran === 'owner' },
+    dashboardRole: peran,
     dashboardStatus: 'active'
   };
 }
@@ -223,7 +225,7 @@ function bypassDev(): AuthState | null {
  * (round-trip ke Clerk) dipanggil 2×/navigasi. cache() menjadikannya 1×.
  */
 export const getAuthState = cache(async (): Promise<AuthState> => {
-  const lewat = bypassDev();
+  const lewat = await bypassDev();
   if (lewat) return lewat;
 
   const { userId, sessionId } = await auth();

@@ -1,0 +1,35 @@
+import { defineConfig } from '@playwright/test';
+import path from 'node:path';
+
+const PORT = 3100;
+const env = {
+  TURSO_DATABASE_URL: `file:${path.join(process.cwd(), 'e2e/.tmp/uji.db').split(path.sep).join('/')}`,
+  UPSTASH_REDIS_REST_URL: 'http://127.0.0.1:8788',
+  UPSTASH_REDIS_REST_TOKEN: 'x',
+  DEV_BYPASS_AUTH: '1',
+  CRON_SECRET: 'e2e-cron',
+  TOTP_STEPUP_SECRET: 'e2e-secret-e2e-secret-e2e-secret',
+  NEXT_TELEMETRY_DISABLED: '1',
+  // Kosongkan layanan luar supaya uji tidak pernah menyentuh produksi walau .env.local ada.
+  ...Object.fromEntries(
+    ['INVENTORY_DATABASE_URL', 'INVENTORY_AUTH_TOKEN', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'BREVO_API_KEY', 'GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_PRIVATE_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN', 'TEMAN_RARA_BASE_URL', 'LANDING_ADMIN_URL', 'LANDING_SSO_SECRET', 'DRIVE_FOLDER_BACKUP'].map((k) => [k, ''])
+  )
+};
+
+export default defineConfig({
+  testDir: 'e2e',
+  timeout: 120_000,
+  workers: 1,
+  reporter: [['list']],
+  use: { baseURL: `http://localhost:${PORT}`, channel: process.env.E2E_CHANNEL || undefined },
+  webServer: [
+    { command: 'node e2e/redis-mock.mjs', port: 8788, reuseExistingServer: true },
+    {
+      command: `npx tsx e2e/siapkan-db.ts && npx next dev -p ${PORT}`,
+      port: PORT,
+      timeout: 180_000,
+      reuseExistingServer: !process.env.CI,
+      env: { ...env, NODE_ENV: 'development', CI: '' } as Record<string, string>
+    }
+  ]
+});
