@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createClient } from '@libsql/client';
+import { migrasi } from './migrasi';
+
+const tabel = async (db: ReturnType<typeof createClient>) =>
+  (await db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")).rows.map((r) => String(r.name));
+
+test('database kosong dibuat dari baseline, dua kali jalan tidak mengubah apa pun', async () => {
+  const db = createClient({ url: ':memory:' });
+  const a = await migrasi(db);
+  assert.equal(a[0], 'baseline');
+  const t = await tabel(db);
+  for (const n of ['kamar', 'booking', 'invoice_sewa', 'jurnal_transaksi', 'coa', 'app_config', 'schema_migrations']) assert.ok(t.includes(n), n);
+  assert.deepEqual(await migrasi(db), []);
+  assert.deepEqual(await tabel(db), t);
+});
+
+test('trigger check-in ikut terbentuk', async () => {
+  const db = createClient({ url: ':memory:' });
+  await migrasi(db);
+  const n = (await db.execute("SELECT count(*) c FROM sqlite_master WHERE type='trigger'")).rows[0].c;
+  assert.ok(Number(n) >= 1);
+});
+
+test('database lama yang sudah berisi tabel hanya mencatat baseline', async () => {
+  const db = createClient({ url: ':memory:' });
+  await db.execute('CREATE TABLE kamar (no_kamar TEXT)');
+  const a = await migrasi(db);
+  assert.match(a[0], /dicatat/);
+  assert.deepEqual(await tabel(db), ['kamar', 'schema_migrations']);
+});
+
+test('seed awal bisa dijalankan setelah baseline dan aman diulang', async () => {
+  const db = createClient({ url: ':memory:' });
+  await migrasi(db);
+  const sql = fs.readFileSync('db/seed/awal.sql', 'utf8');
+  await db.executeMultiple(sql);
+  await db.executeMultiple(sql);
+  const c = Number((await db.execute('SELECT count(*) c FROM coa')).rows[0].c);
+  assert.ok(c > 100);
+});

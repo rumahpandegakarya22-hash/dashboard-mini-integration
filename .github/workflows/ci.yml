@@ -1,0 +1,23 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=critical
+      - run: npm run build
+        env:
+          TURSO_DATABASE_URL: file:ci.db
+          UPSTASH_REDIS_REST_URL: http://localhost:1
+          UPSTASH_REDIS_REST_TOKEN: x
+          TOTP_STEPUP_SECRET: ci-secret-ci-secret-ci-secret-ci
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuZXhhbXBsZS5jb20k
+          CLERK_SECRET_KEY: sk_test_ci

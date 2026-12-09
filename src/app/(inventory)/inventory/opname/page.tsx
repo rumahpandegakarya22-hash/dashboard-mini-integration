@@ -40,7 +40,7 @@ interface OpnameDetail {
 }
 
 export default function OpnamePage() {
-  const [user, setUser] = useState<InvUser | null>(null);
+  const [, setUser] = useState<InvUser | null>(null);
   const [opnames, setOpnames] = useState<Opname[]>([]);
   const [selectedOpname, setSelectedOpname] = useState<Opname | null>(null);
   const [details, setDetails] = useState<OpnameDetail[]>([]);
@@ -52,7 +52,7 @@ export default function OpnamePage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newPeriod, setNewPeriod] = useState("");
   const [formError, setFormError] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
+  const [, setSuccessMsg] = useState("");
 
   const loadOpnames = async () => {
     try {

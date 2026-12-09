@@ -7,7 +7,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createClient, type Client } from '@libsql/client';
 
-/** Pemecah statement yang sama dengan scripts/apply-schema.ts. */
+/** Pemecah statement sederhana untuk berkas migrasi lama. */
 const pecah = (sql: string) =>
   sql.split(/\r?\n/).map((l) => (l.trim().startsWith('--') ? '' : l)).join('\n').split(';').map((s) => s.trim()).filter(Boolean);
 

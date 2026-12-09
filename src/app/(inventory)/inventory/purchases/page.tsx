@@ -43,7 +43,7 @@ interface Transaction {
 const rupiah = (n: number) => "Rp" + Math.round(n).toLocaleString("id-ID");
 
 export default function PurchasesPage() {
-  const [user, setUser] = useState<InvUser | null>(null);
+  const [, setUser] = useState<InvUser | null>(null);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [search, setSearch] = useState("");
