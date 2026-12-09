@@ -1,0 +1,4 @@
+-- Kolom tenant_complain.kelompok, subkategori, kategori_lainnya ditambahkan oleh migrasi Teman Rara:
+--   teman-rara/db/migrations/013_masukan_anonim.sql
+-- (database yang sama). File ini sengaja tanpa statement agar ALTER TABLE tidak diterapkan dua kali.
+-- Migrasi 013 wajib diterapkan sebelum versi Ops yang membaca kolom ini di-deploy.

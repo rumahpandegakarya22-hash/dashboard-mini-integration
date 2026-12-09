@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:laporan": "tsx --test \"src/lib/laporan-bulanan/**/*.test.ts\"",
+    "test:laporan": "tsx --test \"src/lib/laporan-bulanan/**/*.test.ts\" src/lib/masukan-anonim-db.test.ts",
     "test:kalkulator": "tsx --test \"src/lib/kalkulator/**/*.test.ts\"",
     "test:analitik": "tsx --test \"src/lib/analitik/**/*.test.ts\"",
     "test:poin": "tsx --test \"src/lib/poin/**/*.test.ts\"",

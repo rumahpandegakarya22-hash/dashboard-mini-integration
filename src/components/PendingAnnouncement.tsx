@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CircleAlert } from 'lucide-react';
 import { turso } from '@/lib/core/turso';
+import { hitungKomplainAnonimTerbuka } from '@/lib/masukan-anonim-db';
 import type { Role } from '@/lib/core/roles';
 
 interface Counts {
@@ -11,13 +12,14 @@ interface Counts {
 async function fetchCounts(): Promise<Counts> {
   try {
     const db = turso();
-    const [checkoutRes, pengaduanRes] = await Promise.all([
+    const [checkoutRes, pengaduanRes, anonim] = await Promise.all([
       db.execute("SELECT COUNT(*) AS n FROM tr_checkout_request WHERE status = 'Menunggu'"),
-      db.execute("SELECT COUNT(*) AS n FROM tenant_complain WHERE status NOT IN ('Selesai','Dibatalkan')")
+      db.execute("SELECT COUNT(*) AS n FROM tenant_complain WHERE status NOT IN ('Selesai','Dibatalkan')"),
+      hitungKomplainAnonimTerbuka(db).catch(() => 0)
     ]);
     return {
       checkout: Number(checkoutRes.rows[0]?.n ?? 0),
-      pengaduan: Number(pengaduanRes.rows[0]?.n ?? 0)
+      pengaduan: Number(pengaduanRes.rows[0]?.n ?? 0) + anonim
     };
   } catch {
     return { checkout: 0, pengaduan: 0 };

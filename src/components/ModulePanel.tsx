@@ -7,7 +7,12 @@ import VerifikasiBuktiPanel from './VerifikasiBuktiPanel';
 import PengajuanPanel from './PengajuanPanel';
 
 const PANEL: Record<string, () => React.ReactNode> = {
-  feedback: () => <PengaduanPanel />,
+  feedback: () => (
+    <>
+      <PengaduanPanel />
+      <PengaduanPanel anonim />
+    </>
+  ),
   'pembayaran-sewa': () => <VerifikasiBuktiPanel />,
   'penghuni-baru': () => <ReviewPendaftaranPanel />,
   checkout: () => <PengajuanPanel />
