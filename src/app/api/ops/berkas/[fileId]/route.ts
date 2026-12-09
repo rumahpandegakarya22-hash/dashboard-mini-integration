@@ -3,6 +3,7 @@ import { getSessionUser } from '@/lib/core/auth';
 import { driveClient, withRetry } from '@/lib/core/google';
 import { rateLimitOk } from '@/lib/core/redis';
 import { bolehBukaBerkas } from '@/lib/core/akses-berkas';
+import { turso } from '@/lib/core/turso';
 
 /**
  * Penyaji berkas Google Drive untuk layar Ops.
@@ -33,6 +34,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ fil
   if (!(await rateLimitOk(`berkas:${user.id}`, 120, 300))) {
     return NextResponse.json({ error: 'Terlalu banyak permintaan. Tunggu beberapa menit.' }, { status: 429 });
   }
+
+  // Jejak siapa membuka berkas pribadi; gagal mencatat tidak boleh menghalangi.
+  await turso().execute({ sql: 'INSERT INTO log_akses_berkas (username, role, file_id) VALUES (?, ?, ?)', args: [user.username, user.role, fileId] }).catch((e) => console.error('[berkas] log gagal:', e));
 
   try {
     const meta = await withRetry(() =>

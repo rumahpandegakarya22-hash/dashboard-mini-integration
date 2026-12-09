@@ -29,7 +29,8 @@ test('database lama yang sudah berisi tabel hanya mencatat baseline', async () =
   await db.execute('CREATE TABLE kamar (no_kamar TEXT)');
   const a = await migrasi(db);
   assert.match(a[0], /dicatat/);
-  assert.deepEqual(await tabel(db), ['kamar', 'schema_migrations']);
+  // baseline hanya dicatat; migrasi sesudahnya tetap berjalan
+  assert.deepEqual(await tabel(db), ['kamar', 'log_akses_berkas', 'log_hak_data', 'schema_migrations']);
 });
 
 test('seed awal bisa dijalankan setelah baseline dan aman diulang', async () => {

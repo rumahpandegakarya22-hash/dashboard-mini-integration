@@ -1,6 +1,6 @@
 # Rencana Perbaikan Hasil Audit — Bertahap (MVP dulu)
 
-Dasar: `docs/superpowers/specs/2026-12-09-audit-menyeluruh-design.md`. **Keputusan 2026-12-09: model jual = lisensi per pembeli (single-tenant, satu instalasi per pembeli). Jalur (b) SaaS tidak dikerjakan.** **Keputusan tambahan:** Teman Rara dijual terpisah (app ini harus jalan tanpanya); target pembeli = pengusaha kost operator mandiri; dukungan pasca-jual diputuskan di akhir. **Fase 0 selesai 2026-12-09** (Next 16.5.1, akses berkas/master/upload per peran, rekening dihapus dari migrasi 039 dan template draft, `npm test`). Pembersihan catatan usang, kode mati, skrip sekali-pakai, dump, dan `bcryptjs` juga selesai. Ringkasan PDF: `docs/Catatan-Audit-Kesiapan-Jual.pdf`.
+Dasar: `docs/superpowers/specs/2026-12-09-audit-menyeluruh-design.md`. **Keputusan 2026-12-09: model jual = lisensi per pembeli (single-tenant, satu instalasi per pembeli). Jalur (b) SaaS tidak dikerjakan.** **Keputusan tambahan:** Teman Rara dijual terpisah (app ini harus jalan tanpanya); target pembeli = pengusaha kost operator mandiri; dukungan pasca-jual diputuskan di akhir. **Fase 0 selesai 2026-12-09** (Next 16.5.1, akses berkas/master/upload per peran, rekening dihapus dari migrasi 039 dan template draft, `npm test`). Pembersihan catatan usang, kode mati, skrip sekali-pakai, dump, dan `bcryptjs` juga selesai. **Fase 1–5 selesai 2026-12-09** (lihat riwayat git; sisa pekerjaan pemilik di bagian akhir pesan serah-terima: env merek di Vercel, `BACKUP_KEY`, ekspor skema inventory, rotasi kunci, uji login Clerk nyata). Ringkasan PDF (belum diperbarui): `docs/Catatan-Audit-Kesiapan-Jual.pdf`.
 
 Aturan: fase 0–2 berlaku apa pun model jualnya. Fase 4–5 menunggu keputusan model jual (spec bagian 12).
 
@@ -49,7 +49,7 @@ Uji: tes unit baru per tugas (TDD); Playwright ringan pada Fase 3.
 
 Selesai bila: `npm run e2e` hijau lokal dan di CI.
 
-## Fase 4 — Pengemasan sebagai produk (menunggu keputusan 1–3, ± 2–4 minggu)
+## Fase 4 — Pengemasan sebagai produk — SELESAI 2026-12-09
 
 Jalur **(a) lisensi + instalasi per pembeli** (rekomendasi):
 
@@ -62,7 +62,7 @@ Jalur **(a) lisensi + instalasi per pembeli** (rekomendasi):
 
 Jalur **(b) SaaS multi-tenant** (hanya bila Anda memilihnya): tambah `tenant_id` pada semua tabel, filter wajib di lapisan `turso()` pembungkus, Clerk Organizations, tagihan langganan, kebijakan PDP sebagai prosesor. Perkiraan 3–6 bulan; tidak direkomendasikan sebagai langkah pertama.
 
-## Fase 5 — Kepatuhan data pribadi dan operasi (± 1–2 minggu, paralel dengan 4)
+## Fase 5 — Kepatuhan data pribadi dan operasi — SELESAI 2026-12-09
 
 1. Peta data pribadi (tabel/kolom/Drive) dan dasar pemrosesan; kebijakan retensi (penghuni keluar > N tahun).
 2. Fitur hapus/anonimkan penghuni, ekspor data subjek (CSV/PDF).
