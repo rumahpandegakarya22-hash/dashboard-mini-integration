@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ChevronLeft, ShieldAlert, Tag } from 'lucide-react';
 import { getSessionUser } from '@/lib/core/auth';
 import KamarHargaPanel from '@/components/KamarHargaPanel';
+import RekeningPanel from '@/components/RekeningPanel';
 
 export default async function AdminKamarPage() {
   const user = await getSessionUser();
@@ -31,13 +32,21 @@ export default async function AdminKamarPage() {
         </span>
         <div>
           <h1 style={{ fontSize: '1.375rem' }}>Kelola Harga Kamar</h1>
-          <p className="page-head-sub">Tarif sewa per tipe &amp; durasi </p>
+          <p className="page-head-sub">Rekening pembayaran dan tarif sewa per tipe &amp; durasi</p>
         </div>
       </header>
-      {/* Editor tarif = form, jadi ditahan di kolom nyaman-baca. */}
-      <div className="form-col">
-        <KamarHargaPanel />
-      </div>
+      <section aria-label="Rekening Pembayaran">
+        <h2 className="section-title">Rekening Pembayaran</h2>
+        <p className="muted">Rekening tujuan di draft tagihan WhatsApp.</p>
+        <RekeningPanel />
+      </section>
+      <section aria-label="Harga Kamar">
+        <h2 className="section-title">Harga Kamar</h2>
+        {/* Editor tarif = form, jadi ditahan di kolom nyaman-baca. */}
+        <div className="form-col">
+          <KamarHargaPanel />
+        </div>
+      </section>
     </>
   );
 }
