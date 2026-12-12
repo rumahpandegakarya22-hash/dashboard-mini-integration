@@ -73,7 +73,8 @@ export default function ApprovalKondisiPanel({ fase, userName }: Props) {
 
   async function handleAction(row: ApprovalRow, action: 'setujui' | 'tolak') {
     const label = action === 'setujui' ? 'Setujui' : 'Tolak';
-    const ok = window.confirm(`${label} kondisi kamar ${row.nama_penghuni}?`);
+    const dampak = action === 'setujui' ? ` Penghuni akan otomatis di-${fase === 'awal' ? 'check-in' : 'checkout'}.` : '';
+    const ok = window.confirm(`${label} kondisi kamar ${row.nama_penghuni}?${dampak}`);
     if (!ok) return;
     setActionLoading(row.id);
     try {
@@ -85,8 +86,9 @@ export default function ApprovalKondisiPanel({ fase, userName }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: row.id, fase, action, by: userName, ...deposit }),
       });
-      const json = await res.json() as { ok?: boolean; error?: string };
+      const json = await res.json() as { ok?: boolean; error?: string; pesan?: string };
       if (!res.ok) throw new Error(json.error ?? 'Gagal memproses.');
+      if (json.pesan) window.alert(json.pesan);
       setRows((prev) => prev?.filter((r) => r.id !== row.id) ?? prev);
       if (preview?.id === row.id) setPreview(null);
     } catch (e) {

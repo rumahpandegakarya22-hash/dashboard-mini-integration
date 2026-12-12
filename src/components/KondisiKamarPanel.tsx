@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Camera, CircleAlert, ClipboardCheck, LoaderCircle } from 'lucide-react';
 import Modal from './Modal';
 import FileUploadCard from './ui/FileUploadCard';
+import { itemTanpaFoto } from '@/lib/foto-kondisi';
 import KameraCapture from './ui/KameraCapture';
 import { useNamaPengunggah } from './PengunggahContext';
 import { KONDISI_ITEMS, KONDISI_OPTIONS } from '@/lib/kondisi-items';
@@ -241,6 +242,11 @@ export default function KondisiKamarPanel({ fase }: Props) {
       setSubmitError('Foto Kamar wajib diunggah.');
       return;
     }
+    const tanpaFoto = itemTanpaFoto(formItems, KONDISI_ITEMS.filter((it) => itemFotos[it.key]).map((it) => ({ item_no: it.no, url: itemFotos[it.key] })));
+    if (tanpaFoto.length > 0) {
+      setSubmitError(`Foto wajib untuk ${tanpaFoto.length} item yang belum difoto (nomor ${tanpaFoto.join(', ')}).`);
+      return;
+    }
     setSaving(true);
     setSubmitError(null);
     try {
@@ -414,7 +420,7 @@ export default function KondisiKamarPanel({ fase }: Props) {
                       Kondisi
                     </th>
                     <th style={{ textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid var(--border)' }}>
-                      Foto
+                      Foto <span className="req">*</span>
                     </th>
                   </tr>
                 </thead>

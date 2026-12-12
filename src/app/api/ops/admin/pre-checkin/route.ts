@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
+import { itemTanpaFoto } from '@/lib/foto-kondisi';
 import { MEREK } from '@/config/merek';
 
 const ALLOWED_ROLES = ['owner', 'operasional'] as const;
@@ -87,6 +88,11 @@ export async function POST(req: Request) {
 
   if (!fotos?.some((u) => String(u ?? '').trim())) {
     return NextResponse.json({ error: 'Foto kamar wajib diunggah.' }, { status: 400 });
+  }
+
+  const tanpaFoto = itemTanpaFoto(items, item_fotos);
+  if (tanpaFoto.length > 0) {
+    return NextResponse.json({ error: `Foto wajib untuk ${tanpaFoto.length} item checklist yang belum difoto (nomor ${tanpaFoto.join(', ')}).` }, { status: 400 });
   }
 
   let kondisiKamarId: number;

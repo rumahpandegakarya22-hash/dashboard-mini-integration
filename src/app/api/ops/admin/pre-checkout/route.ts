@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
+import { itemTanpaFoto } from '@/lib/foto-kondisi';
 import { bukaMaintenanceKamar, tutupMaintenanceRef } from '@/lib/kamar-maintenance';
 import { MEREK } from '@/config/merek';
 
@@ -69,6 +70,11 @@ export async function POST(req: Request) {
     const key = col.replace('_akhir', '') as ItemKey;
     return items[key] ?? 'Baik';
   });
+
+  const tanpaFoto = itemTanpaFoto(items, item_fotos);
+  if (tanpaFoto.length > 0) {
+    return NextResponse.json({ error: `Foto wajib untuk ${tanpaFoto.length} item checklist yang belum difoto (nomor ${tanpaFoto.join(', ')}).` }, { status: 400 });
+  }
 
   let kondisiKamarId: number;
   if (kk_id != null) {

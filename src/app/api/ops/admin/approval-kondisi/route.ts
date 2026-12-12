@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
+import { checkinSetelahInspeksi, checkoutSetelahInspeksi } from '@/lib/otomasi-inspeksi';
 
 const ALLOWED_ROLES = ['owner', 'admin'] as const;
 
@@ -124,5 +125,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Bukan status Menunggu' }, { status: 409 });
   }
 
-  return NextResponse.json({ ok: true });
+  if (action !== 'setujui') return NextResponse.json({ ok: true });
+  // Approval sudah tersimpan; kegagalan otomasi hanya jadi pesan, bisa diulang lewat Daftar Booking / Checkout.
+  let pesan: string;
+  try {
+    pesan = fase === 'awal' ? await checkinSetelahInspeksi(id) : await checkoutSetelahInspeksi(id, user);
+  } catch (e) {
+    console.error('[approval-kondisi] otomasi gagal:', e instanceof Error ? e.message : e);
+    pesan = fase === 'awal'
+      ? 'Disetujui, tapi check-in otomatis gagal. Selesaikan lewat Daftar Booking.'
+      : 'Disetujui, tapi checkout otomatis gagal. Selesaikan lewat modul Checkout.';
+  }
+  return NextResponse.json({ ok: true, pesan });
 }

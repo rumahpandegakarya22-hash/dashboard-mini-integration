@@ -42,7 +42,7 @@ const KIND_FOLDERS: Record<string, string | undefined> = {
 export async function POST(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Belum login.' }, { status: 401 });
-  if (!(await rateLimitOk(`upload:${user.id}`, 20, 300))) {
+  if (!(await rateLimitOk(`upload:${user.id}`, 80, 300))) {
     return NextResponse.json({ error: 'Terlalu banyak upload. Tunggu beberapa menit.' }, { status: 429 });
   }
 

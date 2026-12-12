@@ -22,7 +22,7 @@ interface CheckoutDefaults {
  * Kalau sumber data belum lengkap, `note` berisi langkah konkret dan field dikembalikan kosong
  * supaya admin sadar harus isi manual (bukan diam-diam salah).
  */
-async function computeCheckoutDefaults(penghuniLabel: string, tanggalCheckoutISO: string): Promise<CheckoutDefaults> {
+export async function computeCheckoutDefaults(penghuniLabel: string, tanggalCheckoutISO: string): Promise<CheckoutDefaults> {
   const tenant = await getTenantByLabel(penghuniLabel);
   if (!tenant) {
     return { tglMasuk: '', adaTunggakan: '', nominalTunggakan: 0, pengembalianDeposit: 0, note: `Penghuni "${penghuniLabel}" tidak ditemukan di Database Penghuni.` };
