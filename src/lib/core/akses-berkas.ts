@@ -13,6 +13,7 @@ const PERAN_BUKA: Record<string, Role[]> = {
   nota: ['admin', 'finance'],
   feedback: ['admin'],
   pelanggaran: ['admin'],
+  pengaduan: ['admin', 'finance', 'operasional'], // foto aduan, diunggah dari Teman Rara
   'kondisi-kamar': ['admin', 'operasional'],
   maintenance: ['admin', 'operasional'],
   cleaning: ['admin', 'operasional'],

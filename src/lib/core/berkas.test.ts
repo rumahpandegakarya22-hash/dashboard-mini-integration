@@ -52,6 +52,7 @@ test('bentuk tautan: R2 dipakai apa adanya, Drive dialihkan, selain itu ditolak'
 
 test('hak buka per jenis: identitas tertutup untuk Operasional, jenis tak dikenal hanya Owner', () => {
   assert.equal(bolehBukaJenis('operasional', 'penghuni'), false);
+  assert.equal(bolehBukaJenis('operasional', 'pengaduan'), true);
   assert.equal(bolehBukaJenis('operasional', 'kondisi-kamar'), true);
   assert.equal(bolehBukaJenis('finance', 'kontrak'), true);
   assert.equal(bolehBukaJenis('sales', 'work-order'), false);
