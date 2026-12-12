@@ -126,9 +126,10 @@ const dailyTaskEdit: CustomEditCfg = {
   }
 };
 
-// ---- Turso: Work Order (Inspeksi & Cleaning) ----
+// ---- Turso: Work Order ----
 
-function workOrderEdit(divisiAsal: 'Inspeksi' | 'Cleaning'): CustomEditCfg {
+function workOrderEdit(...asal: string[]): CustomEditCfg {
+  const tanya = asal.map(() => '?').join(',');
   return {
     kind: 'custom',
     list: async () => {
@@ -136,8 +137,8 @@ function workOrderEdit(divisiAsal: 'Inspeksi' | 'Cleaning'): CustomEditCfg {
       const res = await turso().execute({
         sql: `SELECT id, tanggal_input, petugas, lokasi_item, kategori, deskripsi, prioritas, tujuan_divisi,
                      target_deadline, catatan, bukti_foto_url, no_kamar
-              FROM work_orders WHERE divisi_asal = ? ORDER BY id DESC LIMIT ${LIST_LIMIT}`,
-        args: [divisiAsal]
+              FROM work_orders WHERE divisi_asal IN (${tanya}) ORDER BY id DESC LIMIT ${LIST_LIMIT}`,
+        args: asal
       });
       return res.rows.map((r) => ({
         ref: String(r.id),
@@ -176,8 +177,8 @@ function workOrderEdit(divisiAsal: 'Inspeksi' | 'Cleaning'): CustomEditCfg {
         sql: `UPDATE work_orders SET tanggal_input = ?, petugas = ?, lokasi_item = ?, kategori = ?, deskripsi = ?,
                      prioritas = ?, tujuan_divisi = ?, target_deadline = ?, catatan = ?, bukti_foto_url = ?, no_kamar = ?,
                      updated_at = CURRENT_TIMESTAMP
-              WHERE id = ? AND divisi_asal = ?`,
-        args: [tanggalInput, petugas, lokasiItem, kategori, deskripsi, prioritas, tujuanDivisi, targetDeadline, catatan, buktiFotoUrl, noKamar, Number(ref), divisiAsal]
+              WHERE id = ? AND divisi_asal IN (${tanya})`,
+        args: [tanggalInput, petugas, lokasiItem, kategori, deskripsi, prioritas, tujuanDivisi, targetDeadline, catatan, buktiFotoUrl, noKamar, Number(ref), ...asal]
       });
       if (res.rowsAffected === 0) throw new Error('Work order tidak ditemukan / bukan milik divisi ini.');
       const st = await turso().execute({ sql: 'SELECT status FROM work_orders WHERE id = ?', args: [Number(ref)] });
@@ -624,6 +625,7 @@ const kamarSiapEdit: CustomEditCfg = {
 export const EDIT_CONFIGS: Record<string, EditCfg> = {
   'daily-task': dailyTaskEdit,
   'wo-inspeksi': workOrderEdit('Inspeksi'),
+  'wo-admin': workOrderEdit('Admin', 'Finance'),
   'wo-cleaning': workOrderEdit('Cleaning'),
   'penghuni-baru': penghuniBaruEdit,
   checkout: checkoutEdit,

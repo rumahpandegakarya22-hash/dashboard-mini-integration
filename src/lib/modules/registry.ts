@@ -1243,6 +1243,19 @@ function makeWorkOrderModules(): ModuleMeta[] {
   ];
 
   return [
+    {
+      id: 'wo-admin',
+      title: 'Input Work Order',
+      ready: true,
+      fields: fieldsFor(['Admin', 'Finance'])
+        .filter((f) => f.name !== 'kamar')
+        .map((f): FieldDef => {
+          if (f.name === 'lokasiItem') return { ...f, label: 'Perihal', placeholder: 'Contoh: Kuitansi listrik November' };
+          if (f.name === 'kategori') return { ...f, options: ['Keuangan', 'Dokumen'].map((v) => ({ value: v, label: v })) };
+          if (f.name === 'buktiFoto') return { ...f, label: 'Lampiran Dokumen', kamera: false, uploadKind: 'work-order-dokumen', accept: 'application/pdf,image/jpeg', placeholder: 'Unggah dokumen (JPG/PDF)' };
+          return f;
+        })
+    },
     { id: 'wo-inspeksi', title: 'Input Work Order', ready: true, fields: fieldsFor(['Cleaning', 'Maintenance']) },
     { id: 'wo-cleaning', title: 'Input Work Order', ready: true, fields: fieldsFor(['Maintenance', 'Inspeksi']) }
   ];

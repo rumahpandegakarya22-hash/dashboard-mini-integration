@@ -33,7 +33,7 @@ async function biayaKeJoblistAdmin(p: {
       sql: `INSERT INTO work_orders
               (tanggal_input, petugas, divisi_asal, lokasi_item, kategori, deskripsi, prioritas,
                tujuan_divisi, status, created_by, nominal, ref_tiket)
-            VALUES (?, ?, ?, 'Gudang', 'Pemakaian Stok', ?, 'Sedang', 'Admin', 'Pending', ?, ?, ?)`,
+            VALUES (?, ?, ?, 'Gudang', 'Pemakaian Stok', ?, 'Sedang', 'Finance', 'Pending', ?, ?, ?)`,
       args: [
         tanggal,
         p.petugas,

@@ -70,6 +70,7 @@ export const MODULE_ACCESS: Record<string, Role[]> = {
   'inspeksi-kebersihan': ['operasional'],
   'kegiatan-cleaning': ['operasional'],
   'inspeksi-fasilitas': ['operasional'],
+  'wo-admin': ['admin', 'finance'],
   'wo-inspeksi': ['operasional'],
   'wo-cleaning': ['operasional'],
   'pemakaian-stok-cleaning': ['operasional'],

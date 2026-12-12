@@ -15,7 +15,7 @@ import { submitLeads } from './leads';
 import { submitKonten } from './konten';
 import { submitPromosi } from './promosi';
 import { submitDailyTask } from './daily-task';
-import { submitWoInspeksi, submitWoCleaning } from './work-order';
+import { submitWoInspeksi, submitWoCleaning, submitWoAdmin } from './work-order';
 import { submitPemakaianStokCleaning, submitPemakaianStokMaintenance } from './pemakaian-stok';
 import { submitPendapatanNonSewa } from './pendapatan-non-sewa';
 import { submitAktivitasFinansial } from './aktivitas-finansial';
@@ -50,6 +50,7 @@ export const HANDLERS: Record<string, SubmitHandler> = {
   promosi: submitPromosi,
   'daily-task': submitDailyTask,
   'wo-inspeksi': submitWoInspeksi,
+  'wo-admin': submitWoAdmin,
   'wo-cleaning': submitWoCleaning,
   'pemakaian-stok-cleaning': submitPemakaianStokCleaning,
   'pemakaian-stok-maintenance': submitPemakaianStokMaintenance,

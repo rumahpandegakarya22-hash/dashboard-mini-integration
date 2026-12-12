@@ -1393,6 +1393,38 @@
   color: var(--danger);
 }
 
+/* ============ Beranda: logbook + papan work order ============ */
+[data-app='ops'] .wo-beranda { display: grid; gap: 16px; align-items: start; }
+[data-app='ops'] .wo-beranda > section { min-width: 0; }
+@media (min-width: 1100px) {
+  [data-app='ops'] .wo-beranda.dua { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+[data-app='ops'] .wo-saring { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+[data-app='ops'] .card.wo-logbook { padding: 0; overflow: auto; max-height: 460px; }
+[data-app='ops'] .wo-papan { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: stretch; }
+[data-app='ops'] .wo-kolom { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: var(--surface-2); min-height: 140px; }
+[data-app='ops'] .wo-kolom h3 { margin: 0; font-size: 0.875rem; }
+[data-app='ops'] .wo-kartu { position: relative; background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px; padding: 10px; font-size: 0.8125rem; }
+[data-app='ops'] .wo-kartu.geser { cursor: grab; user-select: none; }
+[data-app='ops'] .wo-kartu.geser:active { cursor: grabbing; }
+[data-app='ops'] .wo-kartu-baris { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
+[data-app='ops'] .wo-kartu-baris strong { overflow-wrap: anywhere; }
+[data-app='ops'] .wo-kartu-aksi { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+[data-app='ops'] .wo-kartu-aksi button,
+[data-app='ops'] .wo-pegangan { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; background: none; color: inherit; border-radius: 8px; cursor: pointer; }
+[data-app='ops'] .wo-pegangan { cursor: grab; touch-action: none; }
+[data-app='ops'] .wo-kartu-aksi button:hover { background: var(--brand-tint); color: var(--brand); }
+[data-app='ops'] .wo-kosong { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px; margin: 0; }
+[data-app='ops'] .wo-rinci { margin: 0 0 12px; }
+[data-app='ops'] .wo-rinci > div { display: grid; grid-template-columns: 130px 1fr; gap: 8px; padding: 4px 0; }
+[data-app='ops'] .wo-rinci dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  [data-app='ops'] .wo-logbook .joblist-table { white-space: normal; font-size: 0.8125rem; }
+  [data-app='ops'] .wo-logbook .joblist-table th,
+  [data-app='ops'] .wo-logbook .joblist-table td { padding: 8px 6px; }
+}
+[data-app='ops'] .wo-foto { display: block; max-width: 100%; max-height: 50vh; border-radius: 8px; margin-bottom: 12px; }
+
 /* ============ Utilitas & kompat lama ============ */
 
 [data-app='ops'] .muted {

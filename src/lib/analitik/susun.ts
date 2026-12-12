@@ -242,7 +242,7 @@ export function susunAnalitik(m: Mentah, bulan: Bulan[], hariIni: string): SpekG
     { nama: 'Perbaikan', nilai: tiketSelesai(m.cm) },
     { nama: 'Perawatan', nilai: tiketSelesai(m.pm) },
     { nama: 'Inspeksi', nilai: perBulan(m.inspeksi, (t) => t) },
-    { nama: 'Work order', nilai: perBulan(m.wo.filter((w) => w.tujuan !== 'Admin' && selesaiTiket(w)), (w) => w.tanggal) },
+    { nama: 'Work order', nilai: perBulan(m.wo.filter((w) => w.tujuan !== 'Admin' && w.tujuan !== 'Finance' && selesaiTiket(w)), (w) => w.tanggal) },
   ];
   const totalOutput = bulan.map((_, i) => jumlah(output.map((s) => s.nilai[i])));
   const biaya = (saring: (kode: number) => boolean) =>

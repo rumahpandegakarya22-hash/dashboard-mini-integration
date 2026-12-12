@@ -1,10 +1,6 @@
-// Joblist work order (Mini App Improvement §2 & §4): WO dari divisi lain yang
-// harus dikerjakan divisi user, tampil di home + kolom ubah status.
-//
-// Alur status (fitur List Job): WO lahir Pending → staf divisi tujuan set
-// "In Progress" (PIC otomatis = staf tsb) → baris pindah ke tabel List Job →
-// set "Complete" → hilang dari kedua tabel staf. Owner/pengawas hanya melihat
-// (logbook, semua status) — ubah status khusus staf divisi tujuan.
+// Joblist work order: WO yang harus dikerjakan divisi user, tampil di home (logbook + papan kartu).
+// Alur status: Pending (Masuk) → In Progress (Dikerjakan, PIC otomatis) → Complete (Selesai).
+// Owner hanya melihat; ubah status khusus staf divisi tujuan.
 
 import { turso, TASK_STATUS } from './core/turso';
 import { ROLE_DIVISI, type Role } from './core/roles';
@@ -26,8 +22,9 @@ export interface WorkOrderRow {
   pic: string | null; // staf yang mengambil pekerjaan (diisi otomatis saat status → In Progress)
   completedBy: string | null; // staf yang menyelesaikan (diisi saat → Complete, kosong lagi kalau dibuka ulang)
   status: string;
-  nominal: number | null; // biaya maintenance (WO tujuan Admin) — dikonversi Admin jadi pengeluaran
+  nominal: number | null; // biaya maintenance (WO tujuan Finance) — dikonversi Finance jadi pengeluaran
   refTiket: string | null; // id_tiket maintenance asal (audit trail)
+  diubah: string; // untuk mengurutkan kolom Selesai
 }
 
 /** Divisi joblist utk role ini; null = lihat semua (owner). */
@@ -39,16 +36,15 @@ export function joblistDivisi(role: Role): string[] | null {
 export async function getJoblist(divisi: string[] | null): Promise<WorkOrderRow[]> {
   const base = `SELECT id, tanggal_input, petugas, divisi_asal, lokasi_item, kategori, deskripsi,
                        prioritas, tujuan_divisi, target_deadline, catatan, bukti_foto_url, pic, completed_by, status,
-                       nominal, ref_tiket
+                       nominal, ref_tiket, COALESCE(updated_at, tanggal_input) AS diubah
                 FROM work_orders`;
   const order = `ORDER BY CASE status WHEN 'Pending' THEN 0 WHEN 'In Progress' THEN 1 ELSE 2 END,
                           CASE prioritas WHEN 'Darurat' THEN 0 WHEN 'Tinggi' THEN 1 WHEN 'Sedang' THEN 2 ELSE 3 END,
                           COALESCE(target_deadline, '9999') ASC, id DESC`;
-  // Staf: hanya pekerjaan aktif divisinya (Complete disembunyikan — "hilang" dari tabel).
-  // Owner/pengawas (divisi null): semua baris semua status = logbook.
+  // Semua status (logbook). Staf dibatasi ke divisinya, Owner (divisi null) melihat semua.
   const res = divisi
-    ? await turso().execute({ sql: `${base} WHERE tujuan_divisi IN (${divisi.map(() => '?').join(',')}) AND status != 'Complete' ${order}`, args: divisi })
-    : await turso().execute(`${base} ${order}`);
+    ? await turso().execute({ sql: `${base} WHERE tujuan_divisi IN (${divisi.map(() => '?').join(',')}) ${order} LIMIT 200`, args: divisi })
+    : await turso().execute(`${base} ${order} LIMIT 200`);
   return res.rows.map((r) => ({
     id: Number(r.id),
     tanggalInput: String(r.tanggal_input ?? ''),
@@ -66,7 +62,8 @@ export async function getJoblist(divisi: string[] | null): Promise<WorkOrderRow[
     completedBy: r.completed_by == null ? null : String(r.completed_by),
     status: String(r.status ?? ''),
     nominal: r.nominal == null ? null : Number(r.nominal),
-    refTiket: r.ref_tiket == null ? null : String(r.ref_tiket)
+    refTiket: r.ref_tiket == null ? null : String(r.ref_tiket),
+    diubah: String(r.diubah ?? '')
   }));
 }
 

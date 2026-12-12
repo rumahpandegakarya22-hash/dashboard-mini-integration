@@ -15,11 +15,14 @@ const PRIORITAS = ['Tinggi', 'Sedang', 'Rendah', 'Darurat'];
 
 /**
  * Work Order (Mini App Improvement §2) → Turso work_orders, status awal Pending.
- * Muncul di joblist + notif divisi tujuan di home. Satu factory utk kedua divisi
- * asal (Inspeksi & Cleaning) — beda hanya divisi_asal & pilihan tujuan valid.
+ * Muncul di joblist + notif divisi tujuan di home. Satu factory utk semua divisi
+ * asal — beda hanya divisi_asal & pilihan tujuan valid.
  */
-function makeWorkOrderHandler(divisiAsal: 'Inspeksi' | 'Cleaning', tujuanValid: string[]): SubmitHandler {
+function makeWorkOrderHandler(
+  asal: 'Inspeksi' | 'Cleaning' | 'Admin', tujuanValid: string[], kategoriValid: string[] = KATEGORI
+): SubmitHandler {
   return async (values, ctx) => {
+    const divisiAsal = asal === 'Admin' && ctx.user.role === 'finance' ? 'Finance' : asal;
     const tanggalInput = parseDateISO(String(values.tanggalInput ?? ''));
     const petugas = required(values.petugas, 'Petugas');
     const lokasiItem = required(values.lokasiItem, 'Lokasi/Item');
@@ -33,7 +36,7 @@ function makeWorkOrderHandler(divisiAsal: 'Inspeksi' | 'Cleaning', tujuanValid: 
     const kamarRaw = String(values.kamar ?? '').trim();
     const noKamar = kamarRaw ? normalizeRoomId(kamarRaw) : null;
 
-    if (!KATEGORI.includes(kategori)) throw new Error(`Kategori tidak valid: "${kategori}".`);
+    if (!kategoriValid.includes(kategori)) throw new Error(`Kategori tidak valid: "${kategori}".`);
     if (!PRIORITAS.includes(prioritas)) throw new Error(`Prioritas tidak valid: "${prioritas}".`);
     if (!tujuanValid.includes(tujuanDivisi)) throw new Error(`Tujuan divisi tidak valid: "${tujuanDivisi}".`);
 
@@ -81,3 +84,5 @@ function makeWorkOrderHandler(divisiAsal: 'Inspeksi' | 'Cleaning', tujuanValid: 
 
 export const submitWoInspeksi = makeWorkOrderHandler('Inspeksi', ['Cleaning', 'Maintenance']);
 export const submitWoCleaning = makeWorkOrderHandler('Cleaning', ['Maintenance', 'Inspeksi']);
+// Urusan administrasi saja; asal mengikuti role pengisi.
+export const submitWoAdmin = makeWorkOrderHandler('Admin', ['Admin', 'Finance'], ['Keuangan', 'Dokumen']);

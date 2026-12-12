@@ -27,10 +27,12 @@ test('trigger check-in ikut terbentuk', async () => {
 test('database lama yang sudah berisi tabel hanya mencatat baseline', async () => {
   const db = createClient({ url: ':memory:' });
   await db.execute('CREATE TABLE kamar (no_kamar TEXT)');
+  // Database lama pasti punya work_orders (dibuat ulang oleh migrasi 002).
+  await db.execute(fs.readFileSync('db/baseline.sql', 'utf8').match(/CREATE TABLE IF NOT EXISTS "work_orders"[\s\S]*?;/)![0]);
   const a = await migrasi(db);
   assert.match(a[0], /dicatat/);
   // baseline hanya dicatat; migrasi sesudahnya tetap berjalan
-  assert.deepEqual(await tabel(db), ['kamar', 'log_akses_berkas', 'log_hak_data', 'schema_migrations']);
+  assert.deepEqual(await tabel(db), ['kamar', 'log_akses_berkas', 'log_hak_data', 'schema_migrations', 'work_orders']);
 });
 
 test('seed awal bisa dijalankan setelah baseline dan aman diulang', async () => {

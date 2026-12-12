@@ -24,10 +24,12 @@ export default async function HomePage() {
 
   // Joblist WO divisi user (owner/pengawas: semua divisi). Gagal baca DB tidak
   // boleh merobohkan home — form input tetap harus bisa dipakai di lapangan.
+  // Sales dan Marketing tidak memakai work order.
+  const punyaWo = ['owner', 'admin', 'finance', 'operasional'].includes(user.role);
   const divisi = joblistDivisi(user.role);
   let joblistRows: Awaited<ReturnType<typeof getJoblist>> = [];
   try {
-    joblistRows = await getJoblist(divisi);
+    if (punyaWo) joblistRows = await getJoblist(divisi);
   } catch (e) {
     console.error('[joblist] gagal membaca work_orders:', e);
   }
@@ -64,7 +66,14 @@ export default async function HomePage() {
           ]}
         />
       )}
-      <Joblist rows={joblistRows} divisi={divisi} />
+      {punyaWo && (
+        <Joblist
+          rows={joblistRows}
+          divisi={divisi}
+          logbook={user.role === 'owner' || user.role === 'operasional'}
+          bisaCatatBiaya={user.role === 'finance'}
+        />
+      )}
       <HomeMenu
         isOwner={user.role === 'owner'}
         canKelola={isAdmin(user.role)}

@@ -16,7 +16,8 @@ export const PERAN_UPLOAD: Record<string, Role[]> = {
   'kondisi-kamar': ['operasional'],
   maintenance: ['operasional'],
   cleaning: ['operasional'],
-  'work-order': ['sales', 'operasional']
+  'work-order': ['sales', 'operasional'],
+  'work-order-dokumen': ['admin', 'finance']
 };
 export const bolehUpload = (r: Role, kind: string): boolean => r === 'owner' || (PERAN_UPLOAD[kind] ?? []).includes(r);
 

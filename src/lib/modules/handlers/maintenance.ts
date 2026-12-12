@@ -54,11 +54,11 @@ async function insertTiket(
 }
 
 /**
- * Biaya > 0 → baris joblist divisi Admin (work_orders, tujuan_divisi='Admin') supaya
- * Admin mengonversinya jadi pengeluaran (jurnal_transaksi) — biaya TIDAK langsung masuk
+ * Biaya > 0 → baris joblist divisi Finance (work_orders, tujuan_divisi='Finance') supaya
+ * Finance mengonversinya jadi pengeluaran (jurnal_transaksi) — biaya TIDAK langsung masuk
  * pembukuan. Best-effort: tiket sudah tersimpan, gagal di sini cuma warning.
  */
-async function biayaKeJoblistAdmin(p: {
+async function biayaKeJoblistFinance(p: {
   tanggal: string;
   lokasi: string;
   kategori: string;
@@ -75,13 +75,13 @@ async function biayaKeJoblistAdmin(p: {
       sql: `INSERT INTO work_orders
               (tanggal_input, petugas, divisi_asal, lokasi_item, kategori, deskripsi, prioritas,
                tujuan_divisi, status, created_by, nominal, ref_tiket)
-            VALUES (?, ?, 'Maintenance', ?, ?, ?, ?, 'Admin', 'Pending', ?, ?, ?)`,
+            VALUES (?, ?, 'Maintenance', ?, ?, ?, ?, 'Finance', 'Pending', ?, ?, ?)`,
       args: [p.tanggal, p.petugas, p.lokasi, p.kategori, p.deskripsi, p.prioritas, p.createdBy, p.biaya, p.refTiket]
     });
     return undefined;
   } catch (e: unknown) {
-    console.error('[maintenance] gagal tulis joblist Admin:', (e as Error)?.message);
-    return `Tiket tersimpan, tapi biaya Rp${p.biaya} GAGAL masuk joblist Admin — minta Admin catat pengeluaran manual (ref ${p.refTiket}).`;
+    console.error('[maintenance] gagal tulis joblist Finance:', (e as Error)?.message);
+    return `Tiket tersimpan, tapi biaya Rp${p.biaya} GAGAL masuk joblist Finance — minta Finance catat pengeluaran manual (ref ${p.refTiket}).`;
   }
 }
 
@@ -137,7 +137,7 @@ export const submitPerawatanPreventif: SubmitHandler = async (values, ctx) => {
      deskripsi, prioritas, pelaksana, vendor, biaya || null, status, catatan]
   );
 
-  const joblistWarning = await biayaKeJoblistAdmin({
+  const joblistWarning = await biayaKeJoblistFinance({
     tanggal: tanggalSelesai ?? tanggalJadwal,
     lokasi: fasilitasItem,
     kategori,
@@ -205,7 +205,7 @@ export const submitPerbaikanKorektif: SubmitHandler = async (values, ctx) => {
      penyebab, deskripsi, prioritas, pelaksana, vendor, biaya || null, status, catatan]
   );
 
-  const joblistWarning = await biayaKeJoblistAdmin({
+  const joblistWarning = await biayaKeJoblistFinance({
     tanggal: tanggalSelesai ?? tanggalLapor,
     lokasi: lokasiItem,
     kategori,

@@ -56,6 +56,7 @@ const MODULE_ICONS: Record<string, LucideIcon> = {
   'inspeksi-kebersihan': Sparkles,
   'kegiatan-cleaning': Brush,
   'inspeksi-fasilitas': ClipboardCheck,
+  'wo-admin': FileCog,
   'wo-inspeksi': FileCog,
   'wo-cleaning': FileCog,
   'pemakaian-stok-cleaning': PackageMinus,
@@ -75,7 +76,7 @@ export function moduleIcon(id: string): LucideIcon {
 
 /** Kelompok modul per divisi — urutan tampil di sidebar & beranda. */
 export const DIVISION_GROUPS: { label: string; ids: string[] }[] = [
-  { label: 'Umum', ids: ['daily-task'] },
+  { label: 'Umum', ids: ['daily-task', 'wo-admin'] },
   {
     label: 'Administrasi',
     ids: ['pembayaran-sewa', 'feedback']
