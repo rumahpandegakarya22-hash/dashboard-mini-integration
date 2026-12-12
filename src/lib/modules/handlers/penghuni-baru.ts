@@ -146,7 +146,7 @@ export const submitPenghuniBaru: SubmitHandler = async (values, ctx) => {
     }
 
     // statusDb bisa 'Check-in' → trigger DB langsung isi active_tenant; cache dropdown penghuni
-    // harus ikut dibersihkan supaya penghuni baru langsung muncul, bukan nunggu TTL 5 menit.
+    // harus ikut dibersihkan supaya penghuni baru langsung muncul, bukan nunggu TTL habis.
     if (statusDb === 'Check-in') await invalidateTenantsCache();
 
     // ID Penghuni dibuat TRIGGER database saat status 'Check-in', jadi baru bisa

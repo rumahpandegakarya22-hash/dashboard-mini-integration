@@ -60,7 +60,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ fil
       headers: {
         'Content-Type': mime,
         'Content-Disposition': 'inline',
-        'Cache-Control': 'private, max-age=300',
+        'Cache-Control': 'private, max-age=60',
         'X-Content-Type-Options': 'nosniff'
       }
     });

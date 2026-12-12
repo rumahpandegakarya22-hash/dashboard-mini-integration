@@ -13,9 +13,9 @@ import { unstable_cache } from 'next/cache';
 /** TTL dalam detik. */
 export const TTL = {
   /** Referensi jarang berubah: daftar kamar, fasilitas, COA. */
-  referensi: 600,   // 10 menit
+  referensi: 60,    // 1 menit
   /** Data penghuni (profil, kontak). */
-  penghuni: 600,    // 10 menit
+  penghuni: 60,     // 1 menit
   /** Operasional non-keuangan: daily task, work order, feedback, vendor, konten. */
   operasional: 60,  // 1 menit
   /** Snapshot dashboard (campuran operasional + ringkasan transaksi). */

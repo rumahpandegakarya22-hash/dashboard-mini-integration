@@ -8,7 +8,7 @@ import { normalizeRoomId } from './core/validate';
 /* File ini SUDAH BEBAS Google Sheets sejak master tarif invoice ikut pindah ke
    tabel `kamar` (2026-07-21). Seluruh master kini dari Turso. */
 
-const TTL_SEC = 300; // 5 menit, sesuai PRD §8.4
+const TTL_SEC = 60; // 1 menit: semua cache data disegarkan tiap menit
 
 async function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const cacheKey = nsKey(`master:${key}`);
@@ -85,7 +85,7 @@ export async function getRoomFresh(roomId: string): Promise<Room | undefined> {
 
 /** Update status kamar di Turso `kamar` (dipakai Modul 3 & 4).
  *  Dulu menulis sel Status di sheet Daftar Kamar & Harga lewat updateRange. */
-/** Cache master kamar (5 menit) harus dibuang setiap kali status kamar berubah. */
+/** Cache master kamar (1 menit) harus dibuang setiap kali status kamar berubah. */
 export async function invalidateRoomsCache(): Promise<void> {
   await redis.del(nsKey('master:rooms'));
 }
