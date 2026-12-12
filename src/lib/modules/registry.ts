@@ -990,37 +990,6 @@ export const MODULES: ModuleMeta[] = [
     ]
   },
   {
-    id: 'kepuasan-penghuni',
-    title: 'Kepuasan Penghuni',
-    ready: true,
-    fields: [
-      { name: 'periode', label: 'Periode', type: 'month', required: true, defaultToday: true },
-      {
-        name: 'penghuni',
-        label: 'Penghuni',
-        type: 'select-async',
-        required: true,
-        master: 'penghuni-csat',
-        masterValue: 'id',
-        masterLabel: 'label'
-      },
-      {
-        name: 'skor',
-        label: 'Skor Kepuasan',
-        type: 'select',
-        required: true,
-        options: [
-          { value: '5', label: '5 - Sangat puas' },
-          { value: '4', label: '4 - Puas' },
-          { value: '3', label: '3 - Cukup' },
-          { value: '2', label: '2 - Kurang puas' },
-          { value: '1', label: '1 - Tidak puas' }
-        ]
-      },
-      { name: 'komentar', label: 'Komentar', type: 'textarea', required: false }
-    ]
-  },
-  {
     id: 'pelanggaran-peraturan',
     title: 'Pelanggaran Peraturan',
     ready: true,

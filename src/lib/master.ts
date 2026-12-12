@@ -468,16 +468,6 @@ export async function getInvoiceDpMaster(): Promise<InvoiceDpPenghuni[]> {
   return cached('invoice-dp', fetchInvoiceDpMasterUncached);
 }
 
-/** Penghuni aktif untuk modul Kepuasan Penghuni. id = id_penghuni (FK csat_response). */
-async function getPenghuniCsat(): Promise<{ id: string; label: string }[]> {
-  const { turso } = await import('./core/turso');
-  const res = await turso().execute(
-    `SELECT id_penghuni, nama_lengkap, no_kamar FROM active_tenant
-     WHERE COALESCE(id_penghuni, '') != '' ORDER BY CAST(no_kamar AS INTEGER), nama_lengkap`
-  );
-  return res.rows.map((r) => ({ id: String(r.id_penghuni), label: `${r.nama_lengkap} - Kamar ${r.no_kamar}` }));
-}
-
 /** Checkout yang kamarnya belum ditandai siap sewa (modul Kamar Siap Sewa). */
 async function getCheckoutBelumSiap(): Promise<{ id: string; label: string }[]> {
   const { turso } = await import('./core/turso');
@@ -523,9 +513,6 @@ export async function getMasterData(type: string): Promise<unknown> {
       return getRooms();
     case 'rooms-available':
       return getAvailableRooms();
-    case 'penghuni-csat':
-    case 'penghuni-aktif':
-      return getPenghuniCsat();
     case 'checkout-belum-siap':
       return getCheckoutBelumSiap();
     case 'accounts':

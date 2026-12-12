@@ -22,7 +22,6 @@ import { submitAktivitasFinansial } from './aktivitas-finansial';
 import { submitTambahVendor } from './tambah-vendor';
 import { submitTambahWaitingList } from './tambah-waiting-list';
 import { submitKamarSiap } from './kamar-siap';
-import { submitKepuasanPenghuni } from './kepuasan-penghuni';
 import { submitKecelakaan } from './kecelakaan-kerja';
 
 /**
@@ -59,7 +58,6 @@ export const HANDLERS: Record<string, SubmitHandler> = {
   'tambah-vendor': submitTambahVendor,
   'tambah-waiting-list': submitTambahWaitingList,
   'kamar-siap': submitKamarSiap,
-  'kepuasan-penghuni': submitKepuasanPenghuni,
   'kecelakaan-kerja': submitKecelakaan
 };
 

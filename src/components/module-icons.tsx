@@ -26,7 +26,6 @@ import {  BarChart3,
   MessagesSquare,
   PackageMinus,
   ReceiptText,
-  Smile,
   Sparkles,
   Brush,
   Store,
@@ -63,7 +62,6 @@ const MODULE_ICONS: Record<string, LucideIcon> = {
   'pemakaian-stok-maintenance': PackageMinus,
   'daily-task': ListTodo,
   'aktivitas-finansial': ReceiptText,
-  'kepuasan-penghuni': Smile,
   'pelanggaran-peraturan': Gavel,
   'kecelakaan-kerja': HardHat,
   'kamar-siap': BedDouble,
@@ -80,7 +78,7 @@ export const DIVISION_GROUPS: { label: string; ids: string[] }[] = [
   { label: 'Umum', ids: ['daily-task'] },
   {
     label: 'Administrasi',
-    ids: ['pembayaran-sewa', 'feedback', 'kepuasan-penghuni']
+    ids: ['pembayaran-sewa', 'feedback']
   },
   { label: 'Keuangan', ids: ['aktivitas-finansial'] },
   { label: 'Tata Tertib & Keselamatan', ids: ['pelanggaran-peraturan', 'kecelakaan-kerja'] },

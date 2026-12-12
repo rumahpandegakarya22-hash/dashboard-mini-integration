@@ -21,7 +21,7 @@ export const PERAN_UPLOAD: Record<string, Role[]> = {
 export const bolehUpload = (r: Role, kind: string): boolean => r === 'owner' || (PERAN_UPLOAD[kind] ?? []).includes(r);
 
 /** Data master yang memuat data penghuni atau keuangan. Selain ini terbuka bagi semua peran yang login. */
-const MASTER_SENSITIF = new Set(['tenants', 'penghuni-aktif', 'penghuni-csat', 'checkout-belum-siap', 'accounts', 'akun-pendapatan', 'kaslist', 'sumber-dana']);
+const MASTER_SENSITIF = new Set(['tenants', 'checkout-belum-siap', 'accounts', 'akun-pendapatan', 'kaslist', 'sumber-dana']);
 
 function memakaiMaster(node: unknown, type: string): boolean {
   if (!node || typeof node !== 'object') return false;

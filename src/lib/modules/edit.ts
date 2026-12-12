@@ -41,7 +41,6 @@ import { KODE_KATEGORI, fasilitasDariForm, cocokkanFasilitas, hitungWaktuTiket, 
 import { fasilitasKri } from '../kri/db';
 import { inspeksiFasilitasInsertCfg } from './handlers/inspeksi-fasilitas';
 import { fmtTanggal } from '../format-tanggal';
-import { csatInsertCfg } from './handlers/kepuasan-penghuni';
 import { kecelakaanInsertCfg } from './handlers/kecelakaan-kerja';
 import { aktivitasFinansialEdit } from './edit-jurnal';
 import { vendorInsertCfg } from './handlers/tambah-vendor';
@@ -734,12 +733,6 @@ export const EDIT_CONFIGS: Record<string, EditCfg> = {
       status: 'status'
     },
     labelFields: ['tanggalMulai', 'namaPromosi', 'status']
-  },
-  'kepuasan-penghuni': {
-    kind: 'turso-row',
-    insert: csatInsertCfg,
-    fieldByColumn: { periode: 'periode', id_penghuni: 'penghuni', skor: 'skor', komentar: 'komentar' },
-    labelFields: ['periode', 'penghuni', 'skor']
   },
   'kecelakaan-kerja': {
     kind: 'turso-row',
