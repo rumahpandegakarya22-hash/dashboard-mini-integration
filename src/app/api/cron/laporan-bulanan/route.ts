@@ -7,7 +7,7 @@ import { adalahBulanBerjalan, parsePeriode, periodeSebelumnya } from '@/lib/lapo
 import { LAPORAN, generateLaporan, laporanSudahAda, laporanUntukEmail, renderPdf } from '@/lib/laporan-bulanan/registry';
 
 // Tiap pemanggilan membuat paling banyak MAKS_BARU laporan; sisanya diselesaikan jadwal berikutnya
-// (cron jalan beberapa kali per hari pada tanggal 1-3). Email baru terkirim setelah semua laporan ada.
+// (cron jalan sekali sehari pada tanggal 1-5; paket Hobby Vercel tidak boleh lebih sering).
 const MAKS_BARU = 5;
 export const maxDuration = 300;
 export const dynamic = 'force-dynamic';

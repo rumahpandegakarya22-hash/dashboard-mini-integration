@@ -32,7 +32,7 @@ Semua 11 laporan dibuat untuk Oktober 2026 (11 berhasil, 0 gagal, 1-4 detik per 
 
 ## Cara kerja cron
 
-- Jadwal di `vercel.json`: `0 1 1-3 * *` (UTC) = tanggal 1, 2, dan 3 pukul 08:00 WIB. Hari ke-2 dan ke-3 hanya mencoba ulang yang belum selesai: bila semuanya sudah ada dan email sudah terkirim, tidak ada yang dikerjakan lagi. Paket Hobby membolehkan cron paling sering sekali sehari.
+- Jadwal di `vercel.json`: `0 1 1-5 * *` (UTC) = tanggal 1 sampai 5 pukul 08:00 WIB. Tiap pemanggilan membuat paling banyak 5 laporan, sisanya dan yang gagal diselesaikan hari berikutnya; bila semuanya sudah ada dan email sudah terkirim, tidak ada yang dikerjakan lagi. Paket Hobby membolehkan cron paling sering sekali sehari.
 - Membuat laporan bulan sebelumnya (WIB) untuk semua 14 laporan: 11 laporan divisi/owner plus 3 laporan keuangan (Arus Kas, Laba Rugi, Neraca; id `Cashflow`, `LabaRugi`, `Neraca`, sama dengan riwayat laporan keuangan lama dan tidak ditampilkan dobel di panel baru).
 - Idempoten: laporan yang sudah punya baris di `laporan_riwayat` untuk periode itu dilewati. Menjalankan dua kali tidak membuat duplikat.
 - Satu laporan gagal tidak menghentikan yang lain. Bila ada yang gagal, respons HTTP 500 dengan badan `{ periode, hasil }` (tiap item `dibuat`, `dilewati`, atau `gagal` beserta pesannya), sehingga Vercel menandai eksekusi gagal. Jalankan ulang: hanya yang gagal yang dibuat.
