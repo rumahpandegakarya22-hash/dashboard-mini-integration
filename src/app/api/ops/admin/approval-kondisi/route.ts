@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
+import { hitungTunggakan } from '@/lib/tunggakan';
 import { checkinSetelahInspeksi, checkoutSetelahInspeksi } from '@/lib/otomasi-inspeksi';
 
 const ALLOWED_ROLES = ['owner', 'admin'] as const;
@@ -9,6 +10,9 @@ function canAccess(role: string): boolean {
   return (ALLOWED_ROLES as readonly string[]).includes(role);
 }
 
+const tanggalCek = (v: unknown) => String(v ?? '').slice(0, 10) || new Date().toISOString().slice(0, 10);
+
+const rupiah = (n: number) => `Rp${n.toLocaleString('id-ID')}`;
 const ITEM_NUMS = Array.from({ length: 26 }, (_, i) => String(i + 1).padStart(2, '0'));
 
 export async function GET(req: Request) {
@@ -54,7 +58,12 @@ export async function GET(req: Request) {
   }
 
   const result = await turso().execute({ sql, args: [] });
-  return NextResponse.json({ data: result.rows });
+  if (fase === 'awal') return NextResponse.json({ data: result.rows });
+  const data = await Promise.all(result.rows.map(async (r) => ({
+    ...r,
+    tunggakan: await hitungTunggakan(String(r.id_penghuni ?? ''), tanggalCek(r.tanggal_cek_akhir)),
+  })));
+  return NextResponse.json({ data });
 }
 
 export async function POST(req: Request) {
@@ -92,12 +101,15 @@ export async function POST(req: Request) {
 
   let args: (string | number | null)[] = [newStatus, by, id];
 
+  let ringkasanDeposit = '';
+
   /* Check-out disetujui = keputusan deposit ikut disimpan. Nominal deposit dibaca dari
      database, bukan dari klien, supaya pengembalian tidak bisa melebihi deposit asli. */
   if (fase === 'akhir' && action === 'setujui') {
     const dep = await turso().execute({
       sql: `SELECT COALESCE((SELECT b.deposit FROM booking b WHERE b.id_penghuni = kk.id_penghuni
-                             ORDER BY b.tanggal_booking DESC LIMIT 1), 0) AS deposit
+                             ORDER BY b.tanggal_booking DESC LIMIT 1), 0) AS deposit,
+                   kk.id_penghuni, kk.tanggal_cek_akhir
             FROM kondisi_kamar kk WHERE kk.id = ?`,
       args: [id],
     });
@@ -113,11 +125,21 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Alasan potongan deposit wajib diisi (minimal 5 karakter).' }, { status: 400 });
     }
 
+    // Tunggakan dipotong dari nominal yang diputuskan admin, paling kecil Rp0.
+    const t = await hitungTunggakan(String(dep.rows[0].id_penghuni ?? ''), tanggalCek(dep.rows[0].tanggal_cek_akhir));
+    const potong = Math.min(dikembalikan, t.total);
+    const catatan = potong > 0
+      ? [catatanDeposit, `Potong tunggakan ${rupiah(potong)} (sewa ${rupiah(t.sewa)}, denda ${rupiah(t.denda)}).`].filter(Boolean).join(' ')
+      : catatanDeposit;
+
     sql = `UPDATE kondisi_kamar
            SET status_checkout = ?, approved_checkout_by = ?, deposit_dikembalikan = ?, catatan_deposit = ?,
                updated_at = CURRENT_TIMESTAMP
            WHERE id = ? AND status_checkout = 'Menunggu'`;
-    args = [newStatus, by, dikembalikan, catatanDeposit || null, id];
+    args = [newStatus, by, dikembalikan - potong, catatan || null, id];
+    if (t.total > 0) {
+      ringkasanDeposit = ` Tunggakan ${rupiah(t.total)}, dipotong dari deposit ${rupiah(potong)}, sisa belum dibayar ${rupiah(t.total - potong)}. Deposit dikembalikan ${rupiah(dikembalikan - potong)}.`;
+    }
   }
 
   const result = await turso().execute({ sql, args });
@@ -136,5 +158,5 @@ export async function POST(req: Request) {
       ? 'Disetujui, tapi check-in otomatis gagal. Selesaikan lewat Daftar Booking.'
       : 'Disetujui, tapi checkout otomatis gagal. Selesaikan lewat modul Checkout.';
   }
-  return NextResponse.json({ ok: true, pesan });
+  return NextResponse.json({ ok: true, pesan: pesan + ringkasanDeposit });
 }

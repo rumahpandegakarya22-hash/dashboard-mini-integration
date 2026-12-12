@@ -287,7 +287,7 @@ export const MODULES: ModuleMeta[] = [
           { value: 'Ya', label: 'Ya' }
         ],
         helpText:
-          'Otomatis dari riwayat pembayaran di database (tabel payment) — invoice belum lunas dihitung tunggakan. Sesuaikan manual kalau perlu.'
+          'Otomatis: sewa lewat jatuh tempo lebih dari 7 hari (prorata) ditambah denda pelanggaran belum dibayar. Sesuaikan manual kalau perlu.'
       },
       { name: 'nominalTunggakan', label: 'Nominal Tunggakan (jika Ya)', type: 'number', required: false },
       {

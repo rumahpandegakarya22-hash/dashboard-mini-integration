@@ -40,17 +40,16 @@ export async function checkoutSetelahInspeksi(kondisiId: number, user: SessionUs
 
   const tanggalCheckout = String(kk.tanggal_cek_akhir ?? '').slice(0, 10) || new Date().toISOString().slice(0, 10);
   const d = await computeCheckoutDefaults(tenant.label, tanggalCheckout);
-  // Nominal tunggakan tidak bisa dihitung dan tidak boleh ditebak: kasus itu tetap diisi manual.
-  if (d.adaTunggakan !== 'Tidak') {
-    const sebab = d.adaTunggakan === 'Ya' ? 'penghuni punya tunggakan' : 'tunggakan tidak bisa dihitung';
-    return `Disetujui, tapi checkout tidak otomatis karena ${sebab}. Selesaikan lewat modul Checkout.`;
+  // Tanpa riwayat bayar, tunggakan sewa tidak boleh ditebak: tetap diisi manual.
+  if (d.adaTunggakan === '') {
+    return 'Disetujui, tapi checkout tidak otomatis karena tunggakan sewa tidak bisa dihitung. Selesaikan lewat modul Checkout.';
   }
 
   const temuan = Object.entries(kk).filter(([k]) => /^item\d\d_akhir$/.test(k)).map(([, v]) => v);
   const kondisiKamar = temuan.includes('Rusak') ? 'Rusak' : temuan.includes('Perlu Perbaikan') ? 'Perlu Perbaikan' : 'Baik';
   const requestId = `checkout-otomatis-${kondisiId}`;
   const hasil = await submitCheckout(
-    { tanggalCheckout, penghuni: tenant.label, tglMasuk: d.tglMasuk, adaTunggakan: 'Tidak', kondisiKamar, catatanKerusakan: String(kk.catatan_akhir ?? '') },
+    { tanggalCheckout, penghuni: tenant.label, tglMasuk: d.tglMasuk, adaTunggakan: d.adaTunggakan, nominalTunggakan: String(d.nominalTunggakan), kondisiKamar, catatanKerusakan: String(kk.catatan_akhir ?? '') },
     { user, requestId }
   );
   await writeAudit({ requestId, user, moduleId: 'checkout', action: 'CREATE', target: hasil.target, newData: hasil.data, durationSec: 0, status: 'sukses' });

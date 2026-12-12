@@ -40,6 +40,8 @@ function extractItemValues(row: ApprovalRow, fase: 'awal' | 'akhir'): Record<str
   return result;
 }
 
+type Tunggakan = import('@/lib/tunggakan').Tunggakan;
+
 const VALUE_COLOR: Record<string, string> = {
   'Baik': '#16a34a',
   'Perlu Perbaikan': '#d97706',
@@ -275,12 +277,24 @@ export default function ApprovalKondisiPanel({ fase, userName }: Props) {
                 const deposit = depositOf(preview);
                 const kembali = Number(depKembali || 0);
                 const potongan = Math.max(0, deposit - kembali);
+                const t = preview.tunggakan as Tunggakan | undefined;
                 return (
                   <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
                     <strong style={{ fontSize: '0.875rem' }}>Deposit</strong>
                     <div style={{ fontSize: '0.875rem', margin: '6px 0' }}>
                       Deposit tercatat (dari booking): <strong>{rupiah(deposit)}</strong>
                     </div>
+                    {t && !t.sewaTerhitung && (
+                      <p className="muted" style={{ margin: '0 0 6px', fontSize: '0.8125rem' }}>
+                        Tidak ada riwayat pembayaran sewa, jadi tunggakan sewa perlu dicek manual.
+                      </p>
+                    )}
+                    {t && t.total > 0 && (
+                      <div role="status" style={{ fontSize: '0.875rem', marginBottom: 6 }}>
+                        Tunggakan <strong>{rupiah(t.total)}</strong>: sewa {rupiah(t.sewa)} ({t.hari} hari), denda {rupiah(t.denda)}.
+                        {deposit > 0 && <> Otomatis dipotong, deposit diterima penghuni: <strong>{rupiah(Math.max(0, kembali - t.total))}</strong>.</>}
+                      </div>
+                    )}
                     {deposit === 0 ? (
                       <p className="muted" style={{ margin: 0, fontSize: '0.8125rem' }}>
                         Tidak ada deposit tercatat untuk penghuni ini, tidak ada yang dikembalikan.

@@ -1,9 +1,11 @@
 import { getTenantByLabel, getTanggalMasukByKamar } from '../../master';
 import { turso } from '../../core/turso';
 import { toISODateFlexible } from '../../core/validate';
-import { resolveOccupancyId } from './helpers';
+import { hitungTunggakan } from '../../tunggakan';
 import type { AutoFillHandler } from '../types';
 import { fmtTanggal } from '../../format-tanggal';
+
+const rupiah = (n: number) => `Rp${n.toLocaleString('id-ID')}`;
 
 interface CheckoutDefaults {
   tglMasuk: string; // '' kalau tidak ditemukan otomatis
@@ -13,15 +15,7 @@ interface CheckoutDefaults {
   note: string; // penjelasan/langkah manual, '' kalau semua lengkap
 }
 
-/**
- * Hitung default Checkout dari data yg SUDAH ADA — TIDAK pernah menebak.
- * Tunggakan: berbasis waktu — MAX(periode_akhir) di tabel `payment` (id_penghuni dari
- * occupancy_history via resolveOccupancyId, BUKAN Tenant.id sheet) dibanding tanggal checkout
- * yang dipilih admin di device (fleksibel zona waktu, bukan clock server). Aman ('Tidak')
- * kalau periode_akhir masih lebih besar. Status dropdown payment TIDAK dipakai lagi.
- * Kalau sumber data belum lengkap, `note` berisi langkah konkret dan field dikembalikan kosong
- * supaya admin sadar harus isi manual (bukan diam-diam salah).
- */
+/** Default form Checkout dari data yang sudah ada. Yang tidak bisa dihitung dikosongkan dan diberi catatan. */
 export async function computeCheckoutDefaults(penghuniLabel: string, tanggalCheckoutISO: string): Promise<CheckoutDefaults> {
   const tenant = await getTenantByLabel(penghuniLabel);
   if (!tenant) {
@@ -40,36 +34,21 @@ export async function computeCheckoutDefaults(penghuniLabel: string, tanggalChec
     );
   }
 
-  // --- Tunggakan: berbasis waktu — MAX(periode_akhir) payment sewa vs tanggal checkout dari
-  // device admin (bukan clock server UTC). Aman kalau lunas-sampai masih > tanggal checkout. ---
+  // --- Tunggakan: sewa lewat jatuh tempo + denda pelanggaran belum dibayar (lib/tunggakan). ---
   let adaTunggakan: 'Ya' | 'Tidak' | '' = '';
-  const nominalTunggakan = 0; // tidak bisa dihitung dari aturan waktu — admin isi manual saat 'Ya'
+  let nominalTunggakan = 0;
   try {
-    const occupancyId = await resolveOccupancyId(tenant.kamar);
-    if (!occupancyId) {
-      notes.push(
-        `Kamar ${tenant.kamar} tidak ditemukan sebagai penghuni aktif di occupancy_history — Tunggakan tidak bisa dihitung otomatis, cek manual.`
-      );
+    const t = await hitungTunggakan(tenant.id, tanggalCheckoutISO);
+    nominalTunggakan = t.total;
+    if (!t.sewaTerhitung) {
+      notes.push(`Tidak ada riwayat pembayaran sewa untuk ${tenant.id} — tunggakan sewa cek manual.${t.denda ? ` Denda belum dibayar ${rupiah(t.denda)}.` : ''}`);
     } else {
-      const res = await turso().execute({
-        sql: "SELECT MAX(periode_akhir) mx FROM payment WHERE id_penghuni = ? AND status <> 'Cancelled' AND periode_akhir IS NOT NULL",
-        args: [occupancyId]
-      });
-      const lunasSampai = res.rows[0]?.mx ? String(res.rows[0].mx) : null;
-      if (!lunasSampai) {
-        notes.push(
-          `Tidak ada riwayat pembayaran sewa (periode) di database untuk ${occupancyId} — Tunggakan tidak bisa dihitung otomatis, cek manual.`
-        );
-      } else if (lunasSampai > tanggalCheckoutISO) {
-        adaTunggakan = 'Tidak'; // lunas s.d. tanggal setelah checkout
-      } else {
-        adaTunggakan = 'Ya';
-        notes.push(`Sewa lunas s.d. ${fmtTanggal(lunasSampai)} (sudah lewat) — isi Nominal Tunggakan manual.`);
-      }
+      adaTunggakan = t.total > 0 ? 'Ya' : 'Tidak';
+      if (t.total > 0) notes.push(`Tunggakan: sewa ${rupiah(t.sewa)} (${t.hari} hari sejak ${fmtTanggal(t.lunasSampai!)}) + denda ${rupiah(t.denda)}.`);
     }
   } catch (e: any) {
-    console.error('[checkout-lookup] gagal baca tabel payment:', e?.message);
-    notes.push('Gagal membaca riwayat pembayaran dari database — Tunggakan harus dicek manual.');
+    console.error('[checkout-lookup] gagal hitung tunggakan:', e?.message);
+    notes.push('Gagal menghitung tunggakan — cek manual.');
   }
 
   // --- Status approval inspeksi check-out + deposit yang disetujui ---
