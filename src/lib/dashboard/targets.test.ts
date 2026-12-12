@@ -36,7 +36,7 @@ test('izin: owner semua, kepala bertanda hanya divisinya, staf dan pengawas tida
 
 test('batas peringatan hanya terlihat dan bisa diubah Owner', () => {
   assert.ok(divisiTerlihat('owner').includes('peringatan'));
-  for (const r of ['pengawas', 'admin_finance', 'sales', 'marketing', 'operasional']) {
+  for (const r of ['pengawas', 'admin', 'finance', 'sales', 'marketing', 'operasional']) {
     assert.ok(!divisiTerlihat(r).includes('peringatan'), r);
     assert.ok(!bolehUbahTarget(r, 'peringatan', true), r);
   }

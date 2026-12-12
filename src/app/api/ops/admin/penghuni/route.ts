@@ -8,7 +8,7 @@ import { rapikanBarang } from '@/lib/barang-tambahan';
 async function requireAccess() {
   const user = await getSessionUser();
   if (!user) return { error: NextResponse.json({ error: 'Belum login.' }, { status: 401 }) };
-  if (user.role !== 'owner' && user.role !== 'admin_finance') {
+  if (user.role !== 'owner' && user.role !== 'admin') {
     return { error: NextResponse.json({ error: 'Hanya Owner dan Admin yang bisa mengubah data penghuni.' }, { status: 403 }) };
   }
   return { user };

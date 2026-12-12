@@ -16,7 +16,7 @@ const tolak = (pesan: string, status = 400) => NextResponse.json({ error: pesan 
 async function gate() {
   const user = await getSessionUser();
   if (!user) return { error: tolak('Belum login.', 401) };
-  if (user.role !== 'owner' && user.role !== 'admin_finance') return { error: tolak('Hanya Owner dan Admin yang bisa mengelola pelanggaran.', 403) };
+  if (user.role !== 'owner' && user.role !== 'admin') return { error: tolak('Hanya Owner dan Admin yang bisa mengelola pelanggaran.', 403) };
   return { user };
 }
 

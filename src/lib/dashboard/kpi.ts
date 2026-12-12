@@ -7,7 +7,7 @@
    ========================================================================= */
 
 import { turso } from '@/lib/core/turso';
-import { isFullView } from '@/lib/core/roles';
+import { isFullView, isAdminFinanceGroup } from '@/lib/core/roles';
 import { readComputedTables } from './source';
 import { SLA_TARGET_HARI, HARGA_ECO_BULAN, type DbRow } from './compute';
 import * as K from './kpi-calc';
@@ -81,7 +81,7 @@ async function query(sql: string): Promise<DbRow[]> {
 export async function loadKpi(role: string, range: K.Range, kapasitas: number, opsi: { acuan?: Date; segar?: boolean } = {}): Promise<KpiData> {
   const full = isFullView(role);
   const want = {
-    admin: full || role === 'admin_finance',
+    admin: full || isAdminFinanceGroup(role),
     sales: full || role === 'sales',
     marketing: full || role === 'marketing',
     ops: full || role === 'operasional'

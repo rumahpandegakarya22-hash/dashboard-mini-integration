@@ -11,7 +11,7 @@ export const metadata = { title: 'Draft Info Admin' };
 
 export default async function DraftInfoPage() {
   const user = await getSessionUser();
-  if (!user || (user.role !== 'owner' && user.role !== 'admin_finance')) {
+  if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
     return (
       <div className="card">
         <p className="muted">Tidak punya akses ke halaman ini.</p>

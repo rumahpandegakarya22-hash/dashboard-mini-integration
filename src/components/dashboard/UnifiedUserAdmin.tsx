@@ -235,7 +235,7 @@ export default function UnifiedUserAdmin() {
                                 <OriginSelect
                                   className="cell-select"
                                   ariaLabel="Role ops"
-                                  value={pickOps[u.username] || u.ops.role || 'admin_finance'}
+                                  value={pickOps[u.username] || u.ops.role || 'admin'}
                                   onChange={(v) =>
                                     setPickOps((p) => ({ ...p, [u.username]: v as OpsRole }))
                                   }
@@ -254,7 +254,7 @@ export default function UnifiedUserAdmin() {
                                         : '/api/ops/admin/users/reactivate',
                                       {
                                         id: u.ops!.id,
-                                        role: pickOps[u.username] || u.ops!.role || 'admin_finance'
+                                        role: pickOps[u.username] || u.ops!.role || 'admin'
                                       },
                                       oKey
                                     )

@@ -5,7 +5,7 @@ import { htmlLabaRugi, htmlArusKas, htmlNeraca } from '@/lib/laporan/template';
 import { htmlKePdf } from '@/lib/invoice/pdf';
 import { MEREK } from '@/config/merek';
 
-const ALLOWED = new Set(['owner', 'admin_finance', 'sales']);
+const ALLOWED = new Set(['owner', 'admin', 'finance', 'sales']);
 
 /** Regenerate PDF laporan on-demand dari Turso (tidak tergantung arsip Drive).
  *  Dipakai tombol "Unduh PDF" di riwayat laporan. */

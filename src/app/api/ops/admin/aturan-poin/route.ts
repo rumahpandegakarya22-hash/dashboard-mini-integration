@@ -9,7 +9,7 @@ import { AturanSkema, ParameterSkema, TingkatSkema } from '@/lib/poin/skema';
 async function gate(ubah: boolean) {
   const user = await getSessionUser();
   if (!user) return { error: NextResponse.json({ error: 'Belum login.' }, { status: 401 }) };
-  const boleh = user.role === 'owner' || (!ubah && user.role === 'admin_finance');
+  const boleh = user.role === 'owner' || (!ubah && user.role === 'admin');
   if (!boleh) {
     return { error: NextResponse.json({ error: ubah ? 'Hanya Owner yang bisa mengubah aturan poin.' : 'Hanya Owner dan Admin yang bisa melihat aturan poin.' }, { status: 403 }) };
   }

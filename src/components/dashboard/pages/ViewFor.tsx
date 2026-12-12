@@ -197,9 +197,7 @@ export default function ViewFor({ view, role, kepala = false, loaded, period }: 
       const title =
         isFullView(role)
           ? 'LOGBOOK · SEMUA DIVISI'
-          : role === 'admin_finance'
-            ? 'LOGBOOK ADMIN AND FINANCE'
-            : 'LOGBOOK ' + role.toUpperCase();
+          : 'LOGBOOK ' + role.toUpperCase();
       return (
         <Reveal tier={0}>
           <DataTablePage title={title} titleRight cols={COLS.logbook} data={rows} period={period} />

@@ -31,7 +31,7 @@ test.describe('API sensitif per peran', () => {
     for (const peran of ['sales', 'marketing']) {
       expect((await request.get('/api/ops/master/tenants', hdr(peran))).status(), peran).toBe(403);
     }
-    expect((await request.get('/api/ops/master/tenants', hdr('admin_finance'))).status()).toBe(200);
+    expect((await request.get('/api/ops/master/tenants', hdr('admin'))).status()).toBe(200);
     expect((await request.get('/api/ops/master/rooms', hdr('sales'))).status()).toBe(200);
   });
 

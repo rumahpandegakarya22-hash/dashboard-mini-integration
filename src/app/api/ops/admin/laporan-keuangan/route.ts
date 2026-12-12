@@ -9,7 +9,7 @@ import { arsipkanLaporan } from '@/lib/invoice/arsip';
 import { kirimEmail } from '@/lib/core/email';
 import { MEREK } from '@/config/merek';
 
-const ALLOWED = new Set(['owner', 'admin_finance', 'sales']);
+const ALLOWED = new Set(['owner', 'admin', 'finance', 'sales']);
 
 async function requireAccess() {
   const user = await getSessionUser();

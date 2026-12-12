@@ -13,17 +13,21 @@ export { DASHBOARD_ROLES, type DashboardRole } from '@/lib/core/roles';
  * Tab spreadsheet yang boleh dilihat tiap role, diuji dengan regex terhadap
  * JUDUL TAB. `owner` tidak ada di peta ini — owner melihat semua (lihat rls.ts).
  */
+const AKSES_ADMIN_FINANCE: RegExp[] = [
+  /penghuni/i,
+  /keuangan|transaksi|jurnal|kas\b/i,
+  /vendor/i,
+  /dokumen/i,
+  /logbook/i,
+  /parameter/i,
+  /akun|coa/i,
+  /kamar/i
+];
+
+/** Admin dan Finance memakai kumpulan tab yang sama; pembedaan hanya di halaman (dashboard-nav). */
 export const SHEET_ACCESS: Record<string, RegExp[]> = {
-  admin_finance: [
-    /penghuni/i,
-    /keuangan|transaksi|jurnal|kas\b/i,
-    /vendor/i,
-    /dokumen/i,
-    /logbook/i,
-    /parameter/i,
-    /akun|coa/i,
-    /kamar/i
-  ],
+  admin: AKSES_ADMIN_FINANCE,
+  finance: AKSES_ADMIN_FINANCE,
   marketing: [
     /leads/i,
     /survey/i,

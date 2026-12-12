@@ -113,12 +113,15 @@ export function persenBatas(nilai: number | null | undefined, target: number): n
   return Math.max(0, Math.min(100, (target / nilai) * 100));
 }
 
+/** Role Admin dan Finance berbagi satu kelompok target; kunci 'admin_finance' dipertahankan agar data kpi_target lama tetap terbaca. */
+export const divisiDariRole = (role: string): string => (role === 'admin' || role === 'finance' ? 'admin_finance' : role);
+
 /** Owner mengatur semua target; kepala divisi (akun bertanda) hanya divisinya sendiri; staf dan Pengawas hanya melihat. */
 export const bolehUbahTarget = (role: string, divisi: DivisiTarget, kepala: boolean): boolean =>
-  role === 'owner' || (kepala && role === divisi);
+  role === 'owner' || (kepala && divisiDariRole(role) === divisi);
 
 export const divisiTerlihat = (role: string): DivisiTarget[] => {
   const semua = Object.keys(DIVISI_LABEL) as DivisiTarget[];
   if (role === 'owner') return semua;
-  return semua.filter((x) => x !== 'peringatan' && (role === 'pengawas' || x === role));
+  return semua.filter((x) => x !== 'peringatan' && (role === 'pengawas' || x === divisiDariRole(role)));
 };

@@ -39,6 +39,7 @@ test('env kosong sama sekali = mati', () => {
 test('peranBypass: cookie, lalu env, lalu owner; nilai tak valid diabaikan', () => {
   assert.equal(peranBypass('sales', { DEV_BYPASS_ROLE: 'marketing' }), 'sales');
   assert.equal(peranBypass(undefined, { DEV_BYPASS_ROLE: 'marketing' }), 'marketing');
-  assert.equal(peranBypass('admin', {}), 'owner');
+  assert.equal(peranBypass('admin_finance', {}), 'owner');
+  assert.equal(peranBypass('finance', {}), 'finance');
   assert.equal(peranBypass(), 'owner');
 });

@@ -10,7 +10,7 @@ export default async function AdminWifiPage() {
   const user = await getSessionUser();
   if (!user) return null; // (ops)/layout sudah redirect ke /login
 
-  if (user.role !== 'owner' && user.role !== 'admin_finance') {
+  if (user.role !== 'owner' && user.role !== 'admin') {
     return (
       <div className="card success-card">
         <span className="icon-tile lg danger" aria-hidden>

@@ -5,7 +5,7 @@ import { ROLES, DASHBOARD_ROLES, ROLE_LABEL, normalizeRole, canAccess, ROLE_DIVI
 test('normalizeRole: kunci baru lolos, kunci lama diterjemahkan, sisanya null', () => {
   for (const r of ROLES) assert.equal(normalizeRole(r), r);
   const peta: Record<string, string> = {
-    admin: 'admin_finance', staff_admin: 'admin_finance', staff_finance: 'admin_finance',
+    admin_finance: 'admin', staff_admin: 'admin', staff_finance: 'finance',
     staff_maintenance: 'operasional', staff_inspeksi: 'operasional', staff_cleaning: 'operasional',
     staff_sales: 'sales', staff_marketing: 'marketing'
   };
@@ -13,8 +13,9 @@ test('normalizeRole: kunci baru lolos, kunci lama diterjemahkan, sisanya null', 
   for (const v of ['', 'OWNER', 'tenant', null, undefined, 5]) assert.equal(normalizeRole(v), null);
 });
 
-test('label: Admin and Finance dan Operasional', () => {
-  assert.equal(ROLE_LABEL.admin_finance, 'Admin and Finance');
+test('label: Admin, Finance, dan Operasional', () => {
+  assert.equal(ROLE_LABEL.admin, 'Admin');
+  assert.equal(ROLE_LABEL.finance, 'Finance');
   assert.equal(ROLE_LABEL.operasional, 'Operasional');
 });
 
@@ -33,7 +34,14 @@ test('akses modul: operasional mewarisi maintenance + inspeksi + cleaning; admin
     assert.equal(canAccess('operasional', m), true, m);
     assert.equal(canAccess('sales', m), false, m);
   }
-  for (const m of ['pembayaran-sewa', 'pengeluaran', 'aktivitas-finansial']) assert.equal(canAccess('admin_finance', m), true, m);
+  for (const m of ['pembayaran-sewa', 'penghuni-baru', 'feedback', 'pelanggaran-peraturan']) assert.equal(canAccess('admin', m), true, m);
+  for (const m of ['pengeluaran', 'pendapatan-non-sewa', 'aktivitas-finansial']) {
+    assert.equal(canAccess('finance', m), true, m);
+    assert.equal(canAccess('admin', m), false, m);
+  }
+  assert.equal(canAccess('finance', 'pembayaran-sewa'), false);
+  assert.equal(canAccess('finance', 'checkout'), true);
+  assert.equal(canAccess('finance', 'daily-task'), true);
   assert.equal(canAccess('owner', 'pembayaran-sewa'), true);
   assert.equal(canAccess('pengawas', 'pembayaran-sewa'), false, 'pengawas tidak punya akses Mini App');
   assert.equal(canAccess('marketing', 'pembayaran-sewa'), false);
@@ -45,18 +53,19 @@ test('setiap peran di MODULE_ACCESS valid', () => {
 
 test('ROLE_DIVISI: nilai DB tidak digabung', () => {
   assert.deepEqual(ROLE_DIVISI.operasional, ['Maintenance', 'Inspeksi', 'Cleaning']);
-  assert.deepEqual(ROLE_DIVISI.admin_finance, ['Admin', 'Finance']);
+  assert.deepEqual(ROLE_DIVISI.admin, ['Admin']);
+  assert.deepEqual(ROLE_DIVISI.finance, ['Finance']);
 });
 
 test('canUseInventory: Pengawas, Sales, dan Marketing ditolak', async () => {
   const { canUseInventory } = await import('./roles');
-  for (const r of ['owner', 'admin_finance', 'operasional'] as const) assert.equal(canUseInventory(r), true, r);
-  for (const r of ['pengawas', 'sales', 'marketing'] as const) assert.equal(canUseInventory(r), false, r);
+  for (const r of ['owner', 'admin', 'operasional'] as const) assert.equal(canUseInventory(r), true, r);
+  for (const r of ['pengawas', 'finance', 'sales', 'marketing'] as const) assert.equal(canUseInventory(r), false, r);
   assert.equal(canUseInventory(null), false);
 });
 
 test('canUsePreForm: hanya owner dan operasional', async () => {
   const { canUsePreForm } = await import('./roles');
   for (const r of ['owner', 'operasional'] as const) assert.equal(canUsePreForm(r), true, r);
-  for (const r of ['pengawas', 'admin_finance', 'sales', 'marketing'] as const) assert.equal(canUsePreForm(r), false, r);
+  for (const r of ['pengawas', 'admin', 'finance', 'sales', 'marketing'] as const) assert.equal(canUsePreForm(r), false, r);
 });

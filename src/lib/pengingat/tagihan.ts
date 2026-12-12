@@ -30,9 +30,9 @@ export interface Tagihan extends BarisTagihan {
 }
 
 /** Halaman Status Kamar: tiga role pengelola kamar + Sales (hanya bagian tagihan). */
-export const bolehBukaStatusKamar = (role: Role): boolean => role === 'owner' || role === 'admin_finance' || role === 'operasional' || role === 'sales';
+export const bolehBukaStatusKamar = (role: Role): boolean => role === 'owner' || role === 'admin' || role === 'operasional' || role === 'sales';
 
-export const bolehLihatPengingat = (role: Role): boolean => role === 'owner' || role === 'admin_finance' || role === 'sales';
+export const bolehLihatPengingat = (role: Role): boolean => role === 'owner' || role === 'admin' || role === 'sales';
 
 export function tahapDari(selisih: number): Tahap | null {
   if (selisih >= 7) return 'terlambat';

@@ -8,6 +8,7 @@ import type { NavModule } from './AppShell';
 interface Props {
   isOwner: boolean;
   canKelola: boolean;
+  canFinance?: boolean;
   canLandingPage?: boolean;
   canRiwayatBayar?: boolean;
   canInspeksi?: boolean;
@@ -19,7 +20,7 @@ interface Props {
 
 const EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
 
-export default function HomeMenu({ isOwner, canKelola, canLandingPage, canRiwayatBayar, canInspeksi, canKamar, canRisiko, canPreForm, modules }: Props) {
+export default function HomeMenu({ isOwner, canKelola, canFinance, canLandingPage, canRiwayatBayar, canInspeksi, canKamar, canRisiko, canPreForm, modules }: Props) {
   const groups = DIVISION_GROUPS.map((g) => ({
     label: g.label,
     items: g.ids.map((id) => modules.find((m) => m.id === id)).filter((m): m is NavModule => !!m)
@@ -103,11 +104,11 @@ export default function HomeMenu({ isOwner, canKelola, canLandingPage, canRiwaya
         </section>
       )}
 
-      {canKelola && (
+      {(canKelola || canFinance) && (
         <section aria-label="Pengaturan">
           <h2 className="section-title">Pengaturan</h2>
           <div className="module-grid">
-            {NAV_PENGATURAN.filter((n) => !n.ownerOnly || isOwner).map((n) => (
+            {NAV_PENGATURAN.filter((n) => (n.ownerOnly ? isOwner : n.akses === 'finance' ? canFinance : n.akses === 'both' ? canKelola || canFinance : canKelola)).map((n) => (
               <ModuleCard key={n.href} id={n.href} title={n.label} href={n.href} icon={n.icon} />
             ))}
           </div>

@@ -1,5 +1,5 @@
 import { getSessionUser } from '@/lib/core/auth';
-import { canAccess, canUsePreForm, ROLE_LABEL } from '@/lib/core/roles';
+import { canAccess, isAdmin, isFinance, canUsePreForm, ROLE_LABEL } from '@/lib/core/roles';
 import { MODULES } from '@/lib/modules/registry';
 import { getJoblist, joblistDivisi } from '@/lib/joblist';
 import HomeGreeting from '@/components/HomeGreeting';
@@ -67,10 +67,11 @@ export default async function HomePage() {
       <Joblist rows={joblistRows} divisi={divisi} />
       <HomeMenu
         isOwner={user.role === 'owner'}
-        canKelola={user.role === 'owner' || user.role === 'admin_finance'}
+        canKelola={isAdmin(user.role)}
+        canFinance={isFinance(user.role)}
         canLandingPage={bolehBukaLandingAdmin({ ops: user.role })}
-        canRiwayatBayar={user.role === 'owner' || user.role === 'admin_finance' || user.role === 'sales'}
-        canInspeksi={user.role === 'owner' || user.role === 'admin_finance' || user.role === 'operasional'}
+        canRiwayatBayar={user.role === 'owner' || user.role === 'admin' || user.role === 'finance' || user.role === 'sales'}
+        canInspeksi={user.role === 'owner' || user.role === 'admin' || user.role === 'operasional'}
         canKamar={bolehBukaStatusKamar(user.role)}
         canRisiko={bolehKri}
         canPreForm={canUsePreForm(user.role)}

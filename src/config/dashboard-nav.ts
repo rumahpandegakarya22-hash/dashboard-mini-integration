@@ -49,16 +49,25 @@ const OWNER_PAGES: NavPage[] = [
 const pagesFor = (crumb: string): NavPage[] => OWNER_PAGES.map((p) => (p.id === 'overview' ? { ...p, crumb } : p));
 
 export const ROLE_NAV: Record<DashboardRole, RoleNav> = {
-  admin_finance: {
-    label: 'Admin and Finance',
-    sidebarName: 'Admin and Finance',
+  admin: {
+    label: 'Admin',
+    sidebarName: 'Admin',
     pages: [
       { id: 'overview', label: 'Overview', group: 'dash', crumb: 'Admin' },
       { id: 'penghuni', label: 'Daftar Penghuni', group: 'page', crumb: 'Daftar Penghuni' },
-      { id: 'pembayaran', label: 'Data Pembayaran', group: 'page', crumb: 'Data Pembayaran' },
-      { id: 'beban-dimuka', label: 'Beban Dimuka', group: 'page', crumb: 'Beban Dimuka' },
       { id: 'vendor', label: 'Daftar Vendor', group: 'page', crumb: 'Daftar Vendor' },
       { id: 'stok', label: 'Stok Inventory', group: 'dash', crumb: 'Stok Inventory' },
+      { id: 'dokumen', label: 'Dokumen', group: 'page', crumb: 'Dokumen' },
+      { id: 'target', label: 'Target KPI', group: 'page', crumb: 'Target KPI' }
+    ]
+  },
+  finance: {
+    label: 'Finance',
+    sidebarName: 'Finance',
+    pages: [
+      { id: 'overview', label: 'Overview', group: 'dash', crumb: 'Finance' },
+      { id: 'pembayaran', label: 'Data Pembayaran', group: 'page', crumb: 'Data Pembayaran' },
+      { id: 'beban-dimuka', label: 'Beban Dimuka', group: 'page', crumb: 'Beban Dimuka' },
       { id: 'dokumen', label: 'Dokumen', group: 'page', crumb: 'Dokumen' },
       { id: 'target', label: 'Target KPI', group: 'page', crumb: 'Target KPI' }
     ]

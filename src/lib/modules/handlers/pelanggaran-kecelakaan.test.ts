@@ -22,10 +22,10 @@ test('kecelakaan: baris dibangun, lokasi/petugas/kronologi wajib', () => {
 
 test('hak akses: pelanggaran admin+owner; kecelakaan admin+owner+operasional', () => {
   for (const [id, boleh] of [
-    ['pelanggaran-peraturan', ['owner', 'admin_finance']],
-    ['kecelakaan-kerja', ['owner', 'admin_finance', 'operasional']]
+    ['pelanggaran-peraturan', ['owner', 'admin']],
+    ['kecelakaan-kerja', ['owner', 'admin', 'operasional']]
   ] as const) {
-    for (const role of ['owner', 'admin_finance', 'operasional', 'sales', 'marketing'] as const) {
+    for (const role of ['owner', 'admin', 'finance', 'operasional', 'sales', 'marketing'] as const) {
       assert.equal(canAccess(role, id), (boleh as readonly string[]).includes(role), `${id} / ${role}`);
     }
   }

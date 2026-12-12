@@ -62,6 +62,8 @@ interface Props {
   isOwner: boolean;
   /** Owner atau Staff Admin — pemegang tugas pengelola sisi penghuni. */
   canKelola?: boolean;
+  /** Owner atau Finance — Pengaturan Finance (Deposit, Aset Tetap). */
+  canFinance?: boolean;
   /** true bila akun ini juga punya akses Dashboard — menampilkan tautan silang (§9 Fase 5.2). */
   hasDashboardAccess?: boolean;
   /** Marketing + Owner dapat mengelola konten landing page. */
@@ -82,7 +84,7 @@ interface Props {
   children: React.ReactNode;
 }
 
-export default function AppShell({ userName, roleLabel, isOwner, canKelola,
+export default function AppShell({ userName, roleLabel, isOwner, canKelola, canFinance,
   hasDashboardAccess, canLandingPage, canRiwayatBayar, canInspeksi, canKamar, canRisiko, canInventory, canPreForm, modules, children }: Props) {
   const pathname = usePathname();
   const { signOut } = useClerk();
@@ -236,10 +238,10 @@ export default function AppShell({ userName, roleLabel, isOwner, canKelola,
           )}
 
           {/* BARU: grup Pengaturan */}
-          {canKelola && (
+          {(canKelola || canFinance) && (
             <div>
               <div className="side-group-label">Pengaturan</div>
-              {NAV_PENGATURAN.filter((n) => !n.ownerOnly || isOwner).map((n) => (
+              {NAV_PENGATURAN.filter((n) => (n.ownerOnly ? isOwner : n.akses === 'finance' ? canFinance : n.akses === 'both' ? canKelola || canFinance : canKelola)).map((n) => (
                 <SideLink key={n.href} href={n.href} active={pathname.startsWith(n.href)} icon={n.icon}>
                   {n.label}
                 </SideLink>
@@ -336,8 +338,8 @@ export default function AppShell({ userName, roleLabel, isOwner, canKelola,
             <House size={20} />
             Beranda
           </Link>
-          {canKelola && (
-            <Link href="/ops/admin/deposit" className={pathname.startsWith('/ops/admin') ? 'dock-item active' : 'dock-item'}>
+ {(canKelola || canFinance) && (
+            <Link href={canKelola ? '/ops/admin/wifi' : '/ops/admin/deposit'} className={pathname.startsWith('/ops/admin') ? 'dock-item active' : 'dock-item'}>
               <Settings size={20} />
               Pengaturan
             </Link>

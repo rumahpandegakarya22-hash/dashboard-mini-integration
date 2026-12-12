@@ -13,7 +13,7 @@ import { bukaMaintenanceKamar, pastikanSkema, selaraskanSemuaKamar, tutupMainten
  * (override); pemicu otomatis biasanya menutup dirinya sendiri.
  */
 
-const BOLEH = ['owner', 'admin_finance', 'operasional'];
+const BOLEH = ['owner', 'admin', 'operasional'];
 
 async function gate() {
   const user = await getSessionUser();

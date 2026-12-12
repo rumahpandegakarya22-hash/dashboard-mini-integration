@@ -22,7 +22,8 @@ import { fmtNum } from '../format';
 /** Divisi logbook yang boleh dilihat tiap role — verbatim LOG_DIVISI_BY_ROLE. */
 const LOG_DIVISI_BY_ROLE: Record<string, string[] | null> = {
   owner: null, // null = semua divisi
-  admin_finance: ['Admin', 'Keuangan'],
+  admin: ['Admin'],
+  finance: ['Keuangan'],
   marketing: ['Marketing'],
   sales: ['Sales'],
   operasional: ['Kebersihan', 'Inspeksi', 'Maintenance']
@@ -44,7 +45,8 @@ export function logbookForRole(logbook: LogbookRow[], role: string): LogbookRow[
 
 const DIVISI_LABEL: Record<string, string> = {
   owner: 'Owner',
-  admin: 'Admin and Finance',
+  admin: 'Admin',
+  finance: 'Finance',
   admin_finance: 'Admin and Finance',
   keuangan: 'Keuangan',
   marketing: 'Marketing',
@@ -71,7 +73,8 @@ interface DokumenTableRow {
  * mengisi `nama`. Keduanya diisi agar aman untuk kedua set kolom.
  */
 export function dokumenRows(dokumen: DokumenRow[], role: string): DokumenTableRow[] {
-  const rl = String(role).toLowerCase() === 'admin_finance' ? 'admin' : String(role).toLowerCase();
+  const rl = String(role).toLowerCase();
+  const milikRole = rl === 'finance' ? ['admin', 'finance', 'keuangan'] : [rl];
   if (!dokumen || !dokumen.length) return [];
   const OPS_DIVISI = ['kebersihan', 'inspeksi', 'maintenance', 'operasional'];
   const base =
@@ -79,7 +82,7 @@ export function dokumenRows(dokumen: DokumenRow[], role: string): DokumenTableRo
       ? dokumen
       : rl === 'operasional'
         ? dokumen.filter((d) => OPS_DIVISI.includes((d.role || '').toLowerCase()))
-        : dokumen.filter((d) => (d.role || '').toLowerCase() === rl);
+        : dokumen.filter((d) => milikRole.includes((d.role || '').toLowerCase()));
   // Hapus dokumen bertitel "Logbook" / "Log …" — diisi langsung lewat WebApp
   const list = base.filter((d) => !/logbook/i.test(d.name) && !/^log\s/i.test(d.name.trim()));
   return list.map((d) => ({

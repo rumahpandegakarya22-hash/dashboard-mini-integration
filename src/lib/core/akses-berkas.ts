@@ -1,18 +1,18 @@
 import { canAccess, type Role } from './roles';
 
 /** Peran selain Owner yang boleh membuka berkas Drive (KTP, bukti bayar, foto kerja). */
-const PEMBUKA_BERKAS: Role[] = ['admin_finance', 'operasional'];
+const PEMBUKA_BERKAS: Role[] = ['admin', 'finance', 'operasional'];
 export const bolehBukaBerkas = (r: Role): boolean => r === 'owner' || PEMBUKA_BERKAS.includes(r);
 
 /** Jenis unggahan → peran yang boleh mengunggah (Owner selalu boleh). Jenis tak dikenal ditolak. */
 export const PERAN_UPLOAD: Record<string, Role[]> = {
-  penghuni: ['admin_finance'],
-  kontrak: ['admin_finance'],
-  'pembayaran-dp': ['admin_finance'],
-  'pembayaran-sewa': ['admin_finance'],
-  nota: ['admin_finance'],
-  feedback: ['admin_finance'],
-  pelanggaran: ['admin_finance'],
+  penghuni: ['admin'],
+  kontrak: ['admin'],
+  'pembayaran-dp': ['admin'],
+  'pembayaran-sewa': ['admin'],
+  nota: ['finance'],
+  feedback: ['admin'],
+  pelanggaran: ['admin'],
   'kondisi-kamar': ['operasional'],
   maintenance: ['operasional'],
   cleaning: ['operasional'],

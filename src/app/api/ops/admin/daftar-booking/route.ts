@@ -6,7 +6,7 @@ import { selaraskanStatusKamar } from '@/lib/kamar-maintenance';
 import { salinDariTemanRara } from '@/lib/teman-rara-checkin';
 import { salinBarangKePenghuni } from '@/lib/barang-tambahan';
 
-const ALLOWED_ROLES = ['owner', 'admin_finance'] as const;
+const ALLOWED_ROLES = ['owner', 'admin'] as const;
 
 function canAccess(role: string): boolean {
   return (ALLOWED_ROLES as readonly string[]).includes(role);

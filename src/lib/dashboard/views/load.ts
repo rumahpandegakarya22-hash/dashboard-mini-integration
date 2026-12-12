@@ -90,7 +90,7 @@ export async function loadDashboardData(
   }
 
   // Penyusutan aset dicatat otomatis ke jurnal; hanya dipicu oleh Owner dan Admin and Finance (Pengawas baca saja).
-  if (role === 'owner' || role === 'admin_finance') await pastikanPenyusutanTerkini();
+  if (role === 'owner' || role === 'admin' || role === 'finance') await pastikanPenyusutanTerkini();
   const all = await readComputedSheets();
   const tabelGagal = await readTabelGagal();
   const sheets = filterSheetsForRole(all, role); // RLS — lihat catatan di header

@@ -1,19 +1,20 @@
 // Satu daftar role untuk Dashboard, Mini App Ops, dan Inventory Stock.
 // Pengawas hanya ada di Dashboard (baca semua halaman seperti Owner), bukan di Mini App Ops.
-export const ROLES = ['owner', 'pengawas', 'admin_finance', 'operasional', 'sales', 'marketing'] as const;
+export const ROLES = ['owner', 'pengawas', 'admin', 'finance', 'operasional', 'sales', 'marketing'] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABEL: Record<Role, string> = {
   owner: 'Owner',
   pengawas: 'Pengawas',
-  admin_finance: 'Admin and Finance',
+  admin: 'Admin',
+  finance: 'Finance',
   operasional: 'Operasional',
   sales: 'Sales',
   marketing: 'Marketing'
 };
 
 /** Role yang boleh masuk Dashboard. */
-export const DASHBOARD_ROLES = ['owner', 'pengawas', 'admin_finance', 'marketing', 'operasional', 'sales'] as const;
+export const DASHBOARD_ROLES = ['owner', 'pengawas', 'admin', 'finance', 'marketing', 'operasional', 'sales'] as const;
 export type DashboardRole = (typeof DASHBOARD_ROLES)[number];
 
 /** Role yang boleh masuk Mini App Ops (semua kecuali Pengawas). */
@@ -28,9 +29,9 @@ export const isFullView = (r: unknown): boolean => r === 'owner' || r === 'penga
 
 /** Kunci lama yang masih tersimpan di Clerk sebelum migrasi → kunci baru. */
 export const LEGACY_ROLE_ALIAS: Record<string, Role> = {
-  admin: 'admin_finance',
-  staff_admin: 'admin_finance',
-  staff_finance: 'admin_finance',
+  admin_finance: 'admin',
+  staff_admin: 'admin',
+  staff_finance: 'finance',
   staff_maintenance: 'operasional',
   staff_inspeksi: 'operasional',
   staff_cleaning: 'operasional',
@@ -51,13 +52,13 @@ export function isDashboardRole(r: unknown): r is DashboardRole {
 
 /** Modul yang boleh diakses tiap role (owner: semua). */
 export const MODULE_ACCESS: Record<string, Role[]> = {
-  'penghuni-baru': ['admin_finance'],
-  'pembayaran-sewa': ['admin_finance'],
-  'checkout': ['admin_finance'],
-  'pengeluaran': ['admin_finance'],
-  'pendapatan-non-sewa': ['admin_finance'],
-  'aktivitas-finansial': ['admin_finance'],
-  'feedback': ['admin_finance'],
+  'penghuni-baru': ['admin'],
+  'pembayaran-sewa': ['admin'],
+  'checkout': ['admin', 'finance'],
+  'pengeluaran': ['finance'],
+  'pendapatan-non-sewa': ['finance'],
+  'aktivitas-finansial': ['finance'],
+  'feedback': ['admin'],
   'survey': ['sales'],
   'leads': ['marketing'],
   'konten': ['marketing'],
@@ -73,11 +74,11 @@ export const MODULE_ACCESS: Record<string, Role[]> = {
   'wo-cleaning': ['operasional'],
   'pemakaian-stok-cleaning': ['operasional'],
   'pemakaian-stok-maintenance': ['operasional'],
-  'kepuasan-penghuni': ['admin_finance'],
-  'pelanggaran-peraturan': ['admin_finance'],
-  'kecelakaan-kerja': ['admin_finance', 'operasional'],
+  'kepuasan-penghuni': ['admin'],
+  'pelanggaran-peraturan': ['admin'],
+  'kecelakaan-kerja': ['admin', 'operasional'],
   'kamar-siap': ['operasional'],
-  'daily-task': ['admin_finance', 'sales', 'marketing', 'operasional']
+  'daily-task': ['admin', 'finance', 'sales', 'marketing', 'operasional']
 };
 
 export function canAccess(role: Role, moduleId: string): boolean {
@@ -87,21 +88,28 @@ export function canAccess(role: Role, moduleId: string): boolean {
 
 /**
  * Divisi di DB (work_orders.tujuan_divisi, dst.) yang ditangani tiap role.
- * Nilai DB tidak digabung: Operasional menangani ketiganya, Admin and Finance keduanya.
+ * Nilai DB tidak digabung: Operasional menangani ketiganya.
  */
 export const ROLE_DIVISI: Partial<Record<Role, string[]>> = {
-  admin_finance: ['Admin', 'Finance'],
+  admin: ['Admin'],
+  finance: ['Finance'],
   sales: ['Sales'],
   marketing: ['Marketing'],
   operasional: ['Maintenance', 'Inspeksi', 'Cleaning']
 };
 
-/** Inventory Stock: Sales dan Marketing tidak memakainya. */
+/** Inventory Stock: hanya Owner, Admin, Operasional. */
 export const canUseInventory = (r: Role | null | undefined): boolean =>
-  r === 'owner' || r === 'admin_finance' || r === 'operasional';
+  r === 'owner' || r === 'admin' || r === 'operasional';
 
 /** Pre-Check In/Out Form (inspeksi kondisi kamar): Owner dan Operasional saja. */
 export const canUsePreForm = (r: Role | null | undefined): boolean => r === 'owner' || r === 'operasional';
 
-/** Pengelola Mini App (Kelola Kamar/User, Setting): owner + Admin and Finance. */
-export const isAdminFinance = (r: Role | null | undefined): boolean => r === 'owner' || r === 'admin_finance';
+/** Pengelola Admin (Kelola Kamar/User, Wifi, Aturan Poin, Pengumuman, Penghuni): Owner + Admin. */
+export const isAdmin = (r: Role | null | undefined): boolean => r === 'owner' || r === 'admin';
+
+/** Pengelola Finance (Deposit, Aset Tetap, Aktivitas Finansial): Owner + Finance. */
+export const isFinance = (r: Role | null | undefined): boolean => r === 'owner' || r === 'finance';
+
+/** Role yang memakai kelompok KPI/target/laporan "admin_finance" di Dashboard (kunci data lama, tidak dimigrasi). */
+export const isAdminFinanceGroup = (r: unknown): boolean => r === 'admin' || r === 'finance' || r === 'admin_finance';

@@ -58,7 +58,7 @@ test('parseData membuang JSON rusak atau tidak valid', () => {
 
 test('hanya owner', () => {
   assert.equal(hanyaOwner('owner'), true);
-  for (const r of ['pengawas', 'admin_finance', 'sales', 'marketing', 'operasional', '']) assert.equal(hanyaOwner(r), false);
+  for (const r of ['pengawas', 'admin', 'finance', 'sales', 'marketing', 'operasional', '']) assert.equal(hanyaOwner(r), false);
 });
 
 test('file migrasi 037 memuat DDL yang sama dengan kode', () => {

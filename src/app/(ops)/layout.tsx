@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getAuthState } from '@/lib/core/auth';
 import { guardOps } from '@/lib/core/routing';
-import { canAccess, canUseInventory, canUsePreForm, ROLE_LABEL } from '@/lib/core/roles';
+import { canAccess, isAdmin, isFinance, canUseInventory, canUsePreForm, ROLE_LABEL } from '@/lib/core/roles';
 import { MODULES } from '@/lib/modules/registry';
 import AppShell from '@/components/AppShell';
 import { bolehBukaStatusKamar } from '@/lib/pengingat/tagihan';
@@ -27,10 +27,11 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
   return (
     <div data-app="ops">
       <AppShell userName={user.name} roleLabel={ROLE_LABEL[user.role]} isOwner={user.role === 'owner'}
-        canKelola={user.role === 'owner' || user.role === 'admin_finance'}
+        canKelola={isAdmin(user.role)}
+        canFinance={isFinance(user.role)}
         canLandingPage={bolehBukaLandingAdmin({ ops: user.role })}
-        canRiwayatBayar={user.role === 'owner' || user.role === 'admin_finance' || user.role === 'sales'}
-        canInspeksi={user.role === 'owner' || user.role === 'admin_finance' || user.role === 'operasional'}
+        canRiwayatBayar={user.role === 'owner' || user.role === 'admin' || user.role === 'finance' || user.role === 'sales'}
+        canInspeksi={user.role === 'owner' || user.role === 'admin' || user.role === 'operasional'}
         canKamar={bolehBukaStatusKamar(user.role)}
         canRisiko={bolehLihatKri(user.role)}
         canPreForm={canUsePreForm(user.role)}

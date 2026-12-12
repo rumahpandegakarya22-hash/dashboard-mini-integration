@@ -27,7 +27,7 @@ async function fetchCounts(): Promise<Counts> {
 }
 
 export default async function PendingAnnouncement({ role }: { role: Role }) {
-  const isAdmin = role === 'owner' || role === 'admin_finance';
+  const isAdmin = role === 'owner' || role === 'admin';
   if (!isAdmin) return null;
 
   const counts = await fetchCounts();

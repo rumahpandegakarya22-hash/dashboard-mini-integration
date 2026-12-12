@@ -3,7 +3,7 @@ import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { ringkasanAset, postingPenyusutan, pastikanPenyusutanTerkini, KATEGORI, type KategoriAset } from '@/lib/laporan/penyusutan';
 
-const ALLOWED = new Set(['owner', 'admin_finance']);
+const ALLOWED = new Set(['owner', 'finance']);
 
 async function guard() {
   const user = await getSessionUser();

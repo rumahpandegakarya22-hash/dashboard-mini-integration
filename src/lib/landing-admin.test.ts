@@ -14,7 +14,7 @@ test('bolehBukaLandingAdmin: owner dan marketing diizinkan di kedua sisi', () =>
 });
 
 test('bolehBukaLandingAdmin: operasional, sales, pengawas, kunci lama, dan nilai asing ditolak', () => {
-  for (const r of ['admin_finance', 'operasional', 'sales', 'pengawas', '', 'OWNER', 'admin', 'staff_admin', 'staff_marketing']) {
+  for (const r of ['admin_finance', 'finance', 'operasional', 'sales', 'pengawas', '', 'OWNER', 'admin', 'staff_admin', 'staff_marketing']) {
     assert.equal(bolehBukaLandingAdmin({ dashboard: r }), false, r);
     assert.equal(bolehBukaLandingAdmin({ ops: r }), false, r);
   }
@@ -22,8 +22,8 @@ test('bolehBukaLandingAdmin: operasional, sales, pengawas, kunci lama, dan nilai
 
 test('bolehBukaLandingAdmin: cukup salah satu sisi yang berhak; tanpa peran = ditolak', () => {
   assert.equal(bolehBukaLandingAdmin({ ops: 'sales', dashboard: 'marketing' }), true);
-  assert.equal(bolehBukaLandingAdmin({ ops: 'admin_finance', dashboard: 'sales' }), false);
-  assert.equal(bolehBukaLandingAdmin({ ops: 'admin_finance', dashboard: 'marketing' }), true);
+  assert.equal(bolehBukaLandingAdmin({ ops: 'admin', dashboard: 'sales' }), false);
+  assert.equal(bolehBukaLandingAdmin({ ops: 'admin', dashboard: 'marketing' }), true);
   assert.equal(bolehBukaLandingAdmin({ ops: 'sales', dashboard: 'operasional' }), false);
   assert.equal(bolehBukaLandingAdmin({}), false);
   assert.equal(bolehBukaLandingAdmin({ ops: null, dashboard: null }), false);

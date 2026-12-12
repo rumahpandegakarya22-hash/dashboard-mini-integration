@@ -173,7 +173,7 @@ async function hasValidStepup(sessionId: string): Promise<boolean> {
 }
 
 /** Peran yang wajib memakai 2FA: yang melihat uang dan data pribadi penghuni. */
-export const peran2faWajib = (r: string | null): boolean => r === 'owner' || r === 'admin_finance';
+export const peran2faWajib = (r: string | null): boolean => r === 'owner' || r === 'admin' || r === 'finance';
 
 // ---- gerbang utama ----
 

@@ -76,7 +76,7 @@ test('periode berikutnya mengikuti akhir bulan; sapaan jatuh ke nama lengkap', (
 });
 
 test('akses per role', () => {
-  assert.deepEqual(ROLES.filter(bolehLihatPengingat), ['owner', 'admin_finance', 'sales']);
+  assert.deepEqual(ROLES.filter(bolehLihatPengingat), ['owner', 'admin', 'sales']);
   assert.deepEqual(ROLES.filter(bolehKelolaRekening), ['owner']);
 });
 
