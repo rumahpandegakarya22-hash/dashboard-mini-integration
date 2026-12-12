@@ -7,7 +7,7 @@
 import { fmtRpShort } from '@/lib/dashboard/views/finance';
 
 /** 'peringatan' bukan divisi: batas management by exception milik Owner, disimpan di tabel yang sama. */
-export type DivisiTarget = 'admin_finance' | 'sales' | 'marketing' | 'operasional' | 'peringatan';
+export type DivisiTarget = 'admin' | 'finance' | 'sales' | 'marketing' | 'operasional' | 'peringatan';
 
 export interface TargetDef {
   kunci: string;
@@ -25,16 +25,16 @@ const d = (divisi: DivisiTarget, kunci: string, label: string, satuan: string, n
 });
 
 export const DEFINISI_TARGET: TargetDef[] = [
-  d('admin_finance', 'pendapatan_bulan', 'Pendapatan kotor per bulan', 'Rp', 26_000_000),
-  d('admin_finance', 'laba_bulan', 'Laba bersih per bulan', 'Rp', 15_000_000),
-  d('admin_finance', 'tunggakan_max', 'Penghuni menunggak', 'orang', 2, 'max'),
-  d('admin_finance', 'diskon_pct', 'Total diskon (dari pendapatan)', '%', 10, 'max'),
-  d('admin_finance', 'collection_rate', 'Collection rate', '%', 100),
-  d('admin_finance', 'opex_per_kamar', 'OPEX per kamar per bulan', 'Rp', 300_000, 'max'),
-  d('admin_finance', 'tutup_buku', 'Waktu tutup buku', 'hari kerja', 1, 'max'),
-  d('admin_finance', 'dokumen_lengkap', 'Kelengkapan dokumen penghuni', '%', 100),
-  d('admin_finance', 'respons_pengaduan', 'Respons pengaduan', 'jam', 1, 'max'),
-  d('admin_finance', 'kamar_kosong', 'Kamar kosong', 'kamar', 0, 'max'),
+  d('finance', 'pendapatan_bulan', 'Pendapatan kotor per bulan', 'Rp', 26_000_000),
+  d('finance', 'laba_bulan', 'Laba bersih per bulan', 'Rp', 15_000_000),
+  d('finance', 'tunggakan_max', 'Penghuni menunggak', 'orang', 2, 'max'),
+  d('finance', 'diskon_pct', 'Total diskon (dari pendapatan)', '%', 10, 'max'),
+  d('finance', 'collection_rate', 'Collection rate', '%', 100),
+  d('finance', 'opex_per_kamar', 'OPEX per kamar per bulan', 'Rp', 300_000, 'max'),
+  d('finance', 'tutup_buku', 'Waktu tutup buku', 'hari kerja', 1, 'max'),
+  d('admin', 'dokumen_lengkap', 'Kelengkapan dokumen penghuni', '%', 100),
+  d('admin', 'respons_pengaduan', 'Respons pengaduan', 'jam', 1, 'max'),
+  d('admin', 'kamar_kosong', 'Kamar kosong', 'kamar', 0, 'max'),
 
   d('sales', 'konversi_leads_survey', 'Konversi leads → survey', '%', 90),
   d('sales', 'konversi_survey_booking', 'Konversi survey → booking', '%', 90),
@@ -76,7 +76,8 @@ export const DEFINISI_TARGET: TargetDef[] = [
 ];
 
 export const DIVISI_LABEL: Record<DivisiTarget, string> = {
-  admin_finance: 'Admin and Finance',
+  admin: 'Admin',
+  finance: 'Finance',
   sales: 'Sales',
   marketing: 'Marketing',
   operasional: 'Operasional',
@@ -113,15 +114,12 @@ export function persenBatas(nilai: number | null | undefined, target: number): n
   return Math.max(0, Math.min(100, (target / nilai) * 100));
 }
 
-/** Role Admin dan Finance berbagi satu kelompok target; kunci 'admin_finance' dipertahankan agar data kpi_target lama tetap terbaca. */
-export const divisiDariRole = (role: string): string => (role === 'admin' || role === 'finance' ? 'admin_finance' : role);
-
 /** Owner mengatur semua target; kepala divisi (akun bertanda) hanya divisinya sendiri; staf dan Pengawas hanya melihat. */
 export const bolehUbahTarget = (role: string, divisi: DivisiTarget, kepala: boolean): boolean =>
-  role === 'owner' || (kepala && divisiDariRole(role) === divisi);
+  role === 'owner' || (kepala && role === divisi);
 
 export const divisiTerlihat = (role: string): DivisiTarget[] => {
   const semua = Object.keys(DIVISI_LABEL) as DivisiTarget[];
   if (role === 'owner') return semua;
-  return semua.filter((x) => x !== 'peringatan' && (role === 'pengawas' || x === divisiDariRole(role)));
+  return semua.filter((x) => x !== 'peringatan' && (role === 'pengawas' || x === role));
 };

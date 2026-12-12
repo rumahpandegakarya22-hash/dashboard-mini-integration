@@ -1,6 +1,7 @@
 
 
 import AdminOverview from './AdminOverview';
+import FinanceOverview from './FinanceOverview';
 import MarketingOverview from './MarketingOverview';
 import OpsOverview from './OpsOverview';
 import OwnerOverview from './OwnerOverview';
@@ -9,7 +10,7 @@ import type { DashboardPageData } from '@/lib/dashboard/views/load';
 
 const MAP = {
   admin: AdminOverview,
-  finance: AdminOverview,
+  finance: FinanceOverview,
   marketing: MarketingOverview,
   operasional: OpsOverview,
   owner: OwnerOverview,

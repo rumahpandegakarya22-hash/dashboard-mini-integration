@@ -31,7 +31,9 @@ test('izin: owner semua, kepala bertanda hanya divisinya, staf dan pengawas tida
   assert.ok(!bolehUbahTarget('sales', 'marketing', true), 'kepala hanya divisinya');
   assert.ok(!bolehUbahTarget('pengawas', 'sales', true));
   assert.deepEqual(divisiTerlihat('marketing'), ['marketing']);
-  assert.equal(divisiTerlihat('pengawas').length, 4);
+  assert.equal(divisiTerlihat('pengawas').length, 5);
+  assert.deepEqual(divisiTerlihat('admin'), ['admin']);
+  assert.deepEqual(divisiTerlihat('finance'), ['finance']);
 });
 
 test('batas peringatan hanya terlihat dan bisa diubah Owner', () => {
