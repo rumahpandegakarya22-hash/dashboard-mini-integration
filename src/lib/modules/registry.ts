@@ -1244,7 +1244,7 @@ function makeWorkOrderModules(): ModuleMeta[] {
       required: false,
       master: 'rooms',
       masterValue: 'id',
-      masterLabel: 'label',
+      masterLabel: 'labelSingkat',
       helpText: 'Isi bila pekerjaan menyangkut satu kamar. Untuk tujuan Maintenance, kamar berstatus Maintenance sampai work order Complete. Kosongkan untuk area umum.'
     },
     { name: 'kategori', label: 'Kategori', type: 'select', required: true, options: KATEGORI },

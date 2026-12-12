@@ -33,6 +33,7 @@ export interface Room {
   hargaTahun: number;
   status: string;
   label: string; // untuk tampilan dropdown, mis. "5 — Tipe A · Rp850.000/bln" (id = nomor kamar polos, BUKAN "KTD-x")
+  labelSingkat: string; // tanpa harga, mis. "5 — Tipe A"
 }
 
 /** Master kamar dari tabel Turso `kamar` (Wave 1 migrasi Sheets → Turso).
@@ -59,7 +60,8 @@ async function fetchRoomsUncached(): Promise<Room[]> {
         harga9: Number(r.harga_9bulan ?? 0),
         hargaTahun: Number(r.harga_tahun ?? 0),
         status: String(r.status ?? '').trim(),
-        label: `${id} — ${tipe} · Rp${hargaBulan.toLocaleString('id-ID')}/bln`
+        label: `${id} — ${tipe} · Rp${hargaBulan.toLocaleString('id-ID')}/bln`,
+        labelSingkat: `${id} — ${tipe}`
       };
     });
 }
