@@ -16,6 +16,7 @@
 // Jurnal (aktivitas-finansial) dan pembayaran sewa TIDAK diedit di tempat: pakai
 // void + koreksi (lihat lib/koreksi.ts, modules/edit-jurnal.ts, invoice/edit.ts).
 
+import { normalizeStatusBooking, cekUbahStatus } from '../status-booking';
 import { turso, DIVISI_DB, TASK_STATUS } from '../core/turso';
 import { salinDariTemanRara } from '../teman-rara-checkin';
 import { salinBarangKePenghuni } from '../barang-tambahan';
@@ -375,15 +376,13 @@ const penghuniBaruEdit: CustomEditCfg = {
         'Harga disepakati (Rp' + harga + ') terlalu jauh dari harga kamar (Rp' + listed + '). Perlu persetujuan Owner.'
       );
     }
-    const statusBooking = required(values.statusBooking, 'Status Booking');
+    const statusBooking = normalizeStatusBooking(required(values.statusBooking, 'Status Booking'));
     const sumberLeads = required(values.sumberLeads, 'Sumber Leads');
     const catatan = String(values.catatan ?? '').trim();
     const lama = (await turso().execute({ sql: 'SELECT kamar_no, status_booking FROM booking WHERE no_booking = ?', args: [ref] })).rows[0];
     if (!lama) throw new Error(`Booking ${ref} tidak ditemukan.`);
-    // Check-in hanya lewat Daftar Booking setelah SOP Check-in; booking yang sudah Check-in tetap boleh diedit datanya.
-    if (statusBooking === 'Check-in' && String(lama.status_booking ?? '') !== 'Check-in') {
-      throw new Error('Status Check-in tidak bisa diatur dari Edit Data. Check-in lewat Daftar Booking setelah SOP Check-in (Pre-Check In Form dan Approval Check-in) selesai.');
-    }
+    // Booking yang sudah Check-in/Check-out tetap boleh diedit datanya.
+    cekUbahStatus(normalizeStatusBooking(String(lama.status_booking ?? '')), statusBooking);
     // tgl_keluar_est TIDAK ditulis: kolom formula (FORMULA_COLUMNS.booking),
     // dihitung compute.ts — sama seperti dulu kolom H sheet dilewati.
     // alasan_cancel juga tidak disentuh agar isian manual tidak tertimpa.

@@ -1,3 +1,4 @@
+import { normalizeStatusBooking } from './status-booking';
 import { redis, nsKey } from './core/redis';
 import { turso } from './core/turso';
 import { fasilitasKri } from './kri/db';
@@ -268,7 +269,8 @@ export async function invalidateSettingCache(grup: string, column: string): Prom
 /** Status Booking (dropdown) — settings grup LOG_SALES. */
 export async function getStatusBookingOptions(): Promise<{ id: string; label: string }[]> {
   const list = await getSettingList('LOG_SALES', 'SETTING', 'Status Booking');
-  return list.map((v) => ({ id: v, label: v }));
+  // id diseragamkan dengan ejaan yang dicocokkan trigger database.
+  return list.map((v) => normalizeStatusBooking(v)).map((v) => ({ id: v, label: v }));
 }
 
 /** Sumber Leads (dropdown) — settings grup LOG_SALES. */

@@ -1,3 +1,4 @@
+import { normalizeStatusBooking } from '../../status-booking';
 import { turso } from '../../core/turso';
 import { withLock } from '../../core/redis';
 import { normalizePhone, normalizeRoomId, parseDateISO, parseRupiah, required } from '../../core/validate';
@@ -7,20 +8,6 @@ import type { SubmitHandler } from '../types';
 import { galatNopol, namaKendaraanBersih, normalisasiNopol } from '../../kendaraan';
 import { rapikanBarang, salinBarangKePenghuni } from '../../barang-tambahan';
 import { selaraskanStatusKamar } from '../../kamar-maintenance';
-
-/** Ejaan status_booking yang dipakai tabel `booking` & dicocokkan trigger.
- *  Kunci = ejaan apa adanya dari dropdown (warisan tab SETTING spreadsheet). */
-const STATUS_BOOKING_DB: Record<string, string> = {
-  'check-in': 'Check-in',
-  'check-out': 'Check-out',
-  konfirmasi: 'Konfirmasi',
-  pending: 'Pending',
-  dibatalkan: 'Dibatalkan'
-};
-
-function normalizeStatusBooking(v: string): string {
-  return STATUS_BOOKING_DB[v.trim().toLowerCase()] ?? v.trim();
-}
 
 const DURATIONS = [1, 2, 3, 6, 9, 12];
 
@@ -49,12 +36,7 @@ export const submitPenghuniBaru: SubmitHandler = async (values, ctx) => {
   if (!DURATIONS.includes(durasi)) throw new Error('Durasi tidak valid.');
   const hargaDisepakati = parseRupiah(values.hargaDisepakati as string | number);
   const statusBooking = required(values.statusBooking, 'Status Booking');
-  /* Samakan ejaan status dgn konvensi DATABASE. Dropdown mewarisi ejaan sheet
-     ("Check-In"/"Check-Out", huruf I/O besar), sedangkan trigger booking
-     mencocokkan PERSIS 'Check-in' / 'Check-out' (perbandingan teks SQLite
-     case-sensitive). Tanpa normalisasi ini booking tersimpan tapi trigger
-     TIDAK jalan — id_penghuni, occupancy_history, dan active_tenant tidak
-     pernah terbentuk, jadi penghuni baru tak pernah muncul sebagai aktif. */
+  // Ejaan diseragamkan; lihat lib/status-booking.
   const statusDb = normalizeStatusBooking(statusBooking);
   // Check-in hanya lewat Daftar Booking, setelah SOP Check-in (Pre-Check In Form + Approval Check-in).
   if (statusDb === 'Check-in') {

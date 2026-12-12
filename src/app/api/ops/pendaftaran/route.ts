@@ -1,3 +1,4 @@
+import { normalizeStatusBooking } from '@/lib/status-booking';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { canAccess } from '@/lib/core/roles';
@@ -136,10 +137,10 @@ export async function PATCH(req: NextRequest) {
   });
   if (sebelum.rows.length === 0) return NextResponse.json({ error: 'Booking tidak ditemukan.' }, { status: 404 });
 
-  const statusLama = String(sebelum.rows[0].status_booking ?? '');
+  const statusLama = normalizeStatusBooking(String(sebelum.rows[0].status_booking ?? ''));
   // Setelah check-in/check-out, booking sudah punya jejak di occupancy_history —
   // memundurkannya lewat layar review akan membuat dua tabel bercerita beda.
-  if (statusLama === 'Check-In' || statusLama === 'Check-Out') {
+  if (statusLama === 'Check-in' || statusLama === 'Check-out') {
     return NextResponse.json(
       { error: `Booking ini sudah berstatus ${statusLama} — tidak bisa diubah dari layar review.` },
       { status: 409 }
