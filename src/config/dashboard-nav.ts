@@ -123,11 +123,20 @@ export const ROLE_NAV: Record<DashboardRole, RoleNav> = {
 export const PERIODS = ['Hari ini', 'Minggu ini', 'Bulan ini', 'Tahun ini', 'Custom'] as const;
 export const DEFAULT_PERIOD = 'Tahun ini';
 
-/** Guard per halaman: apakah role boleh membuka view ini? */
-export function canOpenView(role: DashboardRole, view: string): boolean {
-  return ROLE_NAV[role].pages.some((p) => p.id === view);
+/** Setting Target KPI: hanya Owner, Pengawas (baca), dan kepala divisi. Staf biasa tidak melihat menunya. */
+const bolehLihat = (role: DashboardRole, id: string, kepala: boolean): boolean =>
+  id !== 'target' || role === 'owner' || role === 'pengawas' || kepala;
+
+/** Daftar halaman nav untuk role ini, sudah disaring menurut status kepala divisi. */
+export function navPages(role: DashboardRole, kepala = false): NavPage[] {
+  return ROLE_NAV[role].pages.filter((p) => bolehLihat(role, p.id, kepala));
 }
 
-export function findPage(role: DashboardRole, view: string): NavPage | undefined {
-  return ROLE_NAV[role].pages.find((p) => p.id === view);
+/** Guard per halaman: apakah role boleh membuka view ini? */
+export function canOpenView(role: DashboardRole, view: string, kepala = false): boolean {
+  return navPages(role, kepala).some((p) => p.id === view);
+}
+
+export function findPage(role: DashboardRole, view: string, kepala = false): NavPage | undefined {
+  return navPages(role, kepala).find((p) => p.id === view);
 }

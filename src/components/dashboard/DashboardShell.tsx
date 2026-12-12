@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SignOutButton } from '@clerk/nextjs';
-import { ROLE_NAV, DEFAULT_PERIOD } from '@/config/dashboard-nav';
+import { ROLE_NAV, DEFAULT_PERIOD, navPages } from '@/config/dashboard-nav';
 import type { DashboardRole } from '@/config/dashboard-access';
 import { initials } from '@/lib/dashboard/format';
 import { canUseInventory } from '@/lib/core/roles';
@@ -23,6 +23,8 @@ import {
 
 export interface DashboardShellProps {
   role: DashboardRole;
+  /** Kepala divisi: boleh melihat menu Target KPI. */
+  kepala?: boolean;
   userName: string;
   tfaEnabled?: boolean;
   /** id view aktif — untuk menandai nav-link & breadcrumb. */
@@ -42,6 +44,7 @@ export interface DashboardShellProps {
 
 export default function DashboardShell({
   role,
+  kepala = false,
   userName,
   tfaEnabled,
   view,
@@ -83,8 +86,9 @@ export default function DashboardShell({
     </Link>
   );
 
-  const dashItems = r.pages.filter((p) => p.group === 'dash');
-  const pageItems = r.pages.filter((p) => p.group === 'page');
+  const halaman = navPages(role, kepala);
+  const dashItems = halaman.filter((p) => p.group === 'dash');
+  const pageItems = halaman.filter((p) => p.group === 'page');
 
   return (
     <div className={`app${navOpen ? ' nav-open' : ''}${sidebarHidden ? ' sidebar-collapsed' : ''}`}>

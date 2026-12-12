@@ -30,8 +30,8 @@ export default async function DashboardViewPage({
   const sp = await searchParams;
   const user = s.dashboardUser;
 
-  if (!canOpenView(user.role, view)) notFound();
-  const page = findPage(user.role, view)!;
+  if (!canOpenView(user.role, view, user.kepala)) notFound();
+  const page = findPage(user.role, view, user.kepala)!;
   const period = sp.period || DEFAULT_PERIOD;
 
   // Analitik: khusus owner, memuat datanya sendiri dengan rentang bulan sendiri.
@@ -42,6 +42,7 @@ export default async function DashboardViewPage({
     return (
       <DashboardShell
         role={user.role}
+        kepala={user.kepala}
         userName={user.name || user.username}
         tfaEnabled={s.totpEnrolled}
         hasOpsAccess={!!s.user}
@@ -64,6 +65,7 @@ export default async function DashboardViewPage({
     return (
       <DashboardShell
         role={user.role}
+        kepala={user.kepala}
         userName={user.name || user.username}
         tfaEnabled={s.totpEnrolled}
         hasOpsAccess={!!s.user}
@@ -89,6 +91,7 @@ export default async function DashboardViewPage({
   return (
     <DashboardShell
       role={user.role}
+      kepala={user.kepala}
       userName={user.name || user.username}
       tfaEnabled={s.totpEnrolled}
       hasOpsAccess={!!s.user}

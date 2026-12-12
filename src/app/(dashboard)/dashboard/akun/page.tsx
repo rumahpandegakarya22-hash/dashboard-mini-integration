@@ -22,6 +22,7 @@ export default async function DashboardAkunPage({
   return (
     <DashboardShell
       role={user.role}
+      kepala={user.kepala}
       userName={user.name || user.username}
       tfaEnabled={s.totpEnrolled}
       hasOpsAccess={!!s.user}
