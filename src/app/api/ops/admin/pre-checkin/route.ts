@@ -85,6 +85,10 @@ export async function POST(req: Request) {
     return items[key] ?? 'Baik';
   });
 
+  if (!fotos?.some((u) => String(u ?? '').trim())) {
+    return NextResponse.json({ error: 'Foto kamar wajib diunggah.' }, { status: 400 });
+  }
+
   let kondisiKamarId: number;
 
   if (kk_id != null) {

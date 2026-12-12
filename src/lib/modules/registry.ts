@@ -109,23 +109,23 @@ export const MODULES: ModuleMeta[] = [
       },
       {
         name: 'lampiran',
-        label: 'Dokumen Identitas (opsional)',
+        label: 'Dokumen Identitas',
         type: 'file',
-        required: false,
+        required: true,
         uploadKind: 'penghuni',
-        accept: 'application/pdf,image/png,image/jpeg',
+        accept: 'application/pdf,image/jpeg',
         maxSizeMb: 2,
-        placeholder: 'Pilih foto/pdf (maks 2 MB)'
+        placeholder: 'Pilih JPG/PDF (maks 2 MB)'
       },
       {
         name: 'lampiranKontrak',
-        label: 'Kontrak Sewa (opsional)',
+        label: 'Kontrak Sewa',
         type: 'file',
-        required: false,
+        required: true,
         uploadKind: 'kontrak',
-        accept: 'application/pdf,image/png,image/jpeg',
+        accept: 'application/pdf,image/jpeg',
         maxSizeMb: 2,
-        placeholder: 'Pilih scan kontrak (maks 2 MB)'
+        placeholder: 'Pilih scan kontrak JPG/PDF (maks 2 MB)'
       }
     ]
   },
@@ -242,14 +242,14 @@ export const MODULES: ModuleMeta[] = [
       },
       {
         name: 'lampiran',
-        label: 'Bukti Pembayaran (foto/pdf, opsional)',
+        label: 'Bukti Pembayaran (foto)',
         type: 'file',
-        required: false,
+        required: true,
         uploadKind: 'pembayaran',
         uploadKindFrom: 'jenisPembayaran',
-        accept: 'application/pdf,image/png,image/jpeg',
+        accept: 'image/png,image/jpeg',
         maxSizeMb: 2,
-        placeholder: 'Pilih foto/pdf (maks 2 MB)'
+        placeholder: 'Pilih foto (maks 2 MB)'
       }
     ]
   },
@@ -311,9 +311,9 @@ export const MODULES: ModuleMeta[] = [
       { name: 'catatanKerusakan', label: 'Catatan Kerusakan', type: 'textarea', required: false },
       {
         name: 'lampiran',
-        label: 'Foto Kondisi Kamar (kamera, opsional)',
+        label: 'Foto Kondisi Kamar (kamera)',
         type: 'file',
-        required: false,
+        required: true,
         uploadKind: 'penghuni',
         accept: 'image/jpeg',
         kamera: true,
@@ -445,14 +445,14 @@ export const MODULES: ModuleMeta[] = [
       },
       {
         name: 'lampiranPengeluaran',
-        label: 'Nota/Bukti (foto/pdf, opsional)',
+        label: 'Nota/Bukti (foto)',
         type: 'file',
-        required: false,
+        required: true,
         showIf: { field: 'jenisAktivitas', equals: 'Pengeluaran' },
         uploadKind: 'nota',
-        accept: 'application/pdf,image/png,image/jpeg',
+        accept: 'image/png,image/jpeg',
         maxSizeMb: 2,
-        placeholder: 'Pilih foto/pdf (maks 2 MB)'
+        placeholder: 'Pilih foto (maks 2 MB)'
       },
       // === Fields Pemasukan ===
       {
@@ -820,9 +820,9 @@ export const MODULES: ModuleMeta[] = [
       { name: 'catatan', label: 'Catatan/Dokumentasi', type: 'textarea', required: false },
       {
         name: 'lampiran',
-        label: 'Foto Pekerjaan (kamera, opsional)',
+        label: 'Foto Pekerjaan (kamera)',
         type: 'file',
-        required: false,
+        required: true,
         uploadKind: 'maintenance',
         accept: 'image/jpeg',
         kamera: true,
@@ -902,9 +902,9 @@ export const MODULES: ModuleMeta[] = [
       { name: 'catatan', label: 'Catatan/Dokumentasi', type: 'textarea', required: false },
       {
         name: 'lampiran',
-        label: 'Foto Pekerjaan (kamera, opsional)',
+        label: 'Foto Pekerjaan (kamera)',
         type: 'file',
-        required: false,
+        required: true,
         uploadKind: 'maintenance',
         accept: 'image/jpeg',
         kamera: true,
@@ -978,9 +978,9 @@ export const MODULES: ModuleMeta[] = [
       },
       {
         name: 'lampiran',
-        label: 'Foto Inspeksi (kamera, opsional)',
+        label: 'Foto Inspeksi (kamera)',
         type: 'file',
-        required: false,
+        required: true,
         uploadKind: 'maintenance',
         accept: 'image/jpeg',
         kamera: true,
@@ -1103,9 +1103,9 @@ export const MODULES: ModuleMeta[] = [
       { name: 'catatan', label: 'Catatan', type: 'textarea', required: false },
       {
         name: 'lampiran',
-        label: 'Foto Inspeksi (kamera, opsional)',
+        label: 'Foto Inspeksi (kamera)',
         type: 'file',
-        required: false,
+        required: true,
         uploadKind: 'maintenance',
         accept: 'image/jpeg',
         kamera: true,
@@ -1233,7 +1233,7 @@ function makeWorkOrderModules(): ModuleMeta[] {
       name: 'buktiFoto',
       label: 'Bukti Foto (kamera)',
       type: 'file',
-      required: false,
+      required: true,
       uploadKind: 'work-order',
       accept: 'image/jpeg',
       kamera: true,

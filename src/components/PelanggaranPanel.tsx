@@ -299,8 +299,8 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
           <div className="field">
             <label className={`file-btn${isi.buktiUrl ? ' filled' : ''}`}>
               {mengunggah ? <LoaderCircle size={18} className="spin" /> : <Paperclip size={18} />}
-              <span>{mengunggah ? 'Mengunggah…' : isi.buktiUrl ? 'Berkas terunggah. Ketuk untuk mengganti.' : 'Unggah foto atau PDF (maks. 2 MB)'}</span>
-              <input key={kunciBerkas} type="file" accept="image/jpeg,image/png,application/pdf" disabled={mengunggah} onChange={(e) => e.target.files?.[0] && unggah(e.target.files[0])} />
+              <span>{mengunggah ? 'Mengunggah…' : isi.buktiUrl ? 'Berkas terunggah. Ketuk untuk mengganti.' : 'Unggah foto (maks. 2 MB)'}</span>
+              <input key={kunciBerkas} type="file" accept="image/jpeg,image/png" disabled={mengunggah} onChange={(e) => e.target.files?.[0] && unggah(e.target.files[0])} />
             </label>
             <div className="help">Wajib ada berkas bukti atau nama saksi.</div>
           </div>

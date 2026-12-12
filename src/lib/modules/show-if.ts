@@ -7,6 +7,12 @@ export function terlihat(f: FieldDef, values: Record<string, string>): boolean {
   return Array.isArray(target) ? target.includes(val) : val === target;
 }
 
+/** Field upload wajib yang tampil tetapi belum terisi — diperiksa ulang di server, form bisa dilewati. */
+export function berkasKurang(fields: FieldDef[], values: Record<string, unknown>): FieldDef | undefined {
+  const teks = values as Record<string, string>;
+  return fields.find((f) => f.type === 'file' && f.required && terlihat(f, teks) && !String(values[f.name] ?? '').trim());
+}
+
 /** Kosongkan field showIf yang jadi tersembunyi setelah `diubah` berganti nilai. */
 export function resetTersembunyi(fields: FieldDef[], values: Record<string, string>, diubah: string): Record<string, string> {
   const next = { ...values };

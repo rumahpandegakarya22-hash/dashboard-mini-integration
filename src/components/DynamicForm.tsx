@@ -197,7 +197,8 @@ export default function DynamicForm({ moduleId, fields, hasPreview, autoFillTrig
     setError('');
     const visibleFields = fields.filter((f) => isVisible(f, values));
     for (const f of visibleFields) {
-      if (f.required && !String(values[f.name] ?? '').trim()) {
+      // Edit Data: berkas lama tidak dimuat ulang ke form, jadi tidak dipaksa unggah lagi.
+      if (f.required && !(isEdit && f.type === 'file') && !String(values[f.name] ?? '').trim()) {
         setError(`${f.label} wajib diisi.`);
         return;
       }

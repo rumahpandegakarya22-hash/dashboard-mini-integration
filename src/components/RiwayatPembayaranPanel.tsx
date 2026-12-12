@@ -218,7 +218,7 @@ function PreviewBukti({
             <input
               id="bukti-file"
               type="file"
-              accept="image/png,image/jpeg,application/pdf"
+              accept="image/png,image/jpeg"
               disabled={sibuk}
               onChange={(e) => {
                 unggah(e.target.files?.[0]);
@@ -226,7 +226,7 @@ function PreviewBukti({
               }}
             />
             <label htmlFor="bukti-file" className="btn secondary tabel" style={{ cursor: sibuk ? 'wait' : 'pointer' }}>
-              {sibuk ? <LoaderCircle size={14} className="spin" /> : <Upload size={14} />} Pilih &amp; unggah file (foto/PDF, maks 2 MB)
+              {sibuk ? <LoaderCircle size={14} className="spin" /> : <Upload size={14} />} Pilih &amp; unggah file (foto, maks 2 MB)
             </label>
           </div>
           <div className="field">

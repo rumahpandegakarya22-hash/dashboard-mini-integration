@@ -9,18 +9,16 @@ import { bolehUpload } from '@/lib/core/akses-berkas';
  * Upload file (bukti foto WO / dokumen) ke Google Drive via Service Account
  * (Mini App Improvement §3). File TIDAK dibuat publik — hanya bisa dibuka akun
  * yang punya akses folder (share folder ke anggota organisasi + service account).
- * Maks 2 MB; tipe: pdf / word / png / jpeg.
+ * Maks 2 MB; dokumen: jpg / pdf, bukti: png / jpg.
  */
 
 const MAX_BYTES = 2 * 1024 * 1024;
 
-const ALLOWED_MIME: Record<string, string> = {
-  'application/pdf': 'pdf',
-  'application/msword': 'doc',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
-  'image/png': 'png',
-  'image/jpeg': 'jpg'
-};
+// Dokumen (identitas, kontrak): JPG/PDF. Selain itu dianggap bukti dan wajib gambar.
+// 'penghuni' juga menampung foto kondisi kamar (kamera, JPG).
+const KIND_DOKUMEN = ['penghuni', 'kontrak'];
+const MIME_DOKUMEN: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg' };
+const MIME_BUKTI: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg' };
 
 /** kind → env folder Drive. Folder baru cukup ditambah di env tanpa ubah kode. */
 const KIND_FOLDERS: Record<string, string | undefined> = {
@@ -65,19 +63,18 @@ export async function POST(req: NextRequest) {
   if (file.size > MAX_BYTES) {
     return NextResponse.json({ error: 'Ukuran file melebihi 2 MB.' }, { status: 400 });
   }
-  const ext = ALLOWED_MIME[file.type];
+  const dokumen = KIND_DOKUMEN.includes(kind);
+  const ext = (dokumen ? MIME_DOKUMEN : MIME_BUKTI)[file.type];
   if (!ext) {
-    return NextResponse.json({ error: 'Tipe file harus PDF, Word, PNG, atau JPEG.' }, { status: 400 });
+    return NextResponse.json({ error: dokumen ? 'Dokumen harus JPG atau PDF.' : 'Bukti harus berupa gambar (JPG atau PNG).' }, { status: 400 });
   }
 
-  // Jangan percaya MIME dari client: verifikasi magic bytes utk tipe umum (JPEG/PNG/PDF).
-  // Word (doc/docx) tidak dicek di sini (docx = zip, doc = OLE) — cukup ekstensi & MIME.
+  // Jangan percaya MIME dari client: verifikasi magic bytes.
   const buf = Buffer.from(await file.arrayBuffer());
   const sigOk =
     (file.type === 'image/jpeg' && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) ||
     (file.type === 'image/png' && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) ||
-    (file.type === 'application/pdf' && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46) ||
-    (file.type !== 'image/jpeg' && file.type !== 'image/png' && file.type !== 'application/pdf');
+    (file.type === 'application/pdf' && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46);
   if (!sigOk) return NextResponse.json({ error: 'Tipe file tidak valid.' }, { status: 400 });
 
   const safeBase = (file.name.replace(/\.[^.]*$/, '') || 'file').replace(/[^\w\-. ]+/g, '_').slice(0, 80);

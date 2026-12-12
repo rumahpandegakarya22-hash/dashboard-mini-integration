@@ -237,6 +237,10 @@ export default function KondisiKamarPanel({ fase }: Props) {
 
   async function handleSubmit() {
     if (!selected) return;
+    if (fase === 'awal' && !fotoUrl) {
+      setSubmitError('Foto Kamar wajib diunggah.');
+      return;
+    }
     setSaving(true);
     setSubmitError(null);
     try {
@@ -504,7 +508,7 @@ export default function KondisiKamarPanel({ fase }: Props) {
 
             {fase === 'awal' && !isReadonly && (
               <div className="field">
-                <label>Foto Kamar (opsional)</label>
+                <label>Foto Kamar <span className="req">*</span></label>
                 <FileUploadCard
                   judul="Foto Kondisi Kamar"
                   deskripsi="Ambil foto kondisi kamar saat check-in"
