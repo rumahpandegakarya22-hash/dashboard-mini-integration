@@ -6,12 +6,7 @@ import { koreksiInvoice, voidInvoice } from '@/lib/invoice/edit';
 import { kirimInvoice } from '@/lib/invoice';
 import { fmtTanggal } from '@/lib/format-tanggal';
 import { urlBerkas } from '@/lib/teman-rara';
-
-/** Link Google Drive (/file/d/<id>/view, ?id=<id>) -> penyaji berkas Ops yang memeriksa sesi. */
-function urlBerkasDrive(link: string): string | null {
-  const m = link.match(/\/d\/([A-Za-z0-9_-]{10,120})/) ?? link.match(/[?&]id=([A-Za-z0-9_-]{10,120})/);
-  return m ? `/api/ops/berkas/${m[1]}` : null;
-}
+import { urlBerkasDrive } from '@/lib/url-berkas';
 
 const EDITOR = new Set(['owner', 'admin']);
 const ALLOWED = new Set(['owner', 'admin', 'finance', 'sales']);

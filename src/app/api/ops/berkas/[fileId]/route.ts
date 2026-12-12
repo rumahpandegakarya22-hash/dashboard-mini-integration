@@ -31,7 +31,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ fil
   if (!/^[A-Za-z0-9_-]{10,120}$/.test(fileId)) {
     return NextResponse.json({ error: 'ID berkas tidak valid.' }, { status: 400 });
   }
-  if (!(await rateLimitOk(`berkas:${user.id}`, 120, 300))) {
+  if (!(await rateLimitOk(`berkas:${user.id}`, 400, 300))) {
     return NextResponse.json({ error: 'Terlalu banyak permintaan. Tunggu beberapa menit.' }, { status: 429 });
   }
 

@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
+
+const tanpaLangganan = () => () => {};
 
 export default function Modal({
   open,
@@ -20,6 +22,8 @@ export default function Modal({
   lebar?: number;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  // Portal hanya ada di browser. false saat hydration agar hasilnya sama dengan render server.
+  const diBrowser = useSyncExternalStore(tanpaLangganan, () => true, () => false);
   // onClose dari induk berupa fungsi baru tiap render. Jika masuk dependency efek,
   // efek jalan ulang tiap ketikan dan focus() merebut fokus dari input.
   const onCloseRef = useRef(onClose);
@@ -44,7 +48,7 @@ export default function Modal({
     };
   }, [open]);
 
-  if (typeof document === 'undefined') return null;
+  if (!diBrowser) return null;
 
   return createPortal(
     <div data-app="ops">
