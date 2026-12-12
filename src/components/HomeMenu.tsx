@@ -14,6 +14,7 @@ interface Props {
   canRiwayatBayar?: boolean;
   canInspeksi?: boolean;
   canKamar?: boolean;
+  canTagihan?: boolean;
   canRisiko?: boolean;
   canPreForm?: boolean;
   modules: NavModule[];
@@ -21,8 +22,8 @@ interface Props {
 
 const EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
 
-export default function HomeMenu({ isOwner, canKelola, canFinance, canLandingPage, canRiwayatBayar, canInspeksi, canKamar, canRisiko, canPreForm, modules }: Props) {
-  const sections = buildSections(modules, { isOwner, canKelola, canFinance, canRiwayatBayar, canInspeksi, canKamar, canRisiko, canPreForm });
+export default function HomeMenu({ isOwner, canKelola, canFinance, canLandingPage, canRiwayatBayar, canInspeksi, canKamar, canTagihan, canRisiko, canPreForm, modules }: Props) {
+  const sections = buildSections(modules, { isOwner, canKelola, canFinance, canRiwayatBayar, canInspeksi, canKamar, canTagihan, canRisiko, canPreForm });
 
   let cardIndex = 0;
 

@@ -13,7 +13,7 @@ import { bukaMaintenanceKamar, pastikanSkema, selaraskanSemuaKamar, tutupMainten
  * (override); pemicu otomatis biasanya menutup dirinya sendiri.
  */
 
-const BOLEH = ['owner', 'admin', 'operasional'];
+const BOLEH = ['owner', 'operasional'];
 
 async function gate() {
   const user = await getSessionUser();
@@ -83,8 +83,8 @@ export async function POST(req: NextRequest) {
 
   // Selaraskan semua kamar dengan keadaan sebenarnya (data lama). 'pratinjau-semua' hanya menghitung.
   if (body.aksi === 'pratinjau-semua' || body.aksi === 'selaraskan-semua') {
-    if (user.role === 'operasional') {
-      return NextResponse.json({ error: 'Hanya Owner dan Admin and Finance yang bisa menyelaraskan semua kamar.' }, { status: 403 });
+    if (user.role !== 'owner') {
+      return NextResponse.json({ error: 'Hanya Owner yang bisa menyelaraskan semua kamar.' }, { status: 403 });
     }
     try {
       const tulis = body.aksi === 'selaraskan-semua';

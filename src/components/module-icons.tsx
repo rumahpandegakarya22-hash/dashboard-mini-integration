@@ -140,7 +140,10 @@ export const NAV_CHECKOUT: { href: string; label: string; icon: LucideIcon; admi
   { href: '/ops/admin/approval-checkout', label: 'Approval Check-out', icon: CheckSquare, adminOnly: true },
 ];
 
-/** Status Kamar (tombol Maintenance manual) — owner, admin, operasional. */
+/** Tagihan sewa — owner, admin. */
+export const NAV_TAGIHAN = { href: '/ops/admin/tagihan', label: 'Tagihan Sewa', icon: ReceiptText };
+
+/** Status Kamar (tombol Maintenance manual) — owner, operasional. */
 export const NAV_STATUS_KAMAR = { href: '/ops/admin/status-kamar', label: 'Status Kamar', icon: BedDouble };
 
 /** Risiko Perawatan (KRI) — owner, operasional. */

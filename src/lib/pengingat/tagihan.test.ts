@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bolehLihatPengingat, keterangan, nomorWa, susunDaftar, susunDraft, tahapDari, type BarisTagihan } from './tagihan';
+import { bolehBukaStatusKamar, bolehLihatPengingat, keterangan, nomorWa, susunDaftar, susunDraft, tahapDari, type BarisTagihan } from './tagihan';
 import { bacaNilaiRekening, barisRekening, bolehKelolaRekening, gantiRekeningTemplate, validasiRekening } from './rekening';
 import { hariIniIso } from '../format-tanggal';
 import { tautanWhatsApp } from '../draft-info/render';
@@ -76,7 +76,8 @@ test('periode berikutnya mengikuti akhir bulan; sapaan jatuh ke nama lengkap', (
 });
 
 test('akses per role', () => {
-  assert.deepEqual(ROLES.filter(bolehLihatPengingat), ['owner', 'admin', 'sales']);
+  assert.deepEqual(ROLES.filter(bolehLihatPengingat), ['owner', 'admin']);
+  assert.deepEqual(ROLES.filter(bolehBukaStatusKamar), ['owner', 'operasional']);
   assert.deepEqual(ROLES.filter(bolehKelolaRekening), ['owner']);
 });
 

@@ -12,7 +12,7 @@ import { useClerk } from '@clerk/nextjs';
 import { motion } from 'framer-motion';
 import { NamaPengunggahProvider } from '@/components/PengunggahContext';
 import { ChevronDown, ChevronLeft, House, LoaderCircle, LogOut, Menu, Settings, ShieldCheck, LayoutDashboard, Package } from 'lucide-react';
-import { NAV_TEMAN_RARA, NAV_LANDING_PAGE, NAV_RIWAYAT_BAYAR, NAV_PENGATURAN, NAV_PENGHUNI, NAV_CHECKIN, NAV_CHECKOUT, NAV_LAPORAN_KEUANGAN, NAV_STATUS_KAMAR, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO } from './module-icons';
+import { NAV_TEMAN_RARA, NAV_LANDING_PAGE, NAV_RIWAYAT_BAYAR, NAV_PENGATURAN, NAV_PENGHUNI, NAV_CHECKIN, NAV_CHECKOUT, NAV_LAPORAN_KEUANGAN, NAV_STATUS_KAMAR, NAV_TAGIHAN, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO } from './module-icons';
 import { buildSections, type NavModule } from './nav-sections';
 import { MEREK } from '@/config/merek';
 
@@ -89,6 +89,8 @@ interface Props {
   canInspeksi?: boolean;
   /** Owner, Admin, Operasional, Sales — halaman Status Kamar (Sales hanya bagian tagihan). */
   canKamar?: boolean;
+  /** Owner dan Admin — halaman Tagihan Sewa. */
+  canTagihan?: boolean;
   /** Owner dan Operasional — halaman Risiko Perawatan (KRI). */
   canRisiko?: boolean;
   /** Inventory Stock: tidak untuk Sales/Marketing. */
@@ -100,7 +102,7 @@ interface Props {
 }
 
 export default function AppShell({ userName, roleLabel, isOwner, canKelola, canFinance,
-  hasDashboardAccess, canLandingPage, canRiwayatBayar, canInspeksi, canKamar, canRisiko, canInventory, canPreForm, modules, children }: Props) {
+  hasDashboardAccess, canLandingPage, canRiwayatBayar, canInspeksi, canKamar, canTagihan, canRisiko, canInventory, canPreForm, modules, children }: Props) {
   const pathname = usePathname();
   const { signOut } = useClerk();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -113,7 +115,7 @@ export default function AppShell({ userName, roleLabel, isOwner, canKelola, canF
   const isAccount = pathname.startsWith('/ops/account');
   const activeModule = modules.find((m) => pathname === `/ops/m/${m.id}`);
   // Cari judul halaman admin aktif dari semua nav admin
-  const allAdminNav = [...NAV_TEMAN_RARA, ...NAV_PENGATURAN, NAV_PENGHUNI, NAV_LANDING_PAGE, NAV_RIWAYAT_BAYAR, NAV_LAPORAN_KEUANGAN, NAV_STATUS_KAMAR, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO, ...NAV_CHECKIN, ...NAV_CHECKOUT];
+  const allAdminNav = [...NAV_TEMAN_RARA, ...NAV_PENGATURAN, NAV_PENGHUNI, NAV_LANDING_PAGE, NAV_RIWAYAT_BAYAR, NAV_LAPORAN_KEUANGAN, NAV_STATUS_KAMAR, NAV_TAGIHAN, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO, ...NAV_CHECKIN, ...NAV_CHECKOUT];
   const activeAdminPage = allAdminNav.find((n) => pathname.startsWith(n.href));
   const topTitle = isHome
     ? MEREK.nama
@@ -124,7 +126,7 @@ export default function AppShell({ userName, roleLabel, isOwner, canKelola, canF
         : activeModule?.title ?? MEREK.nama;
   const initial = (userName.trim()[0] || '?').toUpperCase();
 
-  const sections = buildSections(modules, { isOwner, canKelola, canFinance, canRiwayatBayar, canInspeksi, canKamar, canRisiko, canPreForm });
+  const sections = buildSections(modules, { isOwner, canKelola, canFinance, canRiwayatBayar, canInspeksi, canKamar, canTagihan, canRisiko, canPreForm });
 
   // Bagian menu yang diciutkan, diingat per perangkat.
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});

@@ -48,7 +48,7 @@ export default async function HomePage() {
       {bolehTagihan && (
         <KartuRingkas
           judul="Tagihan"
-          href="/ops/admin/status-kamar"
+          href="/ops/admin/tagihan"
           gagal={!tagihan}
           butir={tagihan ? ringkasTagihan(tagihan) : []}
         />
@@ -73,6 +73,7 @@ export default async function HomePage() {
         canRiwayatBayar={user.role === 'owner' || user.role === 'admin' || user.role === 'finance' || user.role === 'sales'}
         canInspeksi={user.role === 'owner' || user.role === 'admin' || user.role === 'operasional'}
         canKamar={bolehBukaStatusKamar(user.role)}
+        canTagihan={bolehLihatPengingat(user.role)}
         canRisiko={bolehKri}
         canPreForm={canUsePreForm(user.role)}
         modules={visible}
