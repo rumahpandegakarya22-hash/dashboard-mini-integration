@@ -24,7 +24,9 @@ const ALASAN = {
 
 type Kirim = (body: Record<string, unknown>, sukses: string) => Promise<boolean>;
 
-function Catatan({ c, p, owner, sibuk, kirim, tampilNama }: { c: CatatanTampil; p: PenghuniPelanggaran; owner: boolean; sibuk: boolean; kirim: Kirim; tampilNama?: boolean }) {
+type Akun = { kode: number; nama: string };
+
+function Catatan({ c, p, owner, sibuk, kirim, tampilNama, akunKas }: { akunKas: Akun[]; c: CatatanTampil; p: PenghuniPelanggaran; owner: boolean; sibuk: boolean; kirim: Kirim; tampilNama?: boolean }) {
   const [disalin, setDisalin] = useState(false);
   const [mintaAlasan, setMintaAlasan] = useState<keyof typeof ALASAN | null>(null);
   const [alasan, setAlasan] = useState('');
@@ -69,6 +71,18 @@ function Catatan({ c, p, owner, sibuk, kirim, tampilNama }: { c: CatatanTampil; 
             Sanksi: <b>{s.nama}</b>{s.denda > 0 ? ` · denda ${rp(s.denda)}${s.jatuhTempo ? `, jatuh tempo ${s.jatuhTempo}` : ''}` : ''} · {s.status.replace(/_/g, ' ')}
           </span>
           {s.status === 'belum_dilaksanakan' && s.denda === 0 && <div className="pl-aksi">{tombol('Tandai selesai', () => kirim({ aksi: 'selesai', id: s.id }, 'Sanksi ditandai selesai.'))}</div>}
+          {s.status === 'belum_dilaksanakan' && s.denda > 0 && (
+            <div className="pl-aksi">
+              <select aria-label={`Akun kas untuk denda ${s.nama}`} defaultValue="" disabled={sibuk} onChange={(e) => {
+                const akun = Number(e.target.value);
+                e.target.value = '';
+                if (akun && window.confirm('Catat denda ini sudah dibayar?')) kirim({ aksi: 'bayar-denda', id: s.id, akunKas: akun }, 'Pembayaran denda dicatat.');
+              }}>
+                <option value="">Catat bayar ke…</option>
+                {akunKas.map((a) => <option key={a.kode} value={a.kode}>{a.nama}</option>)}
+              </select>
+            </div>
+          )}
           {s.perluDitinjau && (
             <div role="status" className="pl-tinjau">
               <span><b>Perlu ditinjau:</b> {s.perluDitinjau}</span>
@@ -140,6 +154,7 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
   const [pratinjau, setPratinjau] = useState<Pratinjau | { galat: string } | null>(null);
   const [tab, setTab] = useState<Tab | null>(null);
   const [cari, setCari] = useState('');
+  const [akunKas, setAkunKas] = useState<Akun[]>([]);
   const [sibuk, setSibuk] = useState(false);
   const [mengunggah, setMengunggah] = useState(false);
   const [pesan, setPesan] = useState<{ ok: boolean; teks: string } | null>(null);
@@ -176,7 +191,11 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
     });
 
   useEffect(() => {
-    jalankan(async () => setData((await minta('GET')).data));
+    jalankan(async () => {
+      const json = await minta('GET');
+      setData(json.data);
+      setAkunKas(json.akunKas ?? []);
+    });
   }, []);
 
   const ubah = (k: keyof Isian, v: string) => setIsi((s) => ({ ...s, [k]: v }));
@@ -340,7 +359,7 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
         <section>
           {!antrean.length && <p className="card muted">Tidak ada yang menunggu.</p>}
           <ul className="pl-daftar">
-            {antrean.map(({ p, c }) => <Catatan key={c.id} c={c} p={p} owner={owner} sibuk={sibuk} kirim={kirim} tampilNama />)}
+            {antrean.map(({ p, c }) => <Catatan key={c.id} c={c} p={p} owner={owner} sibuk={sibuk} kirim={kirim} akunKas={akunKas} tampilNama />)}
           </ul>
         </section>
       )}
@@ -362,7 +381,7 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
                 <span className="pl-status">{p.total} poin aktif</span>
               </summary>
               <ul className="pl-daftar">
-                {p.catatan.map((c) => <Catatan key={c.id} c={c} p={p} owner={owner} sibuk={sibuk} kirim={kirim} />)}
+                {p.catatan.map((c) => <Catatan key={c.id} c={c} p={p} owner={owner} sibuk={sibuk} kirim={kirim} akunKas={akunKas} />)}
               </ul>
             </details>
           ))}

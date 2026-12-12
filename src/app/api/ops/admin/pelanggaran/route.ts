@@ -6,6 +6,7 @@ import { nowWib } from '@/lib/core/validate';
 import { claimRequestId, redis, nsKey } from '@/lib/core/redis';
 import { GalatAturan } from '@/lib/poin/db';
 import * as L from '@/lib/poin/layanan';
+import { bayarDendaTunai, daftarAkunKas } from '@/lib/deposit';
 
 /** Pencatatan dan tindak lanjut pelanggaran. Owner dan Admin; memutuskan keberatan, void, dan tinjauan hanya Owner. */
 
@@ -30,7 +31,7 @@ export async function GET() {
   const g = await gate();
   if (g.error) return g.error;
   try {
-    return NextResponse.json({ ok: true, data: await L.daftar(konteks()) });
+    return NextResponse.json({ ok: true, data: await L.daftar(konteks()), akunKas: await daftarAkunKas() });
   } catch (e) {
     return gagal(e);
   }
@@ -70,6 +71,7 @@ export async function POST(req: NextRequest) {
       await L.putuskan(id, b.hasil, user.username, ctx);
     } else if (aksi === 'void') await L.batalkanCatatan(id, String(b.alasan ?? ''), user.username, ctx);
     else if (aksi === 'selesai') await L.selesaikanSanksi(id, ctx);
+    else if (aksi === 'bayar-denda') await bayarDendaTunai(id, Number(b.akunKas), ctx.kini.slice(0, 10));
     else if (aksi === 'tinjau') {
       if (b.jenis === 'sanksi') await L.tutupTinjauan({ jenis: 'sanksi', id, batalkan: b.batalkan === true }, ctx);
       else if (b.jenis === 'kurang' && (b.sanksiJenis === 'tangga' || b.sanksiJenis === 'langsung' || b.sanksiJenis === 'satuan')) {

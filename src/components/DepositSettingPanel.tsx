@@ -73,7 +73,7 @@ export default function DepositSettingPanel() {
             <div>
               <div className="switch-label">Aktifkan fitur deposit</div>
               <span className="muted" style={{ fontSize: '0.8rem' }}>
-                Jika aktif, field deposit muncul di pendaftaran penghuni baru.
+                Jika aktif, deposit bisa dicatat di bawah. Nominal ini jadi isian awalnya.
               </span>
             </div>
             <label className="switch" aria-label="Aktifkan fitur deposit">

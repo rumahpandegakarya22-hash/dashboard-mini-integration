@@ -281,7 +281,7 @@ export async function batalkanCatatan(id: number, alasan: string, oleh: string, 
   await transaksi(ctx.db, async (tx) => {
     const c = await satu(tx, id);
     if (c.void) throw new GalatAturan('Catatan ini sudah di-void.');
-    const bayar = await tx.execute({ sql: 'SELECT 1 FROM sanksi_penghuni WHERE pelanggaran_id = ? AND dibayar_pada IS NOT NULL', args: [id] });
+    const bayar = await tx.execute({ sql: 'SELECT 1 FROM sanksi_penghuni WHERE pelanggaran_id = ? AND (dibayar_pada IS NOT NULL OR jurnal_id IS NOT NULL)', args: [id] });
     if (bayar.rows.length) throw new GalatAturan('Denda catatan ini sudah dibayar; koreksi pembayarannya dulu.');
     await tx.execute({ sql: 'UPDATE pelanggaran_peraturan SET void_pada = ?, void_oleh = ?, void_alasan = ? WHERE id = ?', args: [ctx.kini, oleh, alasan.trim().slice(0, 500), id] });
     await tx.execute({ sql: `UPDATE sanksi_penghuni SET status = 'dibatalkan' WHERE pelanggaran_id = ? AND status <> 'selesai'`, args: [id] });
@@ -315,7 +315,7 @@ export async function tutupTinjauan(x: KeputusanTinjauan, ctx: Konteks): Promise
     if (x.jenis === 'sanksi') {
       if (!h.berlebih.some((b) => b.rowId === x.id)) throw new GalatAturan('Sanksi ini tidak sedang menunggu tinjauan.');
       if (x.batalkan) {
-        const bayar = await tx.execute({ sql: 'SELECT 1 FROM sanksi_penghuni WHERE id = ? AND dibayar_pada IS NOT NULL', args: [x.id] });
+        const bayar = await tx.execute({ sql: 'SELECT 1 FROM sanksi_penghuni WHERE id = ? AND (dibayar_pada IS NOT NULL OR jurnal_id IS NOT NULL)', args: [x.id] });
         if (bayar.rows.length) throw new GalatAturan('Denda sudah dibayar; koreksi pembayarannya dulu.');
       }
       await tx.execute({ sql: `UPDATE sanksi_penghuni SET ${x.batalkan ? "status = 'dibatalkan'" : 'dipertahankan = 1'} WHERE id = ?`, args: [x.id] });

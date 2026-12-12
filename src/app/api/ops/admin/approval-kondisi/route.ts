@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { hitungTunggakan } from '@/lib/tunggakan';
+import { jurnalPotongan } from '@/lib/deposit';
+import { dalamTransaksi } from '@/lib/koreksi';
 import { checkinSetelahInspeksi, checkoutSetelahInspeksi } from '@/lib/otomasi-inspeksi';
 
 const ALLOWED_ROLES = ['owner', 'admin'] as const;
@@ -102,6 +104,7 @@ export async function POST(req: Request) {
   let args: (string | number | null)[] = [newStatus, by, id];
 
   let ringkasanDeposit = '';
+  let potongan: Parameters<typeof jurnalPotongan>[1] | null = null;
 
   /* Check-out disetujui = keputusan deposit ikut disimpan. Nominal deposit dibaca dari
      database, bukan dari klien, supaya pengembalian tidak bisa melebihi deposit asli. */
@@ -137,13 +140,25 @@ export async function POST(req: Request) {
                updated_at = CURRENT_TIMESTAMP
            WHERE id = ? AND status_checkout = 'Menunggu'`;
     args = [newStatus, by, dikembalikan - potong, catatan || null, id];
+    if (deposit > 0) {
+      const sewa = Math.min(potong, t.sewa);
+      potongan = {
+        kkId: id, idPenghuni: String(dep.rows[0].id_penghuni ?? ''), tanggal: tanggalCek(dep.rows[0].tanggal_cek_akhir),
+        sewa, denda: potong - sewa, kerusakan: deposit - dikembalikan,
+      };
+    }
     if (t.total > 0) {
       ringkasanDeposit = ` Tunggakan ${rupiah(t.total)}, dipotong dari deposit ${rupiah(potong)}, sisa belum dibayar ${rupiah(t.total - potong)}. Deposit dikembalikan ${rupiah(dikembalikan - potong)}.`;
     }
   }
 
-  const result = await turso().execute({ sql, args });
-  if (result.rowsAffected === 0) {
+  // Status dan jurnal potongan disimpan bersama: gagal salah satu, batal semua.
+  const berubah = await dalamTransaksi(async (tx) => {
+    const r = await tx.execute({ sql, args });
+    if (r.rowsAffected > 0 && potongan) await jurnalPotongan(tx, potongan);
+    return r.rowsAffected;
+  });
+  if (berubah === 0) {
     return NextResponse.json({ error: 'Bukan status Menunggu' }, { status: 409 });
   }
 

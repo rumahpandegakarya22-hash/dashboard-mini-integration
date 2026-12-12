@@ -12,8 +12,11 @@ test('approval inspeksi menjalankan check-in lalu checkout otomatis', async ({ r
   const satu = async (sql: string) => (await d.execute(sql)).rows[0];
   // Trigger check-in mencari kamar dengan id 'KTD-<nomor>'.
   await d.execute("INSERT INTO kamar (id_kamar, no_kamar, tipe_kamar, harga_bulan, status) VALUES ('KTD-9', 9, 'Standar', 1500000, 'Kosong')");
-  await d.execute(`INSERT INTO booking (no_booking, tanggal_booking, nama_penyewa, no_hp, kamar_no, tgl_masuk, durasi_bulan, status_booking, deposit)
-                   VALUES ('BK-UJI', '2026-01-01', 'Penghuni Uji', '081234567890', 9, '2026-01-02', 1, 'Konfirmasi', 2000000)`);
+  await d.execute(`INSERT INTO booking (no_booking, tanggal_booking, nama_penyewa, no_hp, kamar_no, tgl_masuk, durasi_bulan, status_booking)
+                   VALUES ('BK-UJI', '2026-01-01', 'Penghuni Uji', '081234567890', 9, '2026-01-02', 1, 'Konfirmasi')`);
+  const kas = Number((await satu(`SELECT kode FROM coa WHERE grup_laporan = 'Kas & Bank' LIMIT 1`)).kode);
+  const terima = await request.post('/api/ops/admin/deposit', { headers: h, data: { aksi: 'terima', noBooking: 'BK-UJI', nominal: 2000000, akunKas: kas } });
+  expect(terima.status(), await terima.text()).toBe(200);
 
   const awal = { id_penghuni: 'BK-UJI', no_kamar: 9, nama_penghuni: 'Penghuni Uji', items, catatan_awal: '', tanggal_cek_awal: '2026-01-02', pic: 'uji', fotos: [item_fotos[0].url] };
   const tanpaFoto = await request.post('/api/ops/admin/pre-checkin', { headers: h, data: awal });
@@ -41,7 +44,18 @@ test('approval inspeksi menjalankan check-in lalu checkout otomatis', async ({ r
   const accKeluar = await request.post('/api/ops/admin/approval-kondisi', { headers: h, data: { id: (await keluar.json()).id, fase: 'akhir', action: 'setujui' } });
   expect(await accKeluar.text()).toContain('sudah Checkout');
   const log = await satu(`SELECT ada_tunggakan, nominal_tunggakan, pengembalian_deposit FROM checkout_log WHERE id_penghuni = '${id}'`);
-  expect([log.ada_tunggakan, log.nominal_tunggakan, log.pengembalian_deposit]).toEqual(['Ya', 1550000, 450000]);
+  expect([log.ada_tunggakan, log.nominal_tunggakan, log.pengembalian_deposit]).toEqual(['Tidak', 0, 450000]);
+
+  // Akun 2104: masuk 2.000.000, keluar lewat potongan lalu pengembalian → saldo nol.
+  const saldo = async () => Number((await satu(`SELECT COALESCE(SUM(CASE WHEN akun_kredit_kode = 2104 THEN nominal WHEN akun_debit_kode = 2104 THEN -nominal END), 0) AS n FROM jurnal_transaksi`)).n);
+  expect(await saldo()).toBe(450000);
+  expect((await satu(`SELECT status, dibayar_pada IS NOT NULL AS lunas FROM sanksi_penghuni WHERE id_penghuni = '${id}'`))).toMatchObject({ status: 'selesai', lunas: 1 });
+  const kk = (await satu(`SELECT id FROM kondisi_kamar WHERE id_penghuni = '${id}'`)).id;
+  const kembali = await request.post('/api/ops/admin/deposit', { headers: h, data: { aksi: 'kembalikan', id: Number(kk), akunKas: kas } });
+  expect(kembali.status(), await kembali.text()).toBe(200);
+  expect(await saldo()).toBe(0);
+  const dobel = await request.post('/api/ops/admin/deposit', { headers: h, data: { aksi: 'kembalikan', id: Number(kk), akunKas: kas } });
+  expect(dobel.status()).toBe(409);
   expect((await satu(`SELECT status_booking FROM booking WHERE no_booking = 'BK-UJI'`)).status_booking).toBe('Check-out');
   expect((await satu(`SELECT COUNT(*) AS n FROM active_tenant WHERE id_penghuni = '${id}'`)).n).toBe(0);
   d.close();
