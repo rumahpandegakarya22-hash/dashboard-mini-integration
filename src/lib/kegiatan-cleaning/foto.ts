@@ -1,5 +1,7 @@
 /* Foto kegiatan harian Cleaning: dipakai form (jenis chip) dan handler (validasi). */
 
+import { tautanR2 } from '../url-berkas';
+
 export const JENIS_KEGIATAN = [
   'Sapu',
   'Pel',
@@ -12,7 +14,7 @@ export const JENIS_KEGIATAN = [
 
 export const MAKS_FOTO = 12;
 const MAKS_JENIS = 40;
-/** Foto selalu diunggah lewat /api/ops/upload → Google Drive. */
+/** Foto selalu diunggah lewat /api/ops/upload → R2 atau Google Drive. */
 const AWAL_URL = 'https://drive.google.com/';
 
 export interface FotoKegiatan {
@@ -40,7 +42,7 @@ export function bacaFoto(raw: unknown): FotoKegiatan[] {
     const url = String((x as { url?: unknown })?.url ?? '').trim();
     if (!jenis) throw new Error('Setiap foto harus punya jenis kegiatan.');
     if (jenis.length > MAKS_JENIS) throw new Error(`Nama kegiatan maksimal ${MAKS_JENIS} karakter.`);
-    if (!url.startsWith(AWAL_URL)) throw new Error('Foto belum terunggah. Ambil ulang foto yang gagal.');
+    if (!url.startsWith(AWAL_URL) && !tautanR2(url)) throw new Error('Foto belum terunggah. Ambil ulang foto yang gagal.');
     return { jenis, url };
   });
 }

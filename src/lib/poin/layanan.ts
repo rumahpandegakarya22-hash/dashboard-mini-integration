@@ -2,6 +2,7 @@
    `db` dan `kini` diisi pemanggil supaya bisa dites. Tidak ada cron: catatan yang masa keberatannya habis
    diberlakukan oleh `sinkron`, yang dipanggil setiap daftar dibuka dan sebelum setiap aksi. */
 
+import { tautanR2 } from '../url-berkas';
 import type { Client, InValue, Transaction } from '@libsql/client';
 import { z } from 'zod';
 import { bacaAturan, GalatAturan } from './db';
@@ -17,6 +18,7 @@ const tanggalSah = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN
 const teksPendek = (maks: number) => z.string().trim().max(maks);
 /** Bukti hanya berasal dari unggahan ke Drive, jadi alamat lain tidak diterima. */
 function tautanDrive(s: string): boolean {
+  if (tautanR2(s)) return true;
   try {
     const u = new URL(s);
     return u.protocol === 'https:' && (u.hostname === 'drive.google.com' || u.hostname === 'docs.google.com');

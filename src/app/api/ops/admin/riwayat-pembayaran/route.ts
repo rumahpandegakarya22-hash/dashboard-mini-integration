@@ -6,7 +6,7 @@ import { koreksiInvoice, voidInvoice } from '@/lib/invoice/edit';
 import { kirimInvoice } from '@/lib/invoice';
 import { fmtTanggal } from '@/lib/format-tanggal';
 import { urlBerkas } from '@/lib/teman-rara';
-import { urlBerkasDrive } from '@/lib/url-berkas';
+import { urlBuka } from '@/lib/url-berkas';
 
 const EDITOR = new Set(['owner', 'admin']);
 const ALLOWED = new Set(['owner', 'admin', 'finance', 'sales']);
@@ -101,7 +101,7 @@ export async function GET(req: NextRequest) {
     }
     for (const d of dokumen.rows) {
       const judul = String(d.judul ?? '');
-      const url = urlBerkasDrive(String(d.link_drive ?? ''));
+      const url = urlBuka(String(d.link_drive ?? ''));
       const tglCocok = tanggal && (judul.includes(tanggal) || judul.includes(fmtTanggal(tanggal)));
       if (url && judul.includes(`Bukti Pembayaran ${jenis}`) && tglCocok) hasil.push({ label: 'Lampiran admin', url, tipe: '', idDokumen: String(d.id_dokumen) });
     }

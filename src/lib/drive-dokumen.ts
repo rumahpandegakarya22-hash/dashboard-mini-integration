@@ -1,4 +1,5 @@
 import { driveClient, withRetry } from './core/google';
+import { tautanR2 } from './url-berkas';
 
 /* ==========================================================================
    Penamaan SEMUA berkas dokumen penghuni di Drive:
@@ -56,6 +57,7 @@ function fileIdDariUrl(url: string): string | null {
  * dengan membatalkan submit yang datanya sudah tersimpan.
  */
 export async function renameDokumenDrive(url: string, namaBaru: string): Promise<string | undefined> {
+  if (tautanR2(url)) return undefined; // di R2 nama berkas tidak perlu diseragamkan
   const fileId = fileIdDariUrl(url);
   if (!fileId) return `Nama berkas Drive tidak diseragamkan: format URL tidak dikenali (${url}).`;
   try {

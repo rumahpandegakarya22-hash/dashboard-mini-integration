@@ -1,3 +1,4 @@
+import { tautanR2 } from '@/lib/url-berkas';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
   const jenis = b?.jenis === 'DP' ? 'DP' : b?.jenis === 'Sewa' ? 'Sewa' : null;
   const url = String(b?.url ?? '').trim();
   if (!noInv || !jenis) return NextResponse.json({ error: 'Invoice tidak valid.' }, { status: 400 });
-  if (!LINK_DRIVE.test(url)) {
+  if (!LINK_DRIVE.test(url) && !tautanR2(url)) {
     return NextResponse.json({ error: 'Link harus berupa link berkas Google Drive (drive.google.com/file/d/...).' }, { status: 400 });
   }
 

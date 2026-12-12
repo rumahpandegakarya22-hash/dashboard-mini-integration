@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { driveClient, withRetry } from '@/lib/core/google';
 import { rateLimitOk } from '@/lib/core/redis';
-import { bolehBukaBerkas } from '@/lib/core/akses-berkas';
+import { bolehBukaBerkas, bolehBukaJenis } from '@/lib/core/akses-berkas';
+import { ambilBerkas } from '@/lib/core/berkas';
+import { jenisDariId } from '@/lib/url-berkas';
 import { turso } from '@/lib/core/turso';
 
 /**
- * Penyaji berkas Google Drive untuk layar Ops.
+ * Penyaji berkas untuk layar Ops: ID berawalan r2_ dari Cloudflare R2, selain itu fileId Google Drive.
  *
  * Aplikasi penghuni Teman Rara menyimpan lampiran sebagai path relatif
  * `/api/berkas/<fileId>` — path itu milik domain Teman Rara dan tidak bisa
@@ -20,6 +22,13 @@ import { turso } from '@/lib/core/turso';
 
 const MIME_AMAN = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
 
+const headerBerkas = (mime: string, detik: number) => ({
+  'Content-Type': mime,
+  'Content-Disposition': 'inline',
+  'Cache-Control': `private, max-age=${detik}`,
+  'X-Content-Type-Options': 'nosniff'
+});
+
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ fileId: string }> }) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Belum login.' }, { status: 401 });
@@ -31,12 +40,27 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ fil
   if (!/^[A-Za-z0-9_-]{10,120}$/.test(fileId)) {
     return NextResponse.json({ error: 'ID berkas tidak valid.' }, { status: 400 });
   }
+  const jenis = jenisDariId(fileId);
+  if (jenis && !bolehBukaJenis(user.role, jenis)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
   if (!(await rateLimitOk(`berkas:${user.id}`, 400, 300))) {
     return NextResponse.json({ error: 'Terlalu banyak permintaan. Tunggu beberapa menit.' }, { status: 429 });
   }
 
   // Jejak siapa membuka berkas pribadi; gagal mencatat tidak boleh menghalangi.
   await turso().execute({ sql: 'INSERT INTO log_akses_berkas (username, role, file_id) VALUES (?, ?, ?)', args: [user.username, user.role, fileId] }).catch((e) => console.error('[berkas] log gagal:', e));
+
+  if (jenis) {
+    try {
+      const berkas = await ambilBerkas(fileId);
+      if (!berkas) return NextResponse.json({ error: 'Berkas tidak ditemukan.' }, { status: 404 });
+      if (!MIME_AMAN.has(berkas.mime)) return NextResponse.json({ error: 'Tipe berkas tidak didukung.' }, { status: 415 });
+      // Isi satu ID tidak pernah berubah, jadi boleh di-cache lebih lama.
+      return new NextResponse(new Uint8Array(berkas.isi), { headers: headerBerkas(berkas.mime, 3600) });
+    } catch (e) {
+      console.error('[ops/berkas] R2:', e);
+      return NextResponse.json({ error: 'Gagal memuat berkas.' }, { status: 500 });
+    }
+  }
 
   try {
     const meta = await withRetry(() =>
@@ -57,12 +81,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ fil
     );
 
     return new NextResponse(Buffer.from(res.data as ArrayBuffer), {
-      headers: {
-        'Content-Type': mime,
-        'Content-Disposition': 'inline',
-        'Cache-Control': 'private, max-age=60',
-        'X-Content-Type-Options': 'nosniff'
-      }
+      headers: headerBerkas(mime, 60)
     });
   } catch (e: any) {
     const code = e?.code || e?.response?.status;

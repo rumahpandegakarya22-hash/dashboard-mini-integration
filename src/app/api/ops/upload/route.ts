@@ -3,19 +3,19 @@ import { Readable } from 'node:stream';
 import { getSessionUser } from '@/lib/core/auth';
 import { driveClient } from '@/lib/core/google';
 import { rateLimitOk } from '@/lib/core/redis';
-import { bolehUpload } from '@/lib/core/akses-berkas';
+import { bolehUpload, PERAN_UPLOAD } from '@/lib/core/akses-berkas';
+import { berkasAktif, simpanBerkas } from '@/lib/core/berkas';
 
 /**
- * Upload file (bukti foto WO / dokumen) ke Google Drive via Service Account
- * (Mini App Improvement §3). File TIDAK dibuat publik — hanya bisa dibuka akun
- * yang punya akses folder (share folder ke anggota organisasi + service account).
+ * Upload file (bukti foto WO / dokumen) ke Cloudflare R2, atau ke Google Drive selama R2 belum disetel.
+ * File TIDAK dibuat publik.
  * Maks 2 MB; dokumen: jpg / pdf, bukti: png / jpg.
  */
 
 const MAX_BYTES = 2 * 1024 * 1024;
 
 // Dokumen (identitas, kontrak): JPG/PDF. Selain itu dianggap bukti dan wajib gambar.
-// 'penghuni' juga menampung foto kondisi kamar (kamera, JPG).
+// 'penghuni' juga menampung foto kondisi kamar dari form Checkout (kamera, JPG).
 const KIND_DOKUMEN = ['penghuni', 'kontrak', 'work-order-dokumen'];
 const MIME_DOKUMEN: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg' };
 const MIME_BUKTI: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg' };
@@ -54,8 +54,9 @@ export async function POST(req: NextRequest) {
 
   if (!bolehUpload(user.role, kind)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
 
+  const r2 = berkasAktif();
   const folderId = KIND_FOLDERS[kind];
-  if (!folderId) {
+  if (r2 ? !PERAN_UPLOAD[kind] : !folderId) {
     return NextResponse.json(
       { error: `Folder Drive untuk "${kind || '(kosong)'}" belum dikonfigurasi di environment.` },
       { status: 400 }
@@ -78,13 +79,23 @@ export async function POST(req: NextRequest) {
     (file.type === 'application/pdf' && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46);
   if (!sigOk) return NextResponse.json({ error: 'Tipe file tidak valid.' }, { status: 400 });
 
+  if (r2) {
+    try {
+      const id = await simpanBerkas(kind, buf, file.type);
+      return NextResponse.json({ ok: true, url: `/api/ops/berkas/${id}`, fileId: id, fileName: file.name });
+    } catch (e) {
+      console.error('[upload] R2:', e);
+      return NextResponse.json({ error: 'Terjadi kesalahan. Coba lagi.' }, { status: 500 });
+    }
+  }
+
   const safeBase = (file.name.replace(/\.[^.]*$/, '') || 'file').replace(/[^\w\-. ]+/g, '_').slice(0, 80);
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const name = `${stamp}_${user.username}_${safeBase}.${ext}`;
 
   try {
     const res = await driveClient().files.create({
-      requestBody: { name, parents: [folderId] },
+      requestBody: { name, parents: [folderId!] },
       media: { mimeType: file.type, body: Readable.from(buf) },
       fields: 'id, webViewLink',
       supportsAllDrives: true

@@ -4,6 +4,23 @@ import { canAccess, type Role } from './roles';
 const PEMBUKA_BERKAS: Role[] = ['admin', 'finance', 'operasional'];
 export const bolehBukaBerkas = (r: Role): boolean => r === 'owner' || PEMBUKA_BERKAS.includes(r);
 
+/* Berkas R2 membawa jenisnya di ID, jadi hak buka bisa per jenis. Jenis tak terdaftar hanya Owner. */
+const PERAN_BUKA: Record<string, Role[]> = {
+  penghuni: ['admin', 'finance'],
+  kontrak: ['admin', 'finance'],
+  'pembayaran-dp': ['admin', 'finance'],
+  'pembayaran-sewa': ['admin', 'finance'],
+  nota: ['admin', 'finance'],
+  feedback: ['admin'],
+  pelanggaran: ['admin'],
+  'kondisi-kamar': ['admin', 'operasional'],
+  maintenance: ['admin', 'operasional'],
+  cleaning: ['admin', 'operasional'],
+  'work-order': ['admin', 'finance', 'operasional'],
+  'work-order-dokumen': ['admin', 'finance']
+};
+export const bolehBukaJenis = (r: Role, jenis: string): boolean => r === 'owner' || (PERAN_BUKA[jenis] ?? []).includes(r);
+
 /** Jenis unggahan → peran yang boleh mengunggah (Owner selalu boleh). Jenis tak dikenal ditolak. */
 export const PERAN_UPLOAD: Record<string, Role[]> = {
   penghuni: ['admin'],

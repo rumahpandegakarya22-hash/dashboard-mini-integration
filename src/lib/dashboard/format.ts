@@ -13,7 +13,7 @@ import { susun } from '../format-tanggal';
 /** Hanya izinkan http(s)/mailto/tel — blokir javascript:, data:, dll. */
 export const safeUrl = (u: unknown): string => {
   const s = String(u == null ? '' : u).trim();
-  return /^(https?:\/\/|mailto:|tel:)/i.test(s) ? s : '#';
+  return /^(https?:\/\/|mailto:|tel:)/i.test(s) || s.startsWith('/api/ops/berkas/') ? s : '#';
 };
 
 export const initials = (name?: string): string =>

@@ -1,6 +1,7 @@
 import type { Client } from '@libsql/client';
 import { turso } from '../../core/turso';
 import { namaFileDokumen, renameDokumenDrive } from '../../drive-dokumen';
+import { tautanR2 } from '../../url-berkas';
 import type { SubmitContext, SubmitHandler } from '../types';
 
 /* AppendConfig / createAppendHandler (jalur Google Sheets) DIHAPUS pada Wave 4
@@ -33,7 +34,7 @@ export async function saveLampiran(
 ): Promise<string | undefined> {
   const { field = 'lampiran', penamaan } = opts ?? {};
   const url = String(values[field] ?? '').trim();
-  if (!/^https:\/\//.test(url)) return undefined; // tidak ada lampiran / belum terunggah
+  if (!/^https:\/\//.test(url) && !tautanR2(url)) return undefined; // tidak ada lampiran / belum terunggah
 
   /* requestId sama untuk seluruh submit, sedangkan satu modul bisa mengunggah
      lebih dari satu berkas (mis. identitas + kontrak di Penghuni Baru). Tanpa

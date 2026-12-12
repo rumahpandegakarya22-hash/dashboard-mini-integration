@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CircleAlert, ClipboardCheck, LoaderCircle } from 'lucide-react';
 import Modal from './Modal';
-import { urlBerkasDrive } from '@/lib/url-berkas';
+import { urlBuka } from '@/lib/url-berkas';
 import { KONDISI_ITEMS } from '@/lib/kondisi-items';
 import { fmtTanggal } from '@/lib/format-tanggal';
 
@@ -261,7 +261,7 @@ export default function ApprovalKondisiPanel({ fase, userName }: Props) {
                 <div style={{ marginTop: 12 }}>
                   <strong style={{ fontSize: '0.875rem' }}>Foto Kamar:</strong>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
-                    {fotoList.map((url) => urlBerkasDrive(url) ?? url).map((src, i) => (
+                    {fotoList.map((url) => urlBuka(url) ?? url).map((src, i) => (
                       <a key={i} href={src} target="_blank" rel="noopener noreferrer">
                         <img
                           src={src}

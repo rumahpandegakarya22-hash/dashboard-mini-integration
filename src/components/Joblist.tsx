@@ -6,7 +6,7 @@ import { motion, useDragControls, type PanInfo } from 'framer-motion';
 import { BellRing, CircleAlert, ClipboardList, Eye, GripVertical } from 'lucide-react';
 import type { WorkOrderRow } from '@/lib/joblist';
 import Modal from '@/components/Modal';
-import { urlBerkasDrive } from '@/lib/url-berkas';
+import { urlBuka } from '@/lib/url-berkas';
 import OriginSelect from '@/components/ui/OriginSelect';
 import { fmtTanggal } from '@/lib/format-tanggal';
 
@@ -25,7 +25,7 @@ function Prioritas({ nilai }: { nilai: string }) {
 /** Gambar tampil langsung lewat penyaji berkas (seperti preview bukti transfer); PDF cukup tautan. */
 function Lampiran({ url, id }: { url: string; id: number }) {
   const [gagal, setGagal] = useState(false);
-  const src = urlBerkasDrive(url) ?? url;
+  const src = urlBuka(url) ?? url;
   return (
     <a href={src} target="_blank" rel="noopener noreferrer" className="wo-lampiran">
       {/* eslint-disable-next-line @next/next/no-img-element */}
