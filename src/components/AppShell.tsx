@@ -11,8 +11,9 @@ import { useEffect, useState } from 'react';
 import { useClerk } from '@clerk/nextjs';
 import { motion } from 'framer-motion';
 import { NamaPengunggahProvider } from '@/components/PengunggahContext';
-import { ChevronLeft, House, LoaderCircle, LogOut, Menu, Settings, ShieldCheck, LayoutDashboard, Package } from 'lucide-react';
-import { DIVISION_GROUPS, NAV_TEMAN_RARA, NAV_LANDING_PAGE, NAV_RIWAYAT_BAYAR, NAV_PENGATURAN, NAV_PENGHUNI, NAV_CHECKIN, NAV_CHECKOUT, NAV_LAPORAN_KEUANGAN, NAV_STATUS_KAMAR, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO, moduleIcon } from './module-icons';
+import { ChevronDown, ChevronLeft, House, LoaderCircle, LogOut, Menu, Settings, ShieldCheck, LayoutDashboard, Package } from 'lucide-react';
+import { NAV_TEMAN_RARA, NAV_LANDING_PAGE, NAV_RIWAYAT_BAYAR, NAV_PENGATURAN, NAV_PENGHUNI, NAV_CHECKIN, NAV_CHECKOUT, NAV_LAPORAN_KEUANGAN, NAV_STATUS_KAMAR, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO } from './module-icons';
+import { buildSections, type NavModule } from './nav-sections';
 import { MEREK } from '@/config/merek';
 
 /** Item sidebar dengan pil aktif yang meluncur (layoutId bersama) — pola
@@ -51,9 +52,23 @@ function SideLink({
   );
 }
 
-export interface NavModule {
-  id: string;
-  title: string;
+export type { NavModule };
+
+const NAV_COLLAPSE_KEY = 'ops-nav-collapsed';
+
+/** Grup menu yang bisa diciutkan; tombol panah di kiri judul. Isi diciutkan dengan transisi tinggi (grid 0fr/1fr). */
+function SideSection({ label, collapsed, onToggle, children }: { label: string; collapsed: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <div className={collapsed ? 'side-section collapsed' : 'side-section'}>
+      <button type="button" className="side-group-toggle" aria-expanded={!collapsed} onClick={onToggle}>
+        <ChevronDown size={14} aria-hidden className="side-group-chevron" />
+        {label}
+      </button>
+      <div className="side-section-body" inert={collapsed}>
+        <div>{children}</div>
+      </div>
+    </div>
+  );
 }
 
 interface Props {
@@ -109,10 +124,24 @@ export default function AppShell({ userName, roleLabel, isOwner, canKelola, canF
         : activeModule?.title ?? MEREK.nama;
   const initial = (userName.trim()[0] || '?').toUpperCase();
 
-  const groups = DIVISION_GROUPS.map((g) => ({
-    label: g.label,
-    items: g.ids.map((id) => modules.find((m) => m.id === id)).filter((m): m is NavModule => !!m)
-  })).filter((g) => g.items.length > 0);
+  const sections = buildSections(modules, { isOwner, canKelola, canFinance, canRiwayatBayar, canInspeksi, canKamar, canRisiko, canPreForm });
+
+  // Bagian menu yang diciutkan, diingat per perangkat.
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try {
+      setCollapsed(JSON.parse(localStorage.getItem(NAV_COLLAPSE_KEY) || '{}'));
+    } catch {}
+  }, []);
+  function toggle(key: string) {
+    setCollapsed((c) => {
+      const next = { ...c, [key]: !c[key] };
+      try {
+        localStorage.setItem(NAV_COLLAPSE_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }
 
   async function logout() {
     setLoggingOut(true);
@@ -142,112 +171,15 @@ export default function AppShell({ userName, roleLabel, isOwner, canKelola, canF
             Beranda
           </SideLink>
 
-          {/* Ubah Data Penghuni di bawah grup Administrasi */}
-          {groups.map((g) => (
-            <div key={g.label}>
-              {groups.length > 1 && <div className="side-group-label">{g.label}</div>}
-              {g.items.map((m) => {
-                const Icon = moduleIcon(m.id);
-                const active = pathname === `/ops/m/${m.id}`;
-                return (
-                  <SideLink key={m.id} href={`/ops/m/${m.id}`} active={active} icon={Icon}>
-                    {m.title}
-                  </SideLink>
-                );
-              })}
-              {/* Ubah Data Penghuni tampil setelah grup Administrasi */}
-              {g.label === 'Administrasi' && canKelola && (
-                <SideLink href={NAV_PENGHUNI.href} active={pathname.startsWith(NAV_PENGHUNI.href)} icon={NAV_PENGHUNI.icon}>
-                  {NAV_PENGHUNI.label}
+          {sections.map((sec) => (
+            <SideSection key={sec.key} label={sec.label} collapsed={!!collapsed[sec.key]} onToggle={() => toggle(sec.key)}>
+              {sec.items.map((n) => (
+                <SideLink key={n.href} href={n.href} active={n.href.startsWith('/ops/m/') ? pathname === n.href : pathname.startsWith(n.href)} icon={n.icon}>
+                  {n.label}
                 </SideLink>
-              )}
-            </div>
+              ))}
+            </SideSection>
           ))}
-
-          {canKelola && (
-            <div>
-              <div className="side-group-label">Teman Rara</div>
-              {NAV_TEMAN_RARA.map((n) => {
-                const Icon = n.icon;
-                return (
-                  <SideLink key={n.href} href={n.href} active={pathname.startsWith(n.href)} icon={Icon}>
-                    {n.label}
-                  </SideLink>
-                );
-              })}
-            </div>
-          )}
-
-          {canRiwayatBayar && (
-            <div>
-              <div className="side-group-label">Laporan</div>
-              <SideLink href={NAV_RIWAYAT_BAYAR.href} active={pathname.startsWith(NAV_RIWAYAT_BAYAR.href)} icon={NAV_RIWAYAT_BAYAR.icon}>
-                {NAV_RIWAYAT_BAYAR.label}
-              </SideLink>
-              <SideLink href={NAV_LAPORAN_KEUANGAN.href} active={pathname.startsWith(NAV_LAPORAN_KEUANGAN.href)} icon={NAV_LAPORAN_KEUANGAN.icon}>
-                {NAV_LAPORAN_KEUANGAN.label}
-              </SideLink>
-            </div>
-          )}
-
-          {canKelola && (
-            <div>
-              <div className="side-group-label">Komunikasi</div>
-              <SideLink href={NAV_DRAFT_INFO.href} active={pathname.startsWith(NAV_DRAFT_INFO.href)} icon={NAV_DRAFT_INFO.icon}>
-                {NAV_DRAFT_INFO.label}
-              </SideLink>
-            </div>
-          )}
-
-          {(canKamar || canRisiko) && (
-            <div>
-              <div className="side-group-label">Kamar</div>
-              {canKamar && (
-                <SideLink href={NAV_STATUS_KAMAR.href} active={pathname.startsWith(NAV_STATUS_KAMAR.href)} icon={NAV_STATUS_KAMAR.icon}>
-                  {NAV_STATUS_KAMAR.label}
-                </SideLink>
-              )}
-              {canRisiko && (
-                <SideLink href={NAV_RISIKO_PERAWATAN.href} active={pathname.startsWith(NAV_RISIKO_PERAWATAN.href)} icon={NAV_RISIKO_PERAWATAN.icon}>
-                  {NAV_RISIKO_PERAWATAN.label}
-                </SideLink>
-              )}
-            </div>
-          )}
-
-          {canInspeksi && (
-            <div>
-              <div className="side-group-label">Check-in</div>
-              {NAV_CHECKIN.filter((n) => (!n.adminOnly || canKelola) && (!n.preForm || canPreForm)).map((n) => (
-                <SideLink key={n.href} href={n.href} active={pathname.startsWith(n.href)} icon={n.icon}>
-                  {n.label}
-                </SideLink>
-              ))}
-            </div>
-          )}
-
-          {canInspeksi && (
-            <div>
-              <div className="side-group-label">Check-out</div>
-              {NAV_CHECKOUT.filter((n) => (!n.adminOnly || canKelola) && (!n.preForm || canPreForm)).map((n) => (
-                <SideLink key={n.href} href={n.href} active={pathname.startsWith(n.href)} icon={n.icon}>
-                  {n.label}
-                </SideLink>
-              ))}
-            </div>
-          )}
-
-          {/* BARU: grup Pengaturan */}
-          {(canKelola || canFinance) && (
-            <div>
-              <div className="side-group-label">Pengaturan</div>
-              {NAV_PENGATURAN.filter((n) => (n.ownerOnly ? isOwner : n.akses === 'finance' ? canFinance : n.akses === 'both' ? canKelola || canFinance : canKelola)).map((n) => (
-                <SideLink key={n.href} href={n.href} active={pathname.startsWith(n.href)} icon={n.icon}>
-                  {n.label}
-                </SideLink>
-              ))}
-            </div>
-          )}
 
           {/* Navigasi silang (§9 Fase 5.2) — hanya bila akun ini punya akses
               Dashboard, supaya tidak menawarkan pintu yang terkunci. */}

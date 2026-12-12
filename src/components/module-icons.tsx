@@ -80,8 +80,9 @@ export const DIVISION_GROUPS: { label: string; ids: string[] }[] = [
   { label: 'Umum', ids: ['daily-task'] },
   {
     label: 'Administrasi',
-    ids: ['pembayaran-sewa', 'aktivitas-finansial', 'feedback', 'kepuasan-penghuni']
+    ids: ['pembayaran-sewa', 'feedback', 'kepuasan-penghuni']
   },
+  { label: 'Keuangan', ids: ['aktivitas-finansial'] },
   { label: 'Tata Tertib & Keselamatan', ids: ['pelanggaran-peraturan', 'kecelakaan-kerja'] },
   { label: 'Sales', ids: ['survey', 'tambah-waiting-list'] },
   { label: 'Marketing', ids: ['leads', 'konten', 'promosi'] },
