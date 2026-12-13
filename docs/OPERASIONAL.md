@@ -43,7 +43,7 @@ Saat serah-terima ke pembeli, semua kunci di atas harus dibuat baru oleh pembeli
 
 1. Calon staf mendaftar di `/sign-up`. Statusnya `pending`.
 2. Owner menyetujui dan menentukan peran di halaman admin pengguna.
-3. Owner dan Admin Finance wajib 2FA pada login pertama.
+3. 2FA sedang dimatikan (`DUA_FAKTOR_AKTIF` di `src/lib/core/auth.ts`).
 4. Staf keluar: ubah statusnya jadi nonaktif di halaman yang sama dan hapus akunnya di Clerk bila perlu.
 
 Peran: owner, pengawas, admin_finance, operasional, sales, marketing. Matriks akses ada di `src/config/dashboard-access.ts` dan `src/lib/core/auth.ts`.

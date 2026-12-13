@@ -42,7 +42,7 @@ Perintah pertama membuat tabel, trigger, bagan akun, aturan pelanggaran, dan kam
 
 1. Buka `/sign-up` dan daftar.
 2. `npx tsx scripts/bootstrap-owner.ts <username>`.
-3. Masuk. Owner dan Admin Finance **wajib** mengaktifkan 2FA (Google Authenticator) pada login pertama.
+3. Masuk. 2FA sedang dimatikan (`DUA_FAKTOR_AKTIF` di `src/lib/core/auth.ts`); bila dinyalakan, Owner, Admin, dan Finance wajib mengaktifkannya pada login pertama.
 
 ## 6. Isi data usaha
 
