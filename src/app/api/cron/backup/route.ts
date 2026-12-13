@@ -10,8 +10,6 @@ import { setConfig } from '@/lib/app-config';
 export const maxDuration = 300;
 export const dynamic = 'force-dynamic';
 
-const SIMPAN = 30; // jumlah backup terbaru per database yang disimpan di Drive
-
 const TARGET = [
   { nama: 'utama', url: process.env.TURSO_DATABASE_URL, token: process.env.TURSO_AUTH_TOKEN },
   { nama: 'inventory', url: process.env.INVENTORY_DATABASE_URL, token: process.env.INVENTORY_AUTH_TOKEN }
@@ -33,21 +31,26 @@ export async function GET(req: NextRequest) {
     const db = createClient({ url: t.url, authToken: t.token });
     try {
       const { sql, tabel, baris } = await dumpSql(db, t.nama);
-      const tgl = new Date().toISOString().slice(0, 10);
-      await withRetry(() =>
-        drive.files.create({
-          requestBody: { name: `${t.nama}-${tgl}.sql.gz.enc`, parents: [folder] },
-          media: { mimeType: 'application/octet-stream', body: Readable.from(enkripsi(sql)) },
-          fields: 'id'
-        })
-      );
-      const lama = await drive.files.list({
-        q: `'${folder}' in parents and name contains '${t.nama}-' and trashed = false`,
-        orderBy: 'name desc',
-        fields: 'files(id)',
+      /* Satu berkas per database, ditimpa tiap kali. Versi sebelumnya masih bisa diambil dari
+         "Kelola versi" di Drive (disimpan Google sekitar 30 hari). */
+      const nama = `${t.nama}.sql.gz.enc`;
+      const polaLama = new RegExp(`^${t.nama}(-\\d{4}-\\d{2}-\\d{2})?\\.sql\\.gz\\.enc$`);
+      const ada = await drive.files.list({
+        q: `'${folder}' in parents and name contains '${t.nama}' and trashed = false`,
+        fields: 'files(id,name)',
         pageSize: 200
       });
-      for (const f of (lama.data.files ?? []).slice(SIMPAN)) await drive.files.delete({ fileId: f.id! });
+      const [pertama, ...sisa] = (ada.data.files ?? [])
+        .filter((f) => polaLama.test(f.name ?? ''))
+        .sort((x, y) => Number(y.name === nama) - Number(x.name === nama));
+      const media = () => ({ mimeType: 'application/octet-stream', body: Readable.from(enkripsi(sql)) });
+      await withRetry(() =>
+        pertama
+          ? drive.files.update({ fileId: pertama.id!, requestBody: { name: nama }, media: media(), fields: 'id' })
+          : drive.files.create({ requestBody: { name: nama, parents: [folder] }, media: media(), fields: 'id' })
+      );
+      // Berkas bertanggal dari skema lama dibuang setelah yang baru aman tersimpan.
+      for (const f of sisa) await drive.files.delete({ fileId: f.id! });
       hasil[t.nama] = `${tabel} tabel, ${baris} baris`;
     } catch (e) {
       console.error('[backup]', t.nama, e);

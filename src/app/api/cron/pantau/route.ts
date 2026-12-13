@@ -9,7 +9,7 @@ import { MEREK } from '@/config/merek';
 
 export const dynamic = 'force-dynamic';
 
-const BATAS_BACKUP_JAM = 36;
+const BATAS_BACKUP_JAM = 8 * 24; // backup mingguan
 
 /** Harian: terapkan retensi, cek backup masih segar, kabari Telegram bila ada yang perlu tindakan. */
 export async function GET(req: NextRequest) {

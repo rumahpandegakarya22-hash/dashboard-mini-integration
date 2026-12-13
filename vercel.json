@@ -10,7 +10,7 @@
     },
     {
       "path": "/api/cron/backup",
-      "schedule": "0 19 * * *"
+      "schedule": "0 19 * * 6"
     },
     {
       "path": "/api/cron/pantau",

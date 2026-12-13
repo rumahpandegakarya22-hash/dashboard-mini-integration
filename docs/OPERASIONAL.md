@@ -6,8 +6,8 @@ Untuk Owner / admin teknis. Semua perintah dijalankan dari folder proyek dengan 
 
 | Cron (Vercel) | Fungsi |
 |---|---|
-| `/api/cron/backup` 19:00 UTC | dump terenkripsi ke Drive, simpan 30 terbaru |
-| `/api/cron/pantau` 20:30 UTC | retensi data, cek backup < 36 jam, kabar ke Telegram bila ada masalah |
+| `/api/cron/backup` Sabtu 19:00 UTC (Minggu 02.00 WIB) | dump terenkripsi ke Drive, satu berkas per database, ditimpa |
+| `/api/cron/pantau` 20:30 UTC | retensi data, cek backup < 8 hari, kabar ke Telegram bila ada masalah |
 | `/api/cron/pengingat-tagihan` | pengingat tagihan ke Telegram |
 | `/api/cron/laporan-bulanan` | laporan keuangan bulanan |
 
@@ -19,7 +19,7 @@ Cek cepat: `GET /api/health` harus `{"ok":true,"db":true,"redis":true}`. Pantau 
 2. `BACKUP_KEY=<kunci 64 hex> npx tsx scripts/pulihkan-backup.ts file.enc hasil.sql`
 3. Buat database Turso baru: `turso db create nama-kost-pulih`, lalu muat: `turso db shell nama-kost-pulih < hasil.sql`.
 4. Arahkan `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel ke database baru, deploy ulang.
-5. Cek `/api/health` dan buka dashboard. Data setelah backup terakhir hilang (maksimal 24 jam).
+5. Cek `/api/health` dan buka dashboard. Data setelah backup terakhir hilang (maksimal 7 hari). Versi sebelumnya ada di "Kelola versi" di Drive, sekitar 30 hari.
 
 **Latih langkah ini minimal sekali per setengah tahun.** Backup yang belum pernah dipulihkan belum terbukti.
 
