@@ -1,7 +1,8 @@
 import { getSessionUser } from '@/lib/core/auth';
-import { canAccess, isAdmin, isFinance, canUsePreForm, ROLE_LABEL } from '@/lib/core/roles';
+import { canAccess, isAdmin, isFinance, canUsePreForm, ROLE_LABEL, ASAL_PENGAJUAN } from '@/lib/core/roles';
 import { MODULES } from '@/lib/modules/registry';
-import { getJoblist, joblistDivisi } from '@/lib/joblist';
+import { getJoblist, getPengajuan, joblistDivisi } from '@/lib/joblist';
+import PengajuanSaya from '@/components/PengajuanSaya';
 import HomeGreeting from '@/components/HomeGreeting';
 import HomeMenu from '@/components/HomeMenu';
 import Joblist from '@/components/Joblist';
@@ -32,6 +33,14 @@ export default async function HomePage() {
     if (punyaWo) joblistRows = await getJoblist(divisi, user.role === 'owner');
   } catch (e) {
     console.error('[joblist] gagal membaca work_orders:', e);
+  }
+
+  let pengajuan: typeof joblistRows = [];
+  const asal = ASAL_PENGAJUAN[user.role];
+  try {
+    if (asal) pengajuan = await getPengajuan([asal]);
+  } catch (e) {
+    console.error('[joblist] gagal membaca pengajuan:', e);
   }
 
   // Data tagihan (termasuk nomor HP) hanya dibaca untuk role yang berhak.
@@ -66,6 +75,7 @@ export default async function HomePage() {
           ]}
         />
       )}
+      <PengajuanSaya rows={pengajuan} />
       {punyaWo && (
         <Joblist
           rows={joblistRows}

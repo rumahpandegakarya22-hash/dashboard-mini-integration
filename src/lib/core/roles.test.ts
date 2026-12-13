@@ -69,3 +69,8 @@ test('canUsePreForm: hanya owner dan operasional', async () => {
   for (const r of ['owner', 'operasional'] as const) assert.equal(canUsePreForm(r), true, r);
   for (const r of ['pengawas', 'admin', 'finance', 'sales', 'marketing'] as const) assert.equal(canUsePreForm(r), false, r);
 });
+
+test('Pengajuan ke Owner: untuk Operasional, Sales, Marketing; bukan untuk Owner sendiri', () => {
+  for (const r of ['operasional', 'sales', 'marketing'] as const) assert.equal(canAccess(r, 'pengajuan-owner'), true, r);
+  for (const r of ['owner', 'admin', 'finance'] as const) assert.equal(canAccess(r, 'pengajuan-owner'), false, r);
+});

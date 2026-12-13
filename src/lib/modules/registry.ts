@@ -1257,6 +1257,20 @@ function makeWorkOrderModules(): ModuleMeta[] {
         })
     },
     { id: 'wo-inspeksi', title: 'Input Work Order', ready: true, fields: fieldsFor(['Cleaning', 'Maintenance']) },
-    { id: 'wo-cleaning', title: 'Input Work Order', ready: true, fields: fieldsFor(['Maintenance', 'Inspeksi']) }
+    { id: 'wo-cleaning', title: 'Input Work Order', ready: true, fields: fieldsFor(['Maintenance', 'Inspeksi']) },
+    {
+      id: 'pengajuan-owner',
+      title: 'Pengajuan ke Owner',
+      ready: true,
+      fields: fieldsFor([])
+        .filter((f) => f.name !== 'kamar' && f.name !== 'tujuanDivisi')
+        .map((f): FieldDef => {
+          if (f.name === 'petugas') return { ...f, label: 'Nama Pengaju', placeholder: 'Nama Anda' };
+          if (f.name === 'lokasiItem') return { ...f, label: 'Perihal', placeholder: 'Contoh: Beli alat pel baru' };
+          if (f.name === 'kategori') return { ...f, options: ['Keuangan', 'Dokumen', 'Lainnya'].map((v) => ({ value: v, label: v })) };
+          if (f.name === 'buktiFoto') return { ...f, label: 'Lampiran Dokumen', kamera: false, uploadKind: 'pengajuan', accept: 'application/pdf,image/jpeg', placeholder: 'Unggah dokumen (JPG/PDF)' };
+          return f;
+        })
+    }
   ];
 }

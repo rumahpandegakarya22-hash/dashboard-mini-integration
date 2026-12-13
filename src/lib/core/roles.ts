@@ -73,6 +73,7 @@ export const MODULE_ACCESS: Record<string, Role[]> = {
   'wo-admin': ['admin', 'finance'],
   'wo-inspeksi': ['operasional'],
   'wo-cleaning': ['operasional'],
+  'pengajuan-owner': ['operasional', 'sales', 'marketing'],
   'pemakaian-stok-cleaning': ['operasional'],
   'pemakaian-stok-maintenance': ['operasional'],
   'pelanggaran-peraturan': ['admin'],
@@ -82,9 +83,15 @@ export const MODULE_ACCESS: Record<string, Role[]> = {
 };
 
 export function canAccess(role: Role, moduleId: string): boolean {
-  if (role === 'owner') return true;
+  // Owner tidak mengajukan persetujuan ke dirinya sendiri.
+  if (role === 'owner') return moduleId !== 'pengajuan-owner';
   return (MODULE_ACCESS[moduleId] || []).includes(role);
 }
+
+/** Nilai work_orders.divisi_asal untuk pengajuan ke Owner. Admin/Finance mengajukan lewat form Work Order. */
+export const ASAL_PENGAJUAN: Partial<Record<Role, string>> = {
+  admin: 'Admin', finance: 'Finance', operasional: 'Operasional', sales: 'Sales', marketing: 'Marketing'
+};
 
 /**
  * Divisi di DB (work_orders.tujuan_divisi, dst.) yang ditangani tiap role.

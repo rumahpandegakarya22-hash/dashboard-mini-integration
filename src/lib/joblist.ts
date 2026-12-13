@@ -2,7 +2,7 @@
 // Alur status: Pending (Masuk) → In Progress (Dikerjakan, PIC otomatis) → Complete (Selesai).
 // Ubah status khusus divisi tujuan. Owner mengerjakan WO tujuan 'Owner' dan memantau yang prioritas tinggi.
 
-import type { Client } from '@libsql/client';
+import type { Client, Row } from '@libsql/client';
 import { turso, TASK_STATUS } from './core/turso';
 import { ROLE_DIVISI, type Role } from './core/roles';
 import { pastikanSkema, sinkronMaintenanceWo } from './kamar-maintenance';
@@ -25,7 +25,10 @@ export interface WorkOrderRow {
   status: string;
   nominal: number | null; // biaya maintenance (WO tujuan Finance) — dikonversi Finance jadi pengeluaran
   refTiket: string | null; // id_tiket maintenance asal (audit trail)
-  diubah: string; // untuk mengurutkan kolom Selesai
+  diubah: string;
+  sisaHari: number | null;
+  keputusan: string | null;
+  alasan: string | null; // untuk mengurutkan kolom Selesai
 }
 
 /** Divisi yang joblist-nya dikerjakan role ini. */
@@ -33,23 +36,30 @@ export function joblistDivisi(role: Role): string[] {
   return ROLE_DIVISI[role] ?? [];
 }
 
-/** pantau (Owner): selain tugas sendiri, ikut yang prioritas Tinggi/Darurat dari semua divisi. */
+// Sisa hari ke deadline menurut tanggal WIB; negatif = lewat.
+const SISA_HARI = "CAST(julianday(date(target_deadline)) - julianday(date('now', '+7 hours')) AS INTEGER)";
+
+const PILIH = `SELECT id, tanggal_input, petugas, divisi_asal, lokasi_item, kategori, deskripsi,
+                       prioritas, tujuan_divisi, target_deadline, catatan, bukti_foto_url, pic, completed_by, status,
+                       nominal, ref_tiket, keputusan, alasan_keputusan, COALESCE(updated_at, tanggal_input) AS diubah, ${SISA_HARI} AS sisa_hari
+                FROM work_orders`;
+
+/** pantau (Owner): selain tugas sendiri, ikut dari semua divisi yang prioritas Tinggi/Darurat, H-2, atau lewat deadline. */
 export async function getJoblist(divisi: string[], pantau = false, db: Client = turso()): Promise<WorkOrderRow[]> {
   if (!divisi.length) return [];
-  const base = `SELECT id, tanggal_input, petugas, divisi_asal, lokasi_item, kategori, deskripsi,
-                       prioritas, tujuan_divisi, target_deadline, catatan, bukti_foto_url, pic, completed_by, status,
-                       nominal, ref_tiket, COALESCE(updated_at, tanggal_input) AS diubah
-                FROM work_orders`;
   const order = `ORDER BY CASE status WHEN 'Pending' THEN 0 WHEN 'In Progress' THEN 1 ELSE 2 END,
                           CASE prioritas WHEN 'Darurat' THEN 0 WHEN 'Tinggi' THEN 1 WHEN 'Sedang' THEN 2 ELSE 3 END,
                           COALESCE(target_deadline, '9999') ASC, id DESC`;
   // Pekerjaan selesai hilang dari beranda setelah 7 hari.
   const res = await db.execute({
-    sql: `${base} WHERE (status <> 'Complete' OR COALESCE(updated_at, tanggal_input) >= datetime('now', '-7 days'))
-            AND (tujuan_divisi IN (${divisi.map(() => '?').join(',')})${pantau ? " OR prioritas IN ('Tinggi','Darurat')" : ''}) ${order} LIMIT 200`,
+    sql: `${PILIH} WHERE (status <> 'Complete' OR COALESCE(updated_at, tanggal_input) >= datetime('now', '-7 days'))
+            AND (tujuan_divisi IN (${divisi.map(() => '?').join(',')})${pantau ? ` OR prioritas IN ('Tinggi','Darurat') OR ${SISA_HARI} <= 2` : ''}) ${order} LIMIT 200`,
     args: divisi
   });
-  return res.rows.map((r) => ({
+  return res.rows.map(keBaris);
+}
+
+const keBaris = (r: Row): WorkOrderRow => ({
     id: Number(r.id),
     tanggalInput: String(r.tanggal_input ?? ''),
     petugas: String(r.petugas ?? ''),
@@ -67,8 +77,36 @@ export async function getJoblist(divisi: string[], pantau = false, db: Client = 
     status: String(r.status ?? ''),
     nominal: r.nominal == null ? null : Number(r.nominal),
     refTiket: r.ref_tiket == null ? null : String(r.ref_tiket),
-    diubah: String(r.diubah ?? '')
-  }));
+    diubah: String(r.diubah ?? ''),
+    sisaHari: r.sisa_hari == null ? null : Number(r.sisa_hari),
+    keputusan: r.keputusan == null ? null : String(r.keputusan),
+    alasan: r.alasan_keputusan == null ? null : String(r.alasan_keputusan)
+});
+
+/** Work order yang diajukan divisi ini ke Owner: yang menunggu, plus hasil 7 hari terakhir. */
+export async function getPengajuan(divisi: string[], db: Client = turso()): Promise<WorkOrderRow[]> {
+  if (!divisi.length) return [];
+  const res = await db.execute({
+    sql: `${PILIH} WHERE tujuan_divisi = 'Owner' AND divisi_asal IN (${divisi.map(() => '?').join(',')})
+            AND (status <> 'Complete' OR COALESCE(updated_at, tanggal_input) >= datetime('now', '-7 days'))
+          ORDER BY id DESC LIMIT 20`,
+    args: divisi
+  });
+  return res.rows.map(keBaris);
+}
+
+/** Setujui/Tolak oleh Owner. Sekali saja: false kalau bukan WO untuk Owner atau sudah selesai. */
+export async function putuskanWo(id: number, keputusan: string, alasan: string, role: Role, userName: string, db: Client = turso()): Promise<boolean> {
+  if (role !== 'owner') throw new Error('Hanya Owner yang bisa menyetujui atau menolak.');
+  if (keputusan !== 'Disetujui' && keputusan !== 'Ditolak') throw new Error(`Keputusan tidak valid: "${keputusan}".`);
+  const isi = alasan.trim().slice(0, 500);
+  if (keputusan === 'Ditolak' && !isi) throw new Error('Alasan penolakan wajib diisi.');
+  const res = await db.execute({
+    sql: `UPDATE work_orders SET status = 'Complete', keputusan = ?, alasan_keputusan = ?, completed_by = ?, updated_at = CURRENT_TIMESTAMP
+          WHERE id = ? AND tujuan_divisi = 'Owner' AND status <> 'Complete'`,
+    args: [keputusan, isi || null, userName, id]
+  });
+  return res.rowsAffected > 0;
 }
 
 /**
@@ -88,8 +126,9 @@ export async function updateWoStatus(id: number, status: string, role: Role, use
               pic = CASE WHEN ? = 'In Progress' THEN ? ELSE pic END,
               completed_by = CASE WHEN ? = 'Complete' THEN ? ELSE NULL END,
               updated_at = CURRENT_TIMESTAMP
-          WHERE id = ? AND tujuan_divisi IN (${divisi.map(() => '?').join(',')})`,
-    args: [status, status, userName, status, userName, id, ...divisi]
+          WHERE id = ? AND tujuan_divisi IN (${divisi.map(() => '?').join(',')})
+            AND (tujuan_divisi <> 'Owner' OR (keputusan IS NULL AND ? <> 'Complete'))`,
+    args: [status, status, userName, status, userName, id, ...divisi, status]
   });
   if (res.rowsAffected === 0) return false;
 

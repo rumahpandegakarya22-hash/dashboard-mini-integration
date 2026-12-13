@@ -178,10 +178,10 @@ function workOrderEdit(...asal: string[]): CustomEditCfg {
         sql: `UPDATE work_orders SET tanggal_input = ?, petugas = ?, lokasi_item = ?, kategori = ?, deskripsi = ?,
                      prioritas = ?, tujuan_divisi = ?, target_deadline = ?, catatan = ?, bukti_foto_url = ?, no_kamar = ?,
                      updated_at = CASE WHEN status = 'Complete' THEN updated_at ELSE CURRENT_TIMESTAMP END
-              WHERE id = ? AND divisi_asal IN (${tanya})`,
+              WHERE id = ? AND keputusan IS NULL AND divisi_asal IN (${tanya})`,
         args: [tanggalInput, petugas, lokasiItem, kategori, deskripsi, prioritas, tujuanDivisi, targetDeadline, catatan, buktiFotoUrl, noKamar, Number(ref), ...asal]
       });
-      if (res.rowsAffected === 0) throw new Error('Work order tidak ditemukan / bukan milik divisi ini.');
+      if (res.rowsAffected === 0) throw new Error('Work order tidak ditemukan, bukan milik divisi ini, atau sudah diputuskan Owner.');
       const st = await turso().execute({ sql: 'SELECT status FROM work_orders WHERE id = ?', args: [Number(ref)] });
       await sinkronMaintenanceWo({ id: Number(ref), noKamar, tujuanDivisi, status: String(st.rows[0]?.status ?? 'Pending') });
     }

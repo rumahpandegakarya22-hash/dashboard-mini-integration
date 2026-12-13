@@ -115,6 +115,7 @@ function Kartu({ r, bisaGeser, onLepas, onDetail }: {
       <div className="wo-kartu-baris">
         <strong>{r.lokasiItem}</strong>
         <Prioritas nilai={r.prioritas} />
+        {r.keputusan && <span className={`prio-badge ${r.keputusan === 'Ditolak' ? 'hot' : ''}`}>{r.keputusan}</span>}
       </div>
       <div className="wo-kartu-baris muted">
         <span>{r.petugas} · {r.divisiAsal}</span>
@@ -131,7 +132,7 @@ function Kartu({ r, bisaGeser, onLepas, onDetail }: {
 /**
  * Work order di beranda: logbook (kiri) dan papan kartu Masuk/Dikerjakan/Selesai (kanan).
  * Papan hanya berisi tugas divisi sendiri. Logbook untuk Operasional (divisinya) dan Owner
- * (pantau: prioritas tinggi divisi lain yang belum selesai, tanpa mengubah status).
+ * (pantau: pekerjaan divisi lain yang belum selesai dan prioritas tinggi, H-2, atau lewat deadline).
  */
 export default function Joblist({ rows, divisi, pantau, logbook, bisaCatatBiaya }: {
   rows: WorkOrderRow[];
@@ -157,9 +158,33 @@ export default function Joblist({ rows, divisi, pantau, logbook, bisaCatatBiaya 
   const papan = semua.filter((r) => milik(r) && (pantau || !saring || r.tujuanDivisi === saring));
   const masuk = papan.filter((r) => r.status === 'Pending').length;
   const detail = semua.find((r) => r.id === detailId) ?? null;
+  const [alasan, setAlasan] = useState('');
+  useEffect(() => setAlasan(''), [detailId]);
+
+  async function putuskan(id: number, keputusan: 'Disetujui' | 'Ditolak') {
+    if (keputusan === 'Ditolak' && !alasan.trim()) return setError('Isi alasan penolakan.');
+    if (!window.confirm(keputusan === 'Ditolak' ? 'Tolak pengajuan ini?' : 'Setujui pengajuan ini?')) return;
+    setError('');
+    try {
+      const res = await fetch('/api/ops/joblist/keputusan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, keputusan, alasan })
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal menyimpan keputusan.');
+      setDetailId(null);
+      router.refresh();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Gagal menyimpan keputusan.');
+    }
+  }
 
   async function ubahStatus(id: number, status: string) {
-    if (semua.find((r) => r.id === id)?.status === status) return;
+    const r = semua.find((x) => x.id === id);
+    if (r?.status === status) return;
+    // Pengajuan ke Owner selesai lewat Setujui/Tolak, bukan digeser.
+    if (status === 'Complete' && r?.tujuanDivisi === 'Owner') return setDetailId(id);
     if (status === 'Complete' && !window.confirm('Tandai pekerjaan ini selesai?')) return;
     setError('');
     setPindah((p) => ({ ...p, [id]: status }));
@@ -215,7 +240,7 @@ export default function Joblist({ rows, divisi, pantau, logbook, bisaCatatBiaya 
       <div className={`wo-beranda ${logbook ? 'dua' : ''}`}>
         {logbook && (
           <section aria-label="Logbook Work Order">
-            <h2 className="section-title">Logbook Work Order{pantau && <span className="muted wo-catatan"> · prioritas Tinggi & Darurat</span>}</h2>
+            <h2 className="section-title">Logbook Work Order{pantau && <span className="muted wo-catatan"> · prioritas tinggi & deadline dekat</span>}</h2>
             <div className="card wo-logbook">
               {buku.length === 0 ? (
                 <p className="muted wo-kosong"><ClipboardList size={16} /> Belum ada work order.</p>
@@ -233,7 +258,12 @@ export default function Joblist({ rows, divisi, pantau, logbook, bisaCatatBiaya 
                         </td>
                         <td>{r.divisiAsal}</td>
                         <td><Prioritas nilai={r.prioritas} /></td>
-                        <td>{fmtTanggal(r.targetDeadline)}</td>
+                        <td>
+                          {fmtTanggal(r.targetDeadline)}
+                          {pantau && r.sisaHari != null && r.sisaHari <= 2 && (
+                            <div><span className="prio-badge hot">{r.sisaHari < 0 ? `Lewat ${-r.sisaHari} hari` : r.sisaHari === 0 ? 'Hari ini' : `H-${r.sisaHari}`}</span></div>
+                          )}
+                        </td>
                         <td>
                           <button type="button" className="btn secondary tabel" onClick={() => setDetailId(r.id)}>Detail</button>
                         </td>
@@ -256,7 +286,7 @@ export default function Joblist({ rows, divisi, pantau, logbook, bisaCatatBiaya 
                 <div key={status} ref={(el) => { kolomRef.current[status] = el; }} className="wo-kolom">
                   <h3>{judul} <span className="muted">{isi.length}</span></h3>
                   {isi.map((r) => (
-                    <Kartu key={r.id} r={r} bisaGeser onLepas={(info) => lepas(r.id, info)} onDetail={() => setDetailId(r.id)} />
+                    <Kartu key={r.id} r={r} bisaGeser={!r.keputusan} onLepas={(info) => lepas(r.id, info)} onDetail={() => setDetailId(r.id)} />
                   ))}
                   {isi.length === 0 && <p className="muted wo-kosong">Kosong</p>}
                 </div>
@@ -277,6 +307,8 @@ export default function Joblist({ rows, divisi, pantau, logbook, bisaCatatBiaya 
               ['Untuk', detail.tujuanDivisi],
               ['Tanggal input', fmtTanggal(detail.tanggalInput)],
               ['Deadline', fmtTanggal(detail.targetDeadline)],
+              ['Keputusan', detail.keputusan],
+              ['Alasan', detail.alasan],
               ['PIC', detail.pic],
               ['Diselesaikan oleh', detail.completedBy],
               ['Biaya', detail.nominal ? `Rp${detail.nominal.toLocaleString('id-ID')}${detail.refTiket ? ` (${detail.refTiket})` : ''}` : ''],
@@ -289,7 +321,21 @@ export default function Joblist({ rows, divisi, pantau, logbook, bisaCatatBiaya 
             ))}
           </dl>
           {detail.buktiFotoUrl && <Lampiran key={detail.id} url={detail.buktiFotoUrl} id={detail.id} />}
-          {milik(detail) ? (
+          {error && <div className="banner error" role="alert"><CircleAlert size={16} /><span>{error}</span></div>}
+          {milik(detail) && detail.tujuanDivisi === 'Owner' ? (
+            detail.status !== 'Complete' && (
+              <div className="wo-keputusan">
+                <label className="field">
+                  <span>Alasan (wajib bila ditolak)</span>
+                  <textarea value={alasan} maxLength={500} rows={3} onChange={(e) => setAlasan(e.target.value)} />
+                </label>
+                <div className="wo-putusan">
+                  <button type="button" className="btn" onClick={() => putuskan(detail.id, 'Disetujui')}>Setujui</button>
+                  <button type="button" className="btn secondary" onClick={() => putuskan(detail.id, 'Ditolak')}>Tolak</button>
+                </div>
+              </div>
+            )
+          ) : milik(detail) ? (
             <div className="field">
               <span>Status</span>
               <OriginSelect

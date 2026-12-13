@@ -19,7 +19,8 @@ const PERAN_BUKA: Record<string, Role[]> = {
   maintenance: ['admin', 'operasional'],
   cleaning: ['admin', 'operasional'],
   'work-order': ['admin', 'finance', 'operasional'],
-  'work-order-dokumen': ['admin', 'finance']
+  'work-order-dokumen': ['admin', 'finance'],
+  pengajuan: [] // lampiran pengajuan ke Owner: hanya Owner
 };
 export const bolehBukaJenis = (r: Role, jenis: string): boolean => r === 'owner' || (PERAN_BUKA[jenis] ?? []).includes(r);
 
@@ -36,7 +37,8 @@ export const PERAN_UPLOAD: Record<string, Role[]> = {
   maintenance: ['operasional'],
   cleaning: ['operasional'],
   'work-order': ['sales', 'operasional'],
-  'work-order-dokumen': ['admin', 'finance']
+  'work-order-dokumen': ['admin', 'finance'],
+  pengajuan: ['operasional', 'sales', 'marketing']
 };
 export const bolehUpload = (r: Role, kind: string): boolean => r === 'owner' || (PERAN_UPLOAD[kind] ?? []).includes(r);
 

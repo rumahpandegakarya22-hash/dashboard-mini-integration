@@ -114,7 +114,7 @@ test('Owner: papan hanya tugas untuk Owner, logbook hanya prioritas tinggi', asy
   const minta = kirim('admin', 'wo-admin', { ...dasar, lokasiItem: 'Minta persetujuan', kategori: 'Keuangan', tujuanDivisi: 'Owner', buktiFoto: 'https://drive.google.com/file/d/uji/view' });
   const res = await request.post(minta.url, minta.opsi);
   expect(res.status(), await res.text()).toBe(200);
-  const rendah = kirim('operasional', 'wo-inspeksi', { ...dasar, prioritas: 'Rendah', lokasiItem: 'Hal sepele', kategori: 'Sipil dan Bangunan', tujuanDivisi: 'Maintenance', buktiFoto: 'https://drive.google.com/file/d/uji/view' });
+  const rendah = kirim('operasional', 'wo-inspeksi', { ...dasar, prioritas: 'Rendah', targetDeadline: '2035-01-10', lokasiItem: 'Hal sepele', kategori: 'Sipil dan Bangunan', tujuanDivisi: 'Maintenance', buktiFoto: 'https://drive.google.com/file/d/uji/view' });
   expect((await request.post(rendah.url, rendah.opsi)).status()).toBe(200);
 
   const beres = kirim('operasional', 'wo-inspeksi', { ...dasar, lokasiItem: 'Sudah beres', kategori: 'Sipil dan Bangunan', tujuanDivisi: 'Maintenance', buktiFoto: 'https://drive.google.com/file/d/uji/view' });
@@ -125,6 +125,7 @@ test('Owner: papan hanya tugas untuk Owner, logbook hanya prioritas tinggi', asy
   const selesai = await context.request.post('/api/ops/joblist/status', { data: { id: Number(label!.replace(/\D/g, '')), status: 'Complete' } });
   expect(selesai.status()).toBe(200);
 
+  await context.clearCookies(); // cookie Clerk dev dari peran sebelumnya membuat handshake gagal
   await context.addCookies([{ name: 'dev_role', value: 'owner', url: baseURL! }]);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/ops');
@@ -135,18 +136,60 @@ test('Owner: papan hanya tugas untuk Owner, logbook hanya prioritas tinggi', asy
   await expect(logbook).toContainText('Kamar 2 keran');
   await expect(logbook).not.toContainText('Hal sepele');
   await expect(logbook).not.toContainText('Sudah beres');
+  await expect(logbook).toContainText('Lewat ');
   await page.waitForTimeout(2000);
   await page.locator('.wo-beranda').screenshot({ path: 'e2e/.tmp/beranda-owner.png' });
 });
 
-test('Owner bisa menyelesaikan tugasnya, bukan tugas divisi lain', async ({ context, page, request, baseURL }) => {
+test('Owner menolak pengajuan; pengirim melihat alasannya', async ({ context, page, request, baseURL }) => {
+  test.skip(!process.env.E2E_CHANNEL, 'butuh browser: E2E_CHANNEL=chrome');
   const minta = kirim('admin', 'wo-admin', { ...dasar, lokasiItem: 'Setujui anggaran', kategori: 'Keuangan', tujuanDivisi: 'Owner', buktiFoto: 'https://drive.google.com/file/d/uji/view' });
   expect((await request.post(minta.url, minta.opsi)).status()).toBe(200);
+  await context.clearCookies(); // cookie Clerk dev dari peran sebelumnya membuat handshake gagal
+  await context.addCookies([{ name: 'dev_role', value: 'owner', url: baseURL! }]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/ops');
+  const kartu = page.locator('.wo-kartu', { hasText: 'Setujui anggaran' });
+  const id = Number((await kartu.getByRole('button').getAttribute('aria-label'))!.replace(/\D/g, ''));
+  const selesai = await context.request.post('/api/ops/joblist/status', { data: { id, status: 'Complete' } });
+  expect(selesai.status()).toBe(403);
+
+  page.on('dialog', (d) => d.accept());
+  await kartu.getByRole('button').click();
+  await page.getByLabel('Alasan (wajib bila ditolak)').fill('Anggaran bulan ini habis');
+  await page.screenshot({ path: 'e2e/.tmp/putusan-owner.png' });
+  await page.getByRole('button', { name: 'Tolak' }).click();
+  await expect(page.locator('.wo-kolom').nth(2)).toContainText('Ditolak');
+
+  await context.clearCookies(); // cookie Clerk dev dari peran sebelumnya membuat handshake gagal
+  await context.addCookies([{ name: 'dev_role', value: 'admin', url: baseURL! }]);
+  await page.goto('/ops');
+  const pengajuan = page.getByRole('region', { name: 'Pengajuan saya' });
+  await expect(pengajuan).toContainText('Alasan: Anggaran bulan ini habis');
+  await page.waitForTimeout(1500);
+  await pengajuan.screenshot({ path: 'e2e/.tmp/pengajuan.png' });
+});
+
+test('Sales mengajukan ke Owner, disetujui, hasilnya terlihat di beranda Sales', async ({ context, page, request, baseURL }) => {
+  test.skip(!process.env.E2E_CHANNEL, 'butuh browser: E2E_CHANNEL=chrome');
+  const minta = kirim('sales', 'pengajuan-owner', { ...dasar, lokasiItem: 'Cetak brosur', kategori: 'Keuangan', buktiFoto: 'https://drive.google.com/file/d/uji/view' });
+  const res = await request.post(minta.url, minta.opsi);
+  expect(res.status(), await res.text()).toBe(200);
+
+  page.on('dialog', (d) => d.accept());
+  await page.setViewportSize({ width: 1440, height: 900 });
   await context.addCookies([{ name: 'dev_role', value: 'owner', url: baseURL! }]);
   await page.goto('/ops');
-  const label = await page.locator('.wo-kartu', { hasText: 'Setujui anggaran' }).getByRole('button').getAttribute('aria-label');
-  const id = Number(label!.replace(/\D/g, ''));
-  const ubah = (i: number) => context.request.post('/api/ops/joblist/status', { data: { id: i, status: 'Complete' } });
-  expect((await ubah(id)).status()).toBe(200);
-  expect((await ubah(1)).status()).toBe(403);
+  await page.locator('.wo-kartu', { hasText: 'Cetak brosur' }).getByRole('button').click();
+  await page.getByRole('button', { name: 'Setujui' }).click();
+  await expect(page.locator('.wo-kolom').nth(2)).toContainText('Disetujui');
+
+  await context.clearCookies();
+  await context.addCookies([{ name: 'dev_role', value: 'sales', url: baseURL! }]);
+  await page.goto('/ops');
+  const pengajuan = page.getByRole('region', { name: 'Pengajuan saya' });
+  await expect(pengajuan).toContainText('Cetak brosur');
+  await expect(pengajuan).toContainText('Disetujui');
+  await page.goto('/ops/m/pengajuan-owner');
+  await expect(page.getByLabel(/Perihal/)).toBeVisible();
 });

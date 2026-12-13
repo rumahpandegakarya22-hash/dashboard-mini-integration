@@ -15,7 +15,7 @@ import { berkasAktif, simpanBerkas } from '@/lib/core/berkas';
 const MAX_BYTES = 2 * 1024 * 1024;
 
 // Dokumen (identitas, kontrak): JPG/PDF. Selain itu dianggap bukti dan wajib gambar.
-const KIND_DOKUMEN = ['penghuni', 'kontrak', 'work-order-dokumen'];
+const KIND_DOKUMEN = ['penghuni', 'kontrak', 'work-order-dokumen', 'pengajuan'];
 const MIME_DOKUMEN: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg' };
 const MIME_BUKTI: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg' };
 
@@ -23,6 +23,7 @@ const MIME_BUKTI: Record<string, string> = { 'image/png': 'png', 'image/jpeg': '
 const KIND_FOLDERS: Record<string, string | undefined> = {
   'work-order': process.env.DRIVE_FOLDER_WORK_ORDER || process.env.DRIVE_FOLDER_MAINTENANCE,
   'work-order-dokumen': process.env.DRIVE_FOLDER_WORK_ORDER || process.env.DRIVE_FOLDER_MAINTENANCE,
+  'pengajuan': process.env.DRIVE_FOLDER_WORK_ORDER || process.env.DRIVE_FOLDER_MAINTENANCE,
   'maintenance': process.env.DRIVE_FOLDER_MAINTENANCE,
   // Foto kegiatan harian Cleaning; belum ada folder khusus → ikut folder Maintenance.
   'cleaning': process.env.DRIVE_FOLDER_CLEANING || process.env.DRIVE_FOLDER_MAINTENANCE,

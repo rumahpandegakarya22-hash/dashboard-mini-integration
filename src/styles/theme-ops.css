@@ -1415,6 +1415,12 @@
 [data-app='ops'] .wo-kartu-aksi button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; background: none; color: inherit; border-radius: 8px; cursor: pointer; }
 [data-app='ops'] .wo-kartu-aksi button:hover { background: var(--brand-tint); color: var(--brand); }
 [data-app='ops'] .wo-kosong { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px; margin: 0; }
+[data-app='ops'] .wo-pengajuan-baris { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 8px 0; font-size: 0.8125rem; overflow-wrap: anywhere; }
+[data-app='ops'] .wo-pengajuan-baris + .wo-pengajuan-baris { border-top: 1px solid var(--hairline); }
+[data-app='ops'] .wo-keputusan { display: grid; gap: 12px; margin-top: 12px; }
+[data-app='ops'] .wo-keputusan .field { margin: 0; }
+[data-app='ops'] .wo-putusan { display: flex; gap: 8px; }
+[data-app='ops'] .wo-putusan .btn { flex: 1; }
 [data-app='ops'] .wo-rinci { margin: 0 0 12px; }
 [data-app='ops'] .wo-rinci > div { display: grid; grid-template-columns: 130px 1fr; gap: 8px; padding: 4px 0; }
 [data-app='ops'] .wo-rinci dd { margin: 0; overflow-wrap: anywhere; }

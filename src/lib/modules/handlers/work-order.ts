@@ -1,3 +1,4 @@
+import { ASAL_PENGAJUAN } from '../../core/roles';
 import { turso } from '../../core/turso';
 import { normalizeRoomId, parseDateISO, required } from '../../core/validate';
 import { pastikanSkema, sinkronMaintenanceWo } from '../../kamar-maintenance';
@@ -19,10 +20,12 @@ const PRIORITAS = ['Tinggi', 'Sedang', 'Rendah', 'Darurat'];
  * asal — beda hanya divisi_asal & pilihan tujuan valid.
  */
 function makeWorkOrderHandler(
-  asal: 'Inspeksi' | 'Cleaning' | 'Admin', tujuanValid: string[], kategoriValid: string[] = KATEGORI
+  asal: 'Inspeksi' | 'Cleaning' | 'Admin' | 'Pengajuan', tujuanValid: string[], kategoriValid: string[] = KATEGORI
 ): SubmitHandler {
   return async (values, ctx) => {
-    const divisiAsal = asal === 'Admin' && ctx.user.role === 'finance' ? 'Finance' : asal;
+    const divisiAsal = asal === 'Pengajuan' ? ASAL_PENGAJUAN[ctx.user.role]
+      : asal === 'Admin' && ctx.user.role === 'finance' ? 'Finance' : asal;
+    if (!divisiAsal) throw new Error('Role ini tidak bisa mengajukan ke Owner.');
     const tanggalInput = parseDateISO(String(values.tanggalInput ?? ''));
     const petugas = required(values.petugas, 'Petugas');
     const lokasiItem = required(values.lokasiItem, 'Lokasi/Item');
@@ -86,3 +89,7 @@ export const submitWoInspeksi = makeWorkOrderHandler('Inspeksi', ['Cleaning', 'M
 export const submitWoCleaning = makeWorkOrderHandler('Cleaning', ['Maintenance', 'Inspeksi']);
 // Urusan administrasi saja; asal mengikuti role pengisi.
 export const submitWoAdmin = makeWorkOrderHandler('Admin', ['Admin', 'Finance', 'Owner'], ['Keuangan', 'Dokumen']);
+
+const ajukan = makeWorkOrderHandler('Pengajuan', ['Owner'], ['Keuangan', 'Dokumen', 'Lainnya']);
+/** Tujuan selalu Owner, jadi form tidak menanyakannya. */
+export const submitPengajuanOwner: SubmitHandler = (values, ctx) => ajukan({ ...values, tujuanDivisi: 'Owner' }, ctx);
