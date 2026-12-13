@@ -54,8 +54,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ fil
       const berkas = await ambilBerkas(fileId);
       if (!berkas) return NextResponse.json({ error: 'Berkas tidak ditemukan.' }, { status: 404 });
       if (!MIME_AMAN.has(berkas.mime)) return NextResponse.json({ error: 'Tipe berkas tidak didukung.' }, { status: 415 });
-      // Isi satu ID tidak pernah berubah, jadi boleh di-cache lebih lama.
-      return new NextResponse(new Uint8Array(berkas.isi), { headers: headerBerkas(berkas.mime, 3600) });
+      // Isi satu ID tidak pernah berubah (kecuali arsip invoice, yang ditimpa saat dikirim ulang).
+      return new NextResponse(new Uint8Array(berkas.isi), { headers: headerBerkas(berkas.mime, jenis === 'invoice' ? 0 : 3600) });
     } catch (e) {
       console.error('[ops/berkas] R2:', e);
       return NextResponse.json({ error: 'Gagal memuat berkas.' }, { status: 500 });

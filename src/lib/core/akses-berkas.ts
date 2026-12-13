@@ -11,6 +11,7 @@ const PERAN_BUKA: Record<string, Role[]> = {
   'pembayaran-dp': ['admin', 'finance'],
   'pembayaran-sewa': ['admin', 'finance'],
   nota: ['admin', 'finance'],
+  invoice: ['admin', 'finance'],
   feedback: ['admin'],
   pelanggaran: ['admin'],
   pengaduan: ['admin', 'finance', 'operasional'], // foto aduan, diunggah dari Teman Rara

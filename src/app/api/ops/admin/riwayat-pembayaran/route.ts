@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { writeAudit } from '@/lib/core/audit';
+import { bolehBukaJenis } from '@/lib/core/akses-berkas';
+import { berkasAktif, idArsipInvoice } from '@/lib/core/berkas';
 import { koreksiInvoice, voidInvoice } from '@/lib/invoice/edit';
 import { kirimInvoice } from '@/lib/invoice';
 import { fmtTanggal } from '@/lib/format-tanggal';
@@ -108,11 +110,15 @@ export async function GET(req: NextRequest) {
     return hasil;
   };
 
+  const bisaArsip = berkasAktif() && bolehBukaJenis(gate.user!.role, 'invoice');
   const rows = [...sewas.rows, ...dps.rows]
     .map((r) => ({
       bukti: buktiDari(String(r.jenis ?? ''), Number(r.inv_id), String(r.tanggal_pembayaran ?? '').slice(0, 10)),
       jenis: String(r.jenis ?? ''),
       noInv: String(r.no_inv ?? ''),
+      arsip: bisaArsip
+        ? `/api/ops/berkas/${idArsipInvoice(r.jenis === 'DP' ? 'DP' : 'Sewa', String(r.no_inv ?? ''), r.status === 'Void')}`
+        : '',
       tanggalBayar: String(r.tanggal_pembayaran ?? ''),
       periodeAwal: String(r.periode_awal ?? ''),
       periodeAkhir: String(r.periode_akhir ?? ''),

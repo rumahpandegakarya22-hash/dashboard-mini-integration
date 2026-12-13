@@ -1,6 +1,6 @@
 /* Penyimpanan berkas di Cloudflare R2. Selama variabel R2 kosong, berkasAktif() false dan aplikasi tetap memakai Drive.
    BERKAS_DIR (hanya di luar produksi) menggantikan R2 dengan folder lokal untuk pengujian. */
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
@@ -26,9 +26,14 @@ function klien() {
   });
 }
 
+/** ID arsip invoice diturunkan dari nomornya, jadi bisa dibuka lagi tanpa dicatat di database.
+    Kirim ulang menimpa versi sebelumnya; salinan VOID disimpan terpisah. */
+export function idArsipInvoice(jenis: 'DP' | 'Sewa', noInv: string, batal = false): string {
+  return `r2_invoice_${createHash('sha256').update(`${jenis}|${noInv}|${batal ? 'void' : ''}`).digest('hex').slice(0, 32)}`;
+}
+
 /** Simpan berkas; mengembalikan ID-nya. Kunci objek di bucket: <jenis>/<ID>. */
-export async function simpanBerkas(jenis: string, isi: Buffer, mime: string): Promise<string> {
-  const id = `r2_${jenis}_${randomBytes(16).toString('hex')}`;
+export async function simpanBerkas(jenis: string, isi: Buffer, mime: string, id = `r2_${jenis}_${randomBytes(16).toString('hex')}`): Promise<string> {
   if (!jenisDariId(id)) throw new Error(`Jenis berkas tidak valid: "${jenis}".`);
   const dir = folderUji();
   if (dir) {

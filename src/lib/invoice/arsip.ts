@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream';
+import { berkasAktif, idArsipInvoice, simpanBerkas } from '../core/berkas';
 import { driveClient, withRetry } from '../core/google';
 
 /** Simpan PDF laporan ke folder Drive; folderIdKhusus kosong -> DRIVE_FOLDER_LAPORAN. */
@@ -23,13 +24,29 @@ export async function arsipkanLaporan(namaFile: string, pdf: Buffer, folderIdKhu
 }
 
 /**
- * Simpan salinan PDF invoice ke folder Drive sesuai jenisnya.
+ * Simpan salinan PDF invoice ke R2, atau ke folder Drive sesuai jenisnya selama R2 belum disetel.
  *
  * Best-effort: invoice sudah terkirim ke penghuni sebelum ini dipanggil, dan
  * isinya selalu bisa dibuat ulang dari Turso — jadi gagal mengarsip TIDAK boleh
  * membatalkan apa pun, cukup jadi peringatan.
  */
-export async function arsipkanInvoice(jenis: 'DP' | 'Sewa', namaFile: string, pdf: Buffer): Promise<string | undefined> {
+export async function arsipkanInvoice(
+  jenis: 'DP' | 'Sewa',
+  noInv: string,
+  batal: boolean,
+  namaFile: string,
+  pdf: Buffer
+): Promise<string | undefined> {
+  if (berkasAktif()) {
+    try {
+      await simpanBerkas('invoice', pdf, 'application/pdf', idArsipInvoice(jenis, noInv, batal));
+      return undefined;
+    } catch (e: unknown) {
+      console.error('[invoice] gagal arsip ke R2:', e instanceof Error ? e.message : e);
+      return 'Invoice terkirim tapi gagal diarsipkan.';
+    }
+  }
+
   const folderId = jenis === 'Sewa' ? process.env.DRIVE_FOLDER_INVOICE_SEWA : process.env.DRIVE_FOLDER_INVOICE_DP;
   if (!folderId) return undefined; // arsip tidak dikonfigurasi — bukan error
 

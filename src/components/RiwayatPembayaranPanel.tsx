@@ -32,6 +32,7 @@ interface InvoiceRow {
   diskon: number;
   pajak: number;
   bukti: { label: string; url: string; tipe: string; idDokumen?: string }[];
+  arsip: string;
 }
 
 interface FormEdit {
@@ -53,12 +54,16 @@ const urlInvoice = (r: InvoiceRow, format?: 'pdf') =>
 function PreviewInvoice({ r, onClose }: { r: InvoiceRow | null; onClose: () => void }) {
   const [html, setHtml] = useState('');
   const [error, setError] = useState('');
+  const [adaArsip, setAdaArsip] = useState(false);
 
   useEffect(() => {
     if (!r) return;
     let batal = false;
     setHtml('');
     setError('');
+    setAdaArsip(false);
+    // Invoice yang dikirim sebelum arsip R2 aktif tidak punya salinan, jadi tombolnya disembunyikan.
+    if (r.arsip) fetch(r.arsip, { method: 'HEAD' }).then((res) => !batal && setAdaArsip(res.ok)).catch(() => {});
     fetch(urlInvoice(r))
       .then(async (res) => {
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Gagal memuat invoice.');
@@ -95,8 +100,13 @@ function PreviewInvoice({ r, onClose }: { r: InvoiceRow | null; onClose: () => v
       {r && (
         <div className="btn-row" style={{ marginTop: 12 }}>
           <a className="btn secondary" href={urlInvoice(r, 'pdf')} target="_blank" rel="noopener noreferrer">
-            <ExternalLink size={16} /> Buka PDF (sama persis dengan email)
+            <ExternalLink size={16} /> Buka PDF (dari data sekarang)
           </a>
+          {adaArsip && (
+            <a className="btn secondary" href={r.arsip} target="_blank" rel="noopener noreferrer">
+              <FileText size={16} /> Arsip yang dikirim
+            </a>
+          )}
         </div>
       )}
     </Modal>

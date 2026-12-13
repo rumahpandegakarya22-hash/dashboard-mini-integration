@@ -53,7 +53,7 @@ export async function kirimInvoice(
     });
 
     // Arsip setelah email: penghuni lebih penting daripada salinan internal.
-    const peringatanArsip = await arsipkanInvoice(jenis, namaFile, pdf);
+    const peringatanArsip = await arsipkanInvoice(jenis, noInv, !!opts.batal, namaFile, pdf);
 
     return {
       terkirim: true,
