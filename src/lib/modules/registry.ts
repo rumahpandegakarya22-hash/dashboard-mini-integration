@@ -314,7 +314,7 @@ export const MODULES: ModuleMeta[] = [
         label: 'Foto Kondisi Kamar (kamera)',
         type: 'file',
         required: true,
-        uploadKind: 'penghuni',
+        uploadKind: 'kondisi-kamar',
         accept: 'image/jpeg',
         kamera: true,
         maxSizeMb: 2,

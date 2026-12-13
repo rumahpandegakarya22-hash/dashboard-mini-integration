@@ -4,7 +4,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { ambilBerkas, berkasAktif, simpanBerkas } from './berkas';
 import { jenisDariId, tautanR2, urlBuka } from '../url-berkas';
-import { bolehBukaJenis } from './akses-berkas';
+import { bolehBukaJenis, bolehUpload } from './akses-berkas';
 
 test('simpan dan ambil lewat S3 API: kunci <jenis>/<ID>, tipe berkas ikut', async () => {
   const gudang = new Map<string, { isi: Buffer; mime: string }>();
@@ -52,6 +52,9 @@ test('bentuk tautan: R2 dipakai apa adanya, Drive dialihkan, selain itu ditolak'
 
 test('hak buka per jenis: identitas tertutup untuk Operasional, jenis tak dikenal hanya Owner', () => {
   assert.equal(bolehBukaJenis('operasional', 'penghuni'), false);
+  // Form Checkout (admin & finance) mengunggah foto kamar, terpisah dari dokumen penghuni.
+  assert.equal(bolehUpload('finance', 'kondisi-kamar'), true);
+  assert.equal(bolehBukaJenis('finance', 'kondisi-kamar'), true);
   assert.equal(bolehBukaJenis('operasional', 'pengaduan'), true);
   assert.equal(bolehBukaJenis('operasional', 'kondisi-kamar'), true);
   assert.equal(bolehBukaJenis('finance', 'kontrak'), true);

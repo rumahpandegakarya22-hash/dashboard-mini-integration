@@ -15,7 +15,7 @@ const PERAN_BUKA: Record<string, Role[]> = {
   feedback: ['admin'],
   pelanggaran: ['admin'],
   pengaduan: ['admin', 'finance', 'operasional'], // foto aduan, diunggah dari Teman Rara
-  'kondisi-kamar': ['admin', 'operasional'],
+  'kondisi-kamar': ['admin', 'finance', 'operasional'],
   maintenance: ['admin', 'operasional'],
   cleaning: ['admin', 'operasional'],
   'work-order': ['admin', 'finance', 'operasional'],
@@ -32,7 +32,7 @@ export const PERAN_UPLOAD: Record<string, Role[]> = {
   nota: ['finance'],
   feedback: ['admin'],
   pelanggaran: ['admin'],
-  'kondisi-kamar': ['operasional'],
+  'kondisi-kamar': ['admin', 'finance', 'operasional'], // admin & finance: form Checkout
   maintenance: ['operasional'],
   cleaning: ['operasional'],
   'work-order': ['sales', 'operasional'],

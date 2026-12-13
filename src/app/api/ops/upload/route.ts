@@ -15,7 +15,6 @@ import { berkasAktif, simpanBerkas } from '@/lib/core/berkas';
 const MAX_BYTES = 2 * 1024 * 1024;
 
 // Dokumen (identitas, kontrak): JPG/PDF. Selain itu dianggap bukti dan wajib gambar.
-// 'penghuni' juga menampung foto kondisi kamar dari form Checkout (kamera, JPG).
 const KIND_DOKUMEN = ['penghuni', 'kontrak', 'work-order-dokumen'];
 const MIME_DOKUMEN: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg' };
 const MIME_BUKTI: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg' };
