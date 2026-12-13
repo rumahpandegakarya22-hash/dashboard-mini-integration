@@ -172,12 +172,12 @@ async function hasValidStepup(sessionId: string): Promise<boolean> {
   }
 }
 
-/** 2FA dimatikan sementara (13 Des 2026, keputusan Owner). Ubah ke true untuk menyalakan lagi:
-    kode diminta tiap login baru, dan peran di bawah dipaksa mendaftar. Pendaftaran lama tetap tersimpan. */
-const DUA_FAKTOR_AKTIF: boolean = false;
+/** 2FA opsional (keputusan Owner 13 Des 2026): yang mengaktifkan dimintai kode tiap login baru, tidak ada yang dipaksa.
+    Ubah ke true untuk mewajibkan lagi peran di bawah. */
+const WAJIB_2FA: boolean = false;
 
-/** Peran yang wajib memakai 2FA: yang melihat uang dan data pribadi penghuni. */
-export const peran2faWajib = (r: string | null): boolean => DUA_FAKTOR_AKTIF && (r === 'owner' || r === 'admin' || r === 'finance');
+/** Peran yang wajib memakai 2FA bila diwajibkan: yang melihat uang dan data pribadi penghuni. */
+export const peran2faWajib = (r: string | null): boolean => WAJIB_2FA && (r === 'owner' || r === 'admin' || r === 'finance');
 
 // ---- gerbang utama ----
 
@@ -248,7 +248,7 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
   const dashboardActive = dashboardStatus === 'active' && !!dashboardRole;
 
   // 2FA menjaga KEDUA sisi: aktif di salah satu saja sudah cukup untuk diwajibkan.
-  const needsTotp = DUA_FAKTOR_AKTIF && (opsActive || dashboardActive) && totpEnrolled && !(await hasValidStepup(sessionId));
+  const needsTotp = (opsActive || dashboardActive) && totpEnrolled && !(await hasValidStepup(sessionId));
 
   const perluSetup2fa =
     !totpEnrolled && ((opsActive && peran2faWajib(opsRole)) || (dashboardActive && peran2faWajib(dashboardRole)));
