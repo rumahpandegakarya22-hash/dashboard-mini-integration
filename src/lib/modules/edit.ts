@@ -20,6 +20,7 @@ import { normalizeStatusBooking, cekUbahStatus } from '../status-booking';
 import { turso, DIVISI_DB, TASK_STATUS } from '../core/turso';
 import { salinDariTemanRara } from '../teman-rara-checkin';
 import { salinBarangKePenghuni } from '../barang-tambahan';
+import { tautkanDp } from '../tautkan-dp';
 import { getActiveTenants, getTenantByLabel, getRoomFresh, invalidateTenantsCache } from '../master';
 import {
   toISODateFlexible,
@@ -420,6 +421,8 @@ const penghuniBaruEdit: CustomEditCfg = {
         args: [ref, ref]
       });
       await salinBarangKePenghuni(ref).catch(() => undefined);
+      const wDp = await tautkanDp(turso(), ref).catch(() => 'Invoice DP gagal ditautkan ke penghuni, jadi belum muncul di Riwayat Pembayaran.');
+      wTr = [wTr, wDp].filter(Boolean).join(' ');
       // Kendaraan dari booking ikut ke penghuni (hanya bila belum terisi).
       for (const tabel of ['occupancy_history', 'active_tenant']) {
         await turso().execute({

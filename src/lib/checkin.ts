@@ -3,6 +3,7 @@ import { invalidateTenantsCache } from '@/lib/master';
 import { selaraskanStatusKamar } from '@/lib/kamar-maintenance';
 import { salinDariTemanRara } from '@/lib/teman-rara-checkin';
 import { salinBarangKePenghuni } from '@/lib/barang-tambahan';
+import { tautkanDp } from '@/lib/tautkan-dp';
 
 export type HasilCheckin = { ok: true; warning?: string } | { ok: false; status: number; error: string };
 
@@ -68,6 +69,13 @@ export async function checkinBooking(no_booking: string): Promise<HasilCheckin> 
     console.error('[daftar-booking] gagal salin barang tambahan:', e instanceof Error ? e.message : e);
     warnings.push('Nama barang tambahan gagal disalin ke penghuni — isi manual di Ubah Data Penghuni.');
   });
+  try {
+    const w = await tautkanDp(db, no_booking);
+    if (w) warnings.push(w);
+  } catch (e) {
+    console.error('[daftar-booking] gagal tautkan DP:', e instanceof Error ? e.message : e);
+    warnings.push('Invoice DP gagal ditautkan ke penghuni, jadi belum muncul di Riwayat Pembayaran.');
+  }
   try {
     await db.batch(
       [
