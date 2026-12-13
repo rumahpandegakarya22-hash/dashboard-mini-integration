@@ -1400,19 +1400,19 @@
   [data-app='ops'] .wo-beranda.dua { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 [data-app='ops'] .wo-saring { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
-[data-app='ops'] .card.wo-logbook { padding: 0; overflow: auto; max-height: 460px; }
-[data-app='ops'] .wo-papan { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: stretch; }
+[data-app='ops'] .card.wo-logbook { padding: 0; overflow: auto; height: 480px; }
+[data-app='ops'] .wo-papan { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: stretch; height: 480px; overflow: hidden auto; }
 [data-app='ops'] .wo-kolom { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: var(--surface-2); min-height: 140px; }
-[data-app='ops'] .wo-kolom h3 { margin: 0; font-size: 0.875rem; }
+[data-app='ops'] .wo-kolom h3 { position: sticky; top: 0; z-index: 1; margin: -10px -10px 0; padding: 10px 10px 4px; background: var(--surface-2); border-radius: 12px 12px 0 0; font-size: 0.875rem; }
+[data-app='ops'] .wo-catatan { font-size: 0.75rem; font-weight: 400; }
 [data-app='ops'] .wo-kartu { position: relative; background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px; padding: 10px; font-size: 0.8125rem; }
-[data-app='ops'] .wo-kartu.geser { cursor: grab; user-select: none; }
+[data-app='ops'] .wo-kartu.geser { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+[data-app='ops'] .wo-kartu.angkat { border-color: var(--brand); }
 [data-app='ops'] .wo-kartu.geser:active { cursor: grabbing; }
 [data-app='ops'] .wo-kartu-baris { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
 [data-app='ops'] .wo-kartu-baris strong { overflow-wrap: anywhere; }
 [data-app='ops'] .wo-kartu-aksi { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
-[data-app='ops'] .wo-kartu-aksi button,
-[data-app='ops'] .wo-pegangan { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; background: none; color: inherit; border-radius: 8px; cursor: pointer; }
-[data-app='ops'] .wo-pegangan { cursor: grab; touch-action: none; }
+[data-app='ops'] .wo-kartu-aksi button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; background: none; color: inherit; border-radius: 8px; cursor: pointer; }
 [data-app='ops'] .wo-kartu-aksi button:hover { background: var(--brand-tint); color: var(--brand); }
 [data-app='ops'] .wo-kosong { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px; margin: 0; }
 [data-app='ops'] .wo-rinci { margin: 0 0 12px; }

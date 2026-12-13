@@ -91,6 +91,7 @@ export function canAccess(role: Role, moduleId: string): boolean {
  * Nilai DB tidak digabung: Operasional menangani ketiganya.
  */
 export const ROLE_DIVISI: Partial<Record<Role, string[]>> = {
+  owner: ['Owner'],
   admin: ['Admin'],
   finance: ['Finance'],
   sales: ['Sales'],

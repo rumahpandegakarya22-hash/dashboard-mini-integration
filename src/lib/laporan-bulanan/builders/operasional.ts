@@ -2,6 +2,7 @@ import { turso } from '@/lib/core/turso';
 import type { DailyTaskRow, Periode } from '../types';
 import { argTanggal, kondisiTanggal } from '../tanggal';
 import { barisOps, type BarisKpi } from '../kpi-laporan';
+import { ambilJoblistSelesai, hitungJoblistBelum } from './joblist-selesai';
 import { ambilKpiLaporan } from './kpi';
 import { hitungKemunculan, jumlahPerKunci, perMinggu, type Titik } from '../grafik';
 
@@ -27,6 +28,7 @@ export interface DataKinerjaOperasional {
   preventif: { total: number; selesai: number; belum: number; biaya: number; rows: BarisPreventif[] };
   korektif: { total: number; selesai: number; belum: number; darurat: number; biaya: number; rows: BarisKorektif[] };
   totalBiaya: number;
+  joblist: { selesai: number; belum: number };
   grafik: {
     statusPekerjaan: Titik[]; prioritasKorektif: Titik[]; komposisiBiaya: Titik[]; biayaPerLokasi: Titik[]; inspeksiKategori: Titik[];
     mingguan: { inspeksi: Titik[]; preventif: Titik[]; korektif: Titik[] };
@@ -65,6 +67,7 @@ export async function ambilKerjaOperasional(periode: Periode, dibuat: Date = new
           WHERE divisi IN ('Maintenance', 'Inspeksi', 'Cleaning') AND ${kondisiTanggal('tanggal')} ORDER BY tanggal, id`,
     args: argTanggal(periode),
   });
+  const joblist = await ambilJoblistSelesai(SUB_DB.map(([, d]) => d), periode);
   return susunKerjaOperasional(periode, dibuat, res.rows.map(r => ({
     id: Number(r.id),
     tanggal: String(r.tanggal),
@@ -73,7 +76,7 @@ export async function ambilKerjaOperasional(periode: Periode, dibuat: Date = new
     divisi: String(r.divisi),
     deadline: r.deadline == null ? null : String(r.deadline),
     status: String(r.status) as StatusDb,
-  })));
+  })).concat(joblist));
 }
 
 const selesai = (s: string) => s.trim().toLowerCase() === 'selesai';
@@ -86,6 +89,7 @@ export function susunKinerjaOperasional(
   preventif: PreventifMentah[],
   korektif: KorektifMentah[],
   kpi: BarisKpi[] = [],
+  joblist = { selesai: 0, belum: 0 },
 ): DataKinerjaOperasional {
   // Isian tindak_lanjut_perlu berupa pilihan bebas dari daftar setting, mis. "Ya, jadwalkan Perawatan".
   const perlu = inspeksi.filter(i => /^ya\b/i.test((i.tindakLanjut ?? '').trim())).length;
@@ -116,10 +120,11 @@ export function susunKinerjaOperasional(
       rows: korektif.map(k => ({ tgl: k.tanggal, lokasi: k.lokasi, kerusakan: k.kerusakan, prioritas: k.prioritas, biaya: k.biaya, status: k.status })),
     },
     totalBiaya: bP + bK,
+    joblist,
     grafik: {
       statusPekerjaan: [
-        { label: 'Selesai', nilai: pSelesai + kSelesaiRows.length },
-        { label: 'Proses/Tertunda', nilai: (preventif.length - pSelesai) + (korektif.length - kSelesaiRows.length) },
+        { label: 'Selesai', nilai: joblist.selesai },
+        { label: 'Proses/Tertunda', nilai: joblist.belum },
       ].filter(t => t.nilai > 0),
       prioritasKorektif: hitungKemunculan(korektif.map(k => k.prioritas === '-' ? null : k.prioritas)),
       komposisiBiaya: [{ label: 'Perawatan (preventif)', nilai: bP }, { label: 'Perbaikan (korektif)', nilai: bK }].filter(t => t.nilai > 0),
@@ -144,7 +149,8 @@ const angka = (v: unknown) => Number(v ?? 0) || 0;
 export async function ambilKinerjaOperasional(periode: Periode, dibuat: Date = new Date()): Promise<DataKinerjaOperasional> {
   const db = turso();
   const a = argTanggal(periode);
-  const [insp, pm, cm, dataKpi] = await Promise.all([
+  const divisi = SUB_DB.map(([, d]) => d);
+  const [insp, pm, cm, dataKpi, selesaiWo, belumWo] = await Promise.all([
     db.execute({ sql: `SELECT tanggal, area_fasilitas, kondisi_ditemukan, kategori, tindak_lanjut_perlu, petugas FROM inspeksi_fasilitas WHERE ${kondisiTanggal('tanggal')} ORDER BY tanggal, id`, args: a }),
     // maintenance_pm: tanggal_lapor = tanggal jadwal, sumber_laporan = fasilitas, lokasi_item = jenis perawatan.
     db.execute({
@@ -158,6 +164,8 @@ export async function ambilKinerjaOperasional(periode: Periode, dibuat: Date = n
       args: a,
     }),
     ambilKpiLaporan(periode, dibuat, 'operasional'),
+    ambilJoblistSelesai(divisi, periode),
+    hitungJoblistBelum(divisi, periode),
   ]);
   return susunKinerjaOperasional(
     periode, dibuat,
@@ -174,5 +182,6 @@ export async function ambilKinerjaOperasional(periode: Periode, dibuat: Date = n
       prioritas: teks(r.prioritas) || '-', biaya: angka(r.biaya), status: teks(r.status) || '-',
     })),
     barisOps(dataKpi),
+    { selesai: selesaiWo.length, belum: belumWo },
   );
 }

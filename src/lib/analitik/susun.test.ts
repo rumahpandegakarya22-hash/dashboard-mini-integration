@@ -51,17 +51,18 @@ test('beban: 5 akun terbesar lalu Lainnya, per bulan', () => {
   assert.deepEqual(g.batang[5].nilai, [0, 300, 0]);
 });
 
-test('produktivitas: output per Rp1 juta; WO Admin tidak dihitung; tanpa biaya = kosong', () => {
+test('produktivitas: output = joblist operasional selesai; WO Admin tidak dihitung; tanpa biaya = kosong', () => {
   const m = kosong();
   m.cm = [{ kategori: 'AC', biaya: 0, tanggal: '2026-02-01', laporPada: null, ditindakPada: null, selesai: '2026-02-03', status: 'Selesai' }];
   m.inspeksi = ['2026-02-04', '2026-02-05', '2026-03-05'];
-  m.wo = [{ tanggal: '2026-02-06', tujuan: 'Cleaning', status: 'Complete' }, { tanggal: '2026-02-06', tujuan: 'Admin', status: 'Complete' }];
+  const wo = (tanggal: string, tujuan: string) => ({ tanggal, tujuan, status: 'Complete' });
+  m.wo = [wo('2026-02-03', 'Maintenance'), wo('2026-02-04', 'Inspeksi'), wo('2026-02-05', 'Inspeksi'), wo('2026-03-05', 'Inspeksi'), wo('2026-02-06', 'Cleaning'), wo('2026-02-06', 'Admin')];
   m.beban = [
     { bulan: '2026-02', kode: 5104, nama: 'Gaji', nilai: 2_000_000 },
     { bulan: '2026-02', kode: 5101, nama: 'Listrik', nilai: 3_000_000 },
     { bulan: '2026-02', kode: 5107, nama: 'Bunga', nilai: 9_000_000 },
   ];
-  assert.deepEqual(ambil(m, 'output').batang.map((s) => s.nilai[1]), [1, 0, 2, 1]);
+  assert.deepEqual(ambil(m, 'output').batang.map((s) => s.nilai[1]), [1, 2, 1]);
   const p = ambil(m, 'produktivitas');
   assert.deepEqual(p.garis[0].nilai, [null, 2, null]);
   assert.deepEqual(p.garis[1].nilai, [null, 0.8, null]);

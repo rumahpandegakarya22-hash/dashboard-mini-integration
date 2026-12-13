@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { updateWoStatus } from '@/lib/joblist';
 
-/** Ubah status work order dari tabel Work Order / List Job (khusus staf divisi tujuan). */
+/** Ubah status work order dari papan Job List (khusus divisi tujuan). */
 export async function POST(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Belum login.' }, { status: 401 });

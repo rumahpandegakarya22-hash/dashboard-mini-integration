@@ -177,7 +177,7 @@ function workOrderEdit(...asal: string[]): CustomEditCfg {
       const res = await turso().execute({
         sql: `UPDATE work_orders SET tanggal_input = ?, petugas = ?, lokasi_item = ?, kategori = ?, deskripsi = ?,
                      prioritas = ?, tujuan_divisi = ?, target_deadline = ?, catatan = ?, bukti_foto_url = ?, no_kamar = ?,
-                     updated_at = CURRENT_TIMESTAMP
+                     updated_at = CASE WHEN status = 'Complete' THEN updated_at ELSE CURRENT_TIMESTAMP END
               WHERE id = ? AND divisi_asal IN (${tanya})`,
         args: [tanggalInput, petugas, lokasiItem, kategori, deskripsi, prioritas, tujuanDivisi, targetDeadline, catatan, buktiFotoUrl, noKamar, Number(ref), ...asal]
       });

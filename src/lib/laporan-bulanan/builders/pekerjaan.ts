@@ -3,6 +3,7 @@ import { turso } from '@/lib/core/turso';
 import { argTanggal, kondisiTanggal } from '../tanggal';
 import type { DailyTaskRow, Periode, StatusTugas } from '../types';
 import { petaStatus } from '../tugas';
+import { ambilJoblistSelesai } from './joblist-selesai';
 
 export type DivisiPekerjaan = 'Admin' | 'Keuangan' | 'Marketing' | 'Sales';
 
@@ -45,6 +46,7 @@ export async function ambilPekerjaan(divisi: DivisiPekerjaan, periode: Periode, 
     sql: `SELECT id, tanggal, task, pic, divisi, deadline, status FROM daily_tasks WHERE divisi = ? AND ${kondisiTanggal('tanggal')} ORDER BY tanggal, id`,
     args: [DIVISI_DB[divisi], ...argTanggal(periode)],
   });
+  const joblist = await ambilJoblistSelesai([DIVISI_DB[divisi]], periode, db);
   return res.rows.map(r => ({
     id: Number(r.id),
     tanggal: String(r.tanggal),
@@ -53,5 +55,5 @@ export async function ambilPekerjaan(divisi: DivisiPekerjaan, periode: Periode, 
     divisi: String(r.divisi),
     deadline: r.deadline == null ? null : String(r.deadline),
     status: String(r.status) as DailyTaskRow['status'],
-  }));
+  })).concat(joblist);
 }

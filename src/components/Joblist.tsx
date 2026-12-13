@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as PointerReact } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, useDragControls, type PanInfo } from 'framer-motion';
-import { BellRing, CircleAlert, ClipboardList, Eye, GripVertical } from 'lucide-react';
+import { BellRing, CircleAlert, ClipboardList, Eye } from 'lucide-react';
 import type { WorkOrderRow } from '@/lib/joblist';
 import Modal from '@/components/Modal';
 import { urlBuka } from '@/lib/url-berkas';
@@ -15,7 +15,8 @@ const KOLOM = [
   { status: 'In Progress', judul: 'Dikerjakan' },
   { status: 'Complete', judul: 'Selesai' }
 ];
-const BATAS_SELESAI = 10;
+const TAHAN_MS = 300;
+const GESER_BATAL_PX = 8;
 const labelStatus = (s: string) => KOLOM.find((k) => k.status === s)?.judul ?? s;
 
 function Prioritas({ nilai }: { nilai: string }) {
@@ -34,7 +35,7 @@ function Lampiran({ url, id }: { url: string; id: number }) {
   );
 }
 
-/** Kartu papan. Mouse bisa menarik seluruh kartu; di layar sentuh lewat pegangan agar halaman tetap bisa digulir. */
+/** Kartu papan. Mouse langsung menarik; sentuhan harus tahan sebentar dulu, supaya usapan biasa tetap menggulir. */
 function Kartu({ r, bisaGeser, onLepas, onDetail }: {
   r: WorkOrderRow;
   bisaGeser: boolean;
@@ -42,11 +43,55 @@ function Kartu({ r, bisaGeser, onLepas, onDetail }: {
   onDetail: () => void;
 }) {
   const kontrol = useDragControls();
+  const ref = useRef<HTMLElement>(null);
+  const tahan = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const terangkat = useRef(false);
+  const [angkat, setAngkat] = useState(false);
+
+  function lepasTahan() {
+    if (tahan.current) window.clearTimeout(tahan.current.timer);
+    tahan.current = null;
+    terangkat.current = false;
+    setAngkat(false);
+  }
+
+  useEffect(() => {
+    // Harus listener asli non-pasif: listener React tidak bisa mencegah halaman ikut tergulir.
+    const el = ref.current;
+    const cegahGulir = (e: TouchEvent) => terangkat.current && e.preventDefault();
+    el?.addEventListener('touchmove', cegahGulir, { passive: false });
+    return () => {
+      el?.removeEventListener('touchmove', cegahGulir);
+      if (tahan.current) window.clearTimeout(tahan.current.timer);
+    };
+  }, []);
+
+  function tekan(e: PointerReact) {
+    if (!bisaGeser || (e.target as HTMLElement).closest('button')) return;
+    if (e.pointerType === 'mouse') {
+      e.preventDefault();
+      kontrol.start(e);
+      return;
+    }
+    const asli = e.nativeEvent;
+    tahan.current = {
+      x: e.clientX,
+      y: e.clientY,
+      timer: window.setTimeout(() => {
+        terangkat.current = true;
+        setAngkat(true);
+        navigator.vibrate?.(20);
+        kontrol.start(asli);
+      }, TAHAN_MS)
+    };
+  }
+
   return (
     <motion.article
+      ref={ref}
       layout
       layoutId={`wo-${r.id}`}
-      className={`wo-kartu ${bisaGeser ? 'geser' : ''}`}
+      className={`wo-kartu ${bisaGeser ? 'geser' : ''} ${angkat ? 'angkat' : ''}`}
       drag={bisaGeser}
       dragControls={kontrol}
       dragListener={false}
@@ -54,13 +99,18 @@ function Kartu({ r, bisaGeser, onLepas, onDetail }: {
       dragMomentum={false}
       whileHover={{ y: -2 }}
       whileDrag={{ scale: 1.04, zIndex: 50, boxShadow: '0 12px 28px rgba(0,0,0,0.18)' }}
-      onPointerDown={(e) => {
-        if (bisaGeser && e.pointerType === 'mouse' && !(e.target as HTMLElement).closest('button')) {
-          e.preventDefault();
-          kontrol.start(e);
-        }
+      onPointerDown={tekan}
+      onPointerMove={(e) => {
+        const t = tahan.current;
+        if (t && !terangkat.current && Math.hypot(e.clientX - t.x, e.clientY - t.y) > GESER_BATAL_PX) lepasTahan();
       }}
-      onDragEnd={(_, info) => onLepas(info)}
+      onPointerUp={lepasTahan}
+      onPointerCancel={lepasTahan}
+      onContextMenu={(e) => tahan.current && e.preventDefault()}
+      onDragEnd={(_, info) => {
+        lepasTahan();
+        onLepas(info);
+      }}
     >
       <div className="wo-kartu-baris">
         <strong>{r.lokasiItem}</strong>
@@ -72,11 +122,6 @@ function Kartu({ r, bisaGeser, onLepas, onDetail }: {
           <button type="button" onClick={onDetail} aria-label={`Detail WO-${r.id}`} title="Lihat detail">
             <Eye size={16} />
           </button>
-          {bisaGeser && (
-            <span className="wo-pegangan" onPointerDown={(e) => e.pointerType !== 'mouse' && kontrol.start(e)} aria-hidden>
-              <GripVertical size={16} />
-            </span>
-          )}
         </span>
       </div>
     </motion.article>
@@ -85,11 +130,13 @@ function Kartu({ r, bisaGeser, onLepas, onDetail }: {
 
 /**
  * Work order di beranda: logbook (kiri) dan papan kartu Masuk/Dikerjakan/Selesai (kanan).
- * Admin dan Finance hanya papan. Owner (divisi null) melihat semua divisi tanpa mengubah status.
+ * Papan hanya berisi tugas divisi sendiri. Logbook untuk Operasional (divisinya) dan Owner
+ * (pantau: prioritas tinggi divisi lain yang belum selesai, tanpa mengubah status).
  */
-export default function Joblist({ rows, divisi, logbook, bisaCatatBiaya }: {
+export default function Joblist({ rows, divisi, pantau, logbook, bisaCatatBiaya }: {
   rows: WorkOrderRow[];
-  divisi: string[] | null;
+  divisi: string[];
+  pantau: boolean;
   logbook: boolean;
   bisaCatatBiaya: boolean;
 }) {
@@ -102,11 +149,13 @@ export default function Joblist({ rows, divisi, logbook, bisaCatatBiaya }: {
 
   useEffect(() => setPindah({}), [rows]);
 
-  const bisaUbah = !!divisi;
   const semua = rows.map((r) => (pindah[r.id] ? { ...r, status: pindah[r.id] } : r));
-  const daftarDivisi = [...new Set(semua.map((r) => r.tujuanDivisi))].sort();
-  const tampil = saring ? semua.filter((r) => r.tujuanDivisi === saring) : semua;
-  const masuk = tampil.filter((r) => r.status === 'Pending').length;
+  const milik = (r: WorkOrderRow) => divisi.includes(r.tujuanDivisi);
+  const dipantau = pantau ? semua.filter((r) => !milik(r) && r.status !== 'Complete') : semua;
+  const daftarDivisi = [...new Set(dipantau.map((r) => r.tujuanDivisi))].sort();
+  const buku = saring ? dipantau.filter((r) => r.tujuanDivisi === saring) : dipantau;
+  const papan = semua.filter((r) => milik(r) && (pantau || !saring || r.tujuanDivisi === saring));
+  const masuk = papan.filter((r) => r.status === 'Pending').length;
   const detail = semua.find((r) => r.id === detailId) ?? null;
 
   async function ubahStatus(id: number, status: string) {
@@ -144,7 +193,7 @@ export default function Joblist({ rows, divisi, logbook, bisaCatatBiaya }: {
       {masuk > 0 && (
         <div className="banner warn" role="status" style={{ marginBottom: 12 }}>
           <BellRing size={16} />
-          <span><strong>{masuk}</strong> work order menunggu {divisi ? 'dikerjakan' : 'ditindak'}.</span>
+          <span><strong>{masuk}</strong> work order menunggu {pantau ? 'tindakan Anda' : 'dikerjakan'}.</span>
         </div>
       )}
       {error && (
@@ -166,9 +215,9 @@ export default function Joblist({ rows, divisi, logbook, bisaCatatBiaya }: {
       <div className={`wo-beranda ${logbook ? 'dua' : ''}`}>
         {logbook && (
           <section aria-label="Logbook Work Order">
-            <h2 className="section-title">Logbook Work Order</h2>
+            <h2 className="section-title">Logbook Work Order{pantau && <span className="muted wo-catatan"> · prioritas Tinggi & Darurat</span>}</h2>
             <div className="card wo-logbook">
-              {tampil.length === 0 ? (
+              {buku.length === 0 ? (
                 <p className="muted wo-kosong"><ClipboardList size={16} /> Belum ada work order.</p>
               ) : (
                 <table className="joblist-table">
@@ -176,11 +225,11 @@ export default function Joblist({ rows, divisi, logbook, bisaCatatBiaya }: {
                     <tr><th>Nama Task</th><th>Asal</th><th>Prioritas</th><th>Deadline</th><th><span className="sr-only">Detail</span></th></tr>
                   </thead>
                   <tbody>
-                    {tampil.map((r) => (
+                    {buku.map((r) => (
                       <tr key={r.id}>
                         <td style={{ whiteSpace: 'normal', minWidth: 130 }}>
                           {r.lokasiItem}
-                          <div className="muted" style={{ fontSize: '0.75rem' }}>{labelStatus(r.status)}{divisi ? '' : ` · ${r.tujuanDivisi}`}</div>
+                          <div className="muted" style={{ fontSize: '0.75rem' }}>{labelStatus(r.status)}{pantau ? ` · ${r.tujuanDivisi}` : ''}</div>
                         </td>
                         <td>{r.divisiAsal}</td>
                         <td><Prioritas nilai={r.prioritas} /></td>
@@ -199,22 +248,21 @@ export default function Joblist({ rows, divisi, logbook, bisaCatatBiaya }: {
 
         <section aria-label="Job List">
           <h2 className="section-title">Job List</h2>
-          <div className="wo-papan">
+          <motion.div className="wo-papan" layoutScroll>
             {KOLOM.map(({ status, judul }) => {
-              let isi = tampil.filter((r) => r.status === status);
-              const jumlah = isi.length;
-              if (status === 'Complete') isi = [...isi].sort((a, b) => b.diubah.localeCompare(a.diubah)).slice(0, BATAS_SELESAI);
+              const isi = papan.filter((r) => r.status === status);
+              if (status === 'Complete') isi.sort((a, b) => b.diubah.localeCompare(a.diubah));
               return (
                 <div key={status} ref={(el) => { kolomRef.current[status] = el; }} className="wo-kolom">
-                  <h3>{judul} <span className="muted">{jumlah}</span></h3>
+                  <h3>{judul} <span className="muted">{isi.length}</span></h3>
                   {isi.map((r) => (
-                    <Kartu key={r.id} r={r} bisaGeser={bisaUbah} onLepas={(info) => lepas(r.id, info)} onDetail={() => setDetailId(r.id)} />
+                    <Kartu key={r.id} r={r} bisaGeser onLepas={(info) => lepas(r.id, info)} onDetail={() => setDetailId(r.id)} />
                   ))}
                   {isi.length === 0 && <p className="muted wo-kosong">Kosong</p>}
                 </div>
               );
             })}
-          </div>
+          </motion.div>
         </section>
       </div>
 
@@ -241,7 +289,7 @@ export default function Joblist({ rows, divisi, logbook, bisaCatatBiaya }: {
             ))}
           </dl>
           {detail.buktiFotoUrl && <Lampiran key={detail.id} url={detail.buktiFotoUrl} id={detail.id} />}
-          {bisaUbah ? (
+          {milik(detail) ? (
             <div className="field">
               <span>Status</span>
               <OriginSelect

@@ -27,7 +27,7 @@ ${scorecardHtml(d.kpi)}
 <h3>Ringkasan Visual — ${label}</h3>
 ${kartuAngka([
   { label: 'Inspeksi', nilai: angka(i.total) }, { label: 'Perawatan', nilai: angka(p.total) }, { label: 'Perbaikan', nilai: angka(k.total) },
-  { label: 'Pekerjaan Selesai', nilai: angka(p.selesai + k.selesai) }, { label: 'Prioritas Darurat', nilai: angka(k.darurat) }, { label: 'Total Biaya', nilai: rupiahRingkas(d.totalBiaya) },
+  { label: 'Pekerjaan Selesai', nilai: angka(d.joblist.selesai) }, { label: 'Prioritas Darurat', nilai: angka(k.darurat) }, { label: 'Total Biaya', nilai: rupiahRingkas(d.totalBiaya) },
 ])}
 ${barisDonut([
   donutKartu('Status Pekerjaan', segmenDari(g.statusPekerjaan), `${p.total + k.total} pekerjaan`, false),

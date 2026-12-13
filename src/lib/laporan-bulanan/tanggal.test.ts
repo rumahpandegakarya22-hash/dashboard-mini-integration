@@ -31,6 +31,7 @@ test('filter Juni mengambil 30 Juni 23:59 dan membuang 1 Juli 00:00', async () =
   for (const [t, tgl] of [['a', '2026-06-30 23:59'], ['b', '2026-07-01 00:00'], ['c', '2026-06-01'], ['d', '2026-05-31 23:59']]) {
     await db.execute({ sql: "INSERT INTO daily_tasks (tanggal, task, divisi, status) VALUES (?, ?, 'Admin', 'Pending')", args: [tgl, t] });
   }
+  await db.execute('CREATE TABLE work_orders (id INTEGER PRIMARY KEY, tanggal_input TEXT, lokasi_item TEXT, deskripsi TEXT, completed_by TEXT, tujuan_divisi TEXT, target_deadline TEXT, status TEXT, updated_at TEXT)');
   const rows = await ambilPekerjaan('Admin', parsePeriode('2026-06', SEKARANG), db);
   assert.deepEqual(rows.map(r => r.task), ['c', 'a']);
 });

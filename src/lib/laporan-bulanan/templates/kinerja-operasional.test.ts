@@ -19,7 +19,7 @@ function terisi() {
   return susunKinerjaOperasional(periode, dibuat,
     [{ tindakLanjut: 'Ya, jadwalkan Perawatan' }, { tindakLanjut: 'Tidak perlu' }, { tindakLanjut: null }],
     [pm(), pm({ status: 'Proses', biaya: 50000 })],
-    [cm(), cm({ prioritas: 'Darurat', biaya: 100000 }), cm({ status: 'Proses', biaya: 0 })], kpi);
+    [cm(), cm({ prioritas: 'Darurat', biaya: 100000 }), cm({ status: 'Proses', biaya: 0 })], kpi, { selesai: 3, belum: 2 });
 }
 
 test('kinerja operasional: header, bagian, label', () => {

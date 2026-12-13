@@ -1247,7 +1247,7 @@ function makeWorkOrderModules(): ModuleMeta[] {
       id: 'wo-admin',
       title: 'Input Work Order',
       ready: true,
-      fields: fieldsFor(['Admin', 'Finance'])
+      fields: fieldsFor(['Admin', 'Finance', 'Owner'])
         .filter((f) => f.name !== 'kamar')
         .map((f): FieldDef => {
           if (f.name === 'lokasiItem') return { ...f, label: 'Perihal', placeholder: 'Contoh: Kuitansi listrik November' };

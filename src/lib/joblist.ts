@@ -1,7 +1,8 @@
 // Joblist work order: WO yang harus dikerjakan divisi user, tampil di home (logbook + papan kartu).
 // Alur status: Pending (Masuk) → In Progress (Dikerjakan, PIC otomatis) → Complete (Selesai).
-// Owner hanya melihat; ubah status khusus staf divisi tujuan.
+// Ubah status khusus divisi tujuan. Owner mengerjakan WO tujuan 'Owner' dan memantau yang prioritas tinggi.
 
+import type { Client } from '@libsql/client';
 import { turso, TASK_STATUS } from './core/turso';
 import { ROLE_DIVISI, type Role } from './core/roles';
 import { pastikanSkema, sinkronMaintenanceWo } from './kamar-maintenance';
@@ -27,13 +28,14 @@ export interface WorkOrderRow {
   diubah: string; // untuk mengurutkan kolom Selesai
 }
 
-/** Divisi joblist utk role ini; null = lihat semua (owner). */
-export function joblistDivisi(role: Role): string[] | null {
-  if (role === 'owner') return null;
-  return ROLE_DIVISI[role] ?? null;
+/** Divisi yang joblist-nya dikerjakan role ini. */
+export function joblistDivisi(role: Role): string[] {
+  return ROLE_DIVISI[role] ?? [];
 }
 
-export async function getJoblist(divisi: string[] | null): Promise<WorkOrderRow[]> {
+/** pantau (Owner): selain tugas sendiri, ikut yang prioritas Tinggi/Darurat dari semua divisi. */
+export async function getJoblist(divisi: string[], pantau = false, db: Client = turso()): Promise<WorkOrderRow[]> {
+  if (!divisi.length) return [];
   const base = `SELECT id, tanggal_input, petugas, divisi_asal, lokasi_item, kategori, deskripsi,
                        prioritas, tujuan_divisi, target_deadline, catatan, bukti_foto_url, pic, completed_by, status,
                        nominal, ref_tiket, COALESCE(updated_at, tanggal_input) AS diubah
@@ -41,10 +43,12 @@ export async function getJoblist(divisi: string[] | null): Promise<WorkOrderRow[
   const order = `ORDER BY CASE status WHEN 'Pending' THEN 0 WHEN 'In Progress' THEN 1 ELSE 2 END,
                           CASE prioritas WHEN 'Darurat' THEN 0 WHEN 'Tinggi' THEN 1 WHEN 'Sedang' THEN 2 ELSE 3 END,
                           COALESCE(target_deadline, '9999') ASC, id DESC`;
-  // Semua status (logbook). Staf dibatasi ke divisinya, Owner (divisi null) melihat semua.
-  const res = divisi
-    ? await turso().execute({ sql: `${base} WHERE tujuan_divisi IN (${divisi.map(() => '?').join(',')}) ${order} LIMIT 200`, args: divisi })
-    : await turso().execute(`${base} ${order} LIMIT 200`);
+  // Pekerjaan selesai hilang dari beranda setelah 7 hari.
+  const res = await db.execute({
+    sql: `${base} WHERE (status <> 'Complete' OR COALESCE(updated_at, tanggal_input) >= datetime('now', '-7 days'))
+            AND (tujuan_divisi IN (${divisi.map(() => '?').join(',')})${pantau ? " OR prioritas IN ('Tinggi','Darurat')" : ''}) ${order} LIMIT 200`,
+    args: divisi
+  });
   return res.rows.map((r) => ({
     id: Number(r.id),
     tanggalInput: String(r.tanggal_input ?? ''),
@@ -77,7 +81,7 @@ export async function getJoblist(divisi: string[] | null): Promise<WorkOrderRow[
 export async function updateWoStatus(id: number, status: string, role: Role, userName: string): Promise<boolean> {
   if (!(TASK_STATUS as readonly string[]).includes(status)) throw new Error(`Status tidak valid: "${status}".`);
   const divisi = joblistDivisi(role);
-  if (!divisi) throw new Error('Owner/Pengawas hanya melihat logbook — ubah status dilakukan staf divisi tujuan.');
+  if (!divisi.length) throw new Error('Role ini tidak punya joblist.');
   const res = await turso().execute({
     sql: `UPDATE work_orders
           SET status = ?,

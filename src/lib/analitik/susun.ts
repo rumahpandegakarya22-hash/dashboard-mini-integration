@@ -237,13 +237,10 @@ export function susunAnalitik(m: Mentah, bulan: Bulan[], hariIni: string): SpekG
   const usiaMasuk = usia((a) => parseDate(a.masuk));
 
   /* ---- produktivitas (Kuliah Manajemen Jilid 2 Bab 5.2) ---- */
-  const tiketSelesai = (xs: Tiket[]) => perBulan(xs.filter(selesaiTiket), (t) => t.selesai);
-  const output: Seri[] = [
-    { nama: 'Perbaikan', nilai: tiketSelesai(m.cm) },
-    { nama: 'Perawatan', nilai: tiketSelesai(m.pm) },
-    { nama: 'Inspeksi', nilai: perBulan(m.inspeksi, (t) => t) },
-    { nama: 'Work order', nilai: perBulan(m.wo.filter((w) => w.tujuan !== 'Admin' && w.tujuan !== 'Finance' && selesaiTiket(w)), (w) => w.tanggal) },
-  ];
+  // Output = joblist yang selesai pada bulan itu, per divisi operasional.
+  const output: Seri[] = ['Maintenance', 'Inspeksi', 'Cleaning'].map((d) => ({
+    nama: d, nilai: perBulan(m.wo.filter((w) => w.tujuan === d && selesaiTiket(w)), (w) => w.tanggal),
+  }));
   const totalOutput = bulan.map((_, i) => jumlah(output.map((s) => s.nilai[i])));
   const biaya = (saring: (kode: number) => boolean) =>
     bulan.map((b) => beban.filter((x) => x.bulan === b.kode && saring(x.kode)).reduce((s, x) => s + x.nilai, 0));

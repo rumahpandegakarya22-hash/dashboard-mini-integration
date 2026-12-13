@@ -85,4 +85,4 @@ function makeWorkOrderHandler(
 export const submitWoInspeksi = makeWorkOrderHandler('Inspeksi', ['Cleaning', 'Maintenance']);
 export const submitWoCleaning = makeWorkOrderHandler('Cleaning', ['Maintenance', 'Inspeksi']);
 // Urusan administrasi saja; asal mengikuti role pengisi.
-export const submitWoAdmin = makeWorkOrderHandler('Admin', ['Admin', 'Finance'], ['Keuangan', 'Dokumen']);
+export const submitWoAdmin = makeWorkOrderHandler('Admin', ['Admin', 'Finance', 'Owner'], ['Keuangan', 'Dokumen']);

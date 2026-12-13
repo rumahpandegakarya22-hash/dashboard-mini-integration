@@ -22,14 +22,14 @@ export default async function HomePage() {
 
   const visible = MODULES.filter((m) => canAccess(user.role, m.id)).map((m) => ({ id: m.id, title: m.title }));
 
-  // Joblist WO divisi user (owner/pengawas: semua divisi). Gagal baca DB tidak
+  // Joblist WO divisi user (owner: tugasnya sendiri + pantauan prioritas tinggi). Gagal baca DB tidak
   // boleh merobohkan home — form input tetap harus bisa dipakai di lapangan.
   // Sales dan Marketing tidak memakai work order.
   const punyaWo = ['owner', 'admin', 'finance', 'operasional'].includes(user.role);
   const divisi = joblistDivisi(user.role);
   let joblistRows: Awaited<ReturnType<typeof getJoblist>> = [];
   try {
-    if (punyaWo) joblistRows = await getJoblist(divisi);
+    if (punyaWo) joblistRows = await getJoblist(divisi, user.role === 'owner');
   } catch (e) {
     console.error('[joblist] gagal membaca work_orders:', e);
   }
@@ -70,6 +70,7 @@ export default async function HomePage() {
         <Joblist
           rows={joblistRows}
           divisi={divisi}
+          pantau={user.role === 'owner'}
           logbook={user.role === 'owner' || user.role === 'operasional'}
           bisaCatatBiaya={user.role === 'finance'}
         />
