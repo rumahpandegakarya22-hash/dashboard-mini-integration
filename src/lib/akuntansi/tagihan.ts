@@ -1,7 +1,8 @@
 /* Tagihan penghuni: terbit, pelunasan, pembatalan. */
 import type { Client, Transaction } from '@libsql/client';
+import { parseDateISO } from '../core/validate';
 import { irisPerBulan, tambahBulan } from '../jurnal';
-import { AkuntansiError, tulisTransaksi } from './posting';
+import { AkuntansiError, balikTransaksi, dalamTransaksi, tulisTransaksi } from './posting';
 
 export interface TagihanBaru {
   nomor: string; idPenghuni: string; noKamar: string;
@@ -84,4 +85,100 @@ export async function saldoTagihan(db: Client | Transaction, f: { idPenghuni?: s
     periodeAkhir: x.periode_akhir == null ? null : String(x.periode_akhir),
     total: Number(x.total), dibayar: Number(x.dibayar), sisa: Number(x.sisa), voidPada: x.void_pada == null ? null : String(x.void_pada)
   }));
+}
+
+const tolak = (pesan: string): never => { throw new AkuntansiError('INVALID', pesan); };
+
+export async function cekUang(tx: Transaction, p: { kas: number; nominal: number; lampiranId: string }) {
+  if (!Number.isSafeInteger(p.nominal) || p.nominal <= 0) tolak('Nominal harus lebih dari Rp0.');
+  if (!p.lampiranId) tolak('Lampiran bukti wajib.');
+  const a = await tx.execute({ sql: 'SELECT 1 FROM akt_akun WHERE kode = ? AND kas_bank = 1 AND aktif = 1', args: [p.kas] });
+  if (!a.rows.length) tolak('Pilih akun kas atau bank.');
+}
+
+async function ambil(tx: Transaction, tagihanId: number) {
+  const r = await tx.execute({ sql: 'SELECT * FROM akt_tagihan_saldo WHERE tagihan_id = ?', args: [tagihanId] });
+  return r.rows[0] ?? tolak('Tagihan tidak ditemukan.');
+}
+
+/** invoice_sewa dan sanksi masih dibaca Teman Rara, n8n, dan pengingat. */
+async function sinkronLunas(tx: Transaction, tagihanId: number, tanggal: string) {
+  const t = await ambil(tx, tagihanId);
+  const lunas = Number(t.sisa) === 0;
+  if (t.invoice_sewa_id != null) {
+    await tx.execute({ sql: 'UPDATE invoice_sewa SET tanggal_pembayaran = ? WHERE id = ?', args: [lunas ? tanggal : null, t.invoice_sewa_id] });
+  }
+  const sanksi = t.jenis === 'denda' && /^DND-(\d+)$/.exec(String(t.nomor));
+  if (sanksi) {
+    await tx.execute({
+      sql: "UPDATE sanksi_penghuni SET dibayar_pada = ?, status = ? WHERE id = ? AND status <> 'dibatalkan'",
+      args: [lunas ? tanggal : null, lunas ? 'selesai' : 'belum_dilaksanakan', Number(sanksi[1])]
+    });
+  }
+}
+
+export async function alokasikan(tx: Transaction, transaksiId: string, tagihanId: number, nominal: number, tanggal: string) {
+  await tx.execute({ sql: 'INSERT INTO akt_alokasi (transaksi_id, tagihan_id, nominal) VALUES (?, ?, ?)', args: [transaksiId, tagihanId, nominal] });
+  await sinkronLunas(tx, tagihanId, tanggal);
+}
+
+export async function terimaPembayaran(
+  db: Client,
+  p: { id: string; tagihanId: number; kas: number; nominal: number; tanggal: string; lampiranId: string; oleh: string; hariIni: string }
+): Promise<{ sisa: number; sudahAda: boolean }> {
+  if (!parseDateISO(p.tanggal) || p.tanggal > p.hariIni) tolak('Tanggal tidak valid.');
+  return dalamTransaksi(db, async (tx) => {
+    const lama = await tx.execute({ sql: 'SELECT nominal FROM akt_alokasi WHERE transaksi_id = ? AND tagihan_id = ?', args: [p.id, p.tagihanId] });
+    const t = await ambil(tx, p.tagihanId);
+    if (lama.rows.length) {
+      if (Number(lama.rows[0].nominal) !== p.nominal) tolak('Pembayaran ini sudah tersimpan dengan nominal lain.');
+      return { sisa: Number(t.sisa), sudahAda: true };
+    }
+    if (t.void_pada != null) tolak('Tagihan sudah dibatalkan.');
+    await cekUang(tx, p);
+    if (p.nominal > Number(t.sisa)) tolak('Nominal melebihi sisa tagihan.');
+    const kamar = await tx.execute({ sql: 'SELECT no_kamar FROM occupancy_history WHERE id_penghuni = ?', args: [t.id_penghuni] });
+    const baru = await tulisTransaksi(tx, {
+      id: p.id, tanggal: p.tanggal, jenis: 'terima_tagihan', oleh: p.oleh, lampiranId: p.lampiranId, idPenghuni: String(t.id_penghuni),
+      keterangan: `Terima ${t.jenis === 'sewa' ? 'sewa' : String(t.jenis).replace('_', ' ')} ${t.nomor} kamar ${kamar.rows[0]?.no_kamar ?? '-'}`,
+      baris: [{ akun: p.kas, debit: p.nominal, kredit: 0 }, { akun: 1003, debit: 0, kredit: p.nominal }]
+    });
+    if (!baru) tolak('Id transaksi sudah dipakai.');
+    await alokasikan(tx, p.id, p.tagihanId, p.nominal, p.tanggal);
+    return { sisa: Number(t.sisa) - p.nominal, sudahAda: false };
+  });
+}
+
+export async function voidKwitansi(db: Client, p: { transaksiId: string; alasan: string; oleh: string; hariIni: string }): Promise<void> {
+  await dalamTransaksi(db, async (tx) => {
+    const r = await tx.execute({
+      sql: `SELECT a.tagihan_id FROM akt_alokasi a JOIN akt_transaksi t ON t.id = a.transaksi_id
+            WHERE t.id = ? AND t.jenis IN ('terima_tagihan', 'potong_dp')`,
+      args: [p.transaksiId]
+    });
+    if (!r.rows.length) tolak('Kwitansi tidak ditemukan.');
+    await balikTransaksi(tx, p.transaksiId, p);
+    for (const x of r.rows) await sinkronLunas(tx, Number(x.tagihan_id), p.hariIni);
+  });
+}
+
+export async function voidTagihan(db: Client, p: { tagihanId: number; alasan: string; oleh: string; hariIni: string }): Promise<void> {
+  await dalamTransaksi(db, async (tx) => {
+    const t = await ambil(tx, p.tagihanId);
+    if (t.void_pada != null) throw new AkuntansiError('SUDAH_BATAL', 'Tagihan sudah dibatalkan.');
+    if (Number(t.dibayar) > 0) tolak('Batalkan kwitansinya dulu.');
+    const kepala = `TAG-${t.nomor}`;
+    const jurnal = await tx.execute({
+      sql: 'SELECT id FROM akt_transaksi WHERE membalik_id IS NULL AND (id = ? OR substr(id, 1, ?) = ?)',
+      args: [kepala, kepala.length + 2, `${kepala}-A`]
+    });
+    for (const x of jurnal.rows) await balikTransaksi(tx, String(x.id), p);
+    await tx.execute({ sql: 'UPDATE akt_tagihan SET void_pada = ?, void_alasan = ? WHERE id = ?', args: [p.hariIni, p.alasan.trim(), p.tagihanId] });
+    if (t.invoice_sewa_id != null) {
+      await tx.execute({
+        sql: 'UPDATE invoice_sewa SET void_pada = ?, void_oleh = ?, void_alasan = ? WHERE id = ?',
+        args: [p.hariIni, p.oleh, p.alasan.trim(), t.invoice_sewa_id]
+      });
+    }
+  });
 }
