@@ -50,6 +50,18 @@ export async function penyesuaian(
     tolak('Penyesuaian perlu minimal dua baris; tiap baris diisi debit atau kredit.');
   }
   await dalamTransaksi(db, async (tx) => {
+    // Kirim ulang yang sama = berhasil; isi yang sudah diubah tidak boleh dilaporkan tersimpan.
+    const lama = (await tx.execute({
+      sql: 'SELECT t.tanggal, j.akun_kode, j.debit, j.kredit FROM akt_transaksi t JOIN akt_jurnal j ON j.transaksi_id = t.id WHERE t.id = ?',
+      args: [p.id]
+    })).rows;
+    if (lama.length) {
+      const sidik = (x: string[]) => x.sort().join('|');
+      const sama = lama[0].tanggal === p.tanggal
+        && sidik(lama.map((r) => `${r.akun_kode}:${r.debit}:${r.kredit}`)) === sidik(p.baris.map((b) => `${b.akun}:${b.debit}:${b.kredit}`));
+      if (!sama) tolak('Penyesuaian ini sudah tersimpan dengan isi lain. Periksa daftar transaksi.');
+      return;
+    }
     for (const b of p.baris) {
       const a = (await tx.execute({ sql: 'SELECT nama, aktif, induk_kode FROM akt_akun WHERE kode = ?', args: [b.akun] })).rows[0];
       if (!a || !a.aktif) tolak(`Akun ${b.akun} tidak tersedia.`);

@@ -47,7 +47,16 @@ export async function simpanNota(
   await siapkanSkemaNota(inv);
   const tx = await inv.transaction('write');
   try {
-    if ((await tx.execute({ sql: 'SELECT 1 FROM nota_pembelian WHERE id = ?', args: [n.id] })).rows.length) return { sudahAda: true };
+    const lama = (await tx.execute({
+      sql: 'SELECT n.tanggal, b.material_id, b.jumlah, b.total FROM nota_pembelian n JOIN nota_baris b ON b.nota_id = n.id WHERE n.id = ?', args: [n.id]
+    })).rows;
+    if (lama.length) {
+      const sidik = (x: string[]) => x.sort().join('|');
+      const sama = lama[0].tanggal === n.tanggal
+        && sidik(lama.map((r) => `${r.material_id ?? 'alat'}:${r.jumlah}:${r.total}`)) === sidik(n.baris.map((b) => `${'materialId' in b ? b.materialId : 'alat'}:${b.jumlah}:${b.total}`));
+      if (!sama) tolak('Nota ini sudah tersimpan dengan isi lain. Muat ulang halaman lalu periksa di menu Keuangan.');
+      return { sudahAda: true };
+    }
     await tx.execute({
       sql: 'INSERT INTO nota_pembelian (id, tanggal, total, lampiran_id, oleh) VALUES (?, ?, ?, ?, ?)',
       args: [n.id, n.tanggal, n.totalNota, n.lampiranId, n.oleh]

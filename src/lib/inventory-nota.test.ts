@@ -45,3 +45,10 @@ test('nota salah ditolak tanpa tulisan', async () => {
   assert.equal(await hitung(c, 'purchase_batches'), 0);
   assert.equal(await hitung(c, 'inventory_transactions'), 0);
 });
+
+test('id nota sama dengan isi lain ditolak, bukan dilaporkan tersimpan', async () => {
+  const inv = await invUji();
+  await simpanNota(inv, nota());
+  assert.deepEqual(await simpanNota(inv, nota()), { sudahAda: true });
+  await assert.rejects(simpanNota(inv, nota({ totalNota: 7, baris: [{ materialId: 1, jumlah: 1, total: 7 }] })), /isi lain/i);
+});

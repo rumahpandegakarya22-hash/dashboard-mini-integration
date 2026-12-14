@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Client } from '@libsql/client';
 import { nota, invUji } from '../inventory-nota.test';
-import { simpanNota } from '../inventory-nota';
+import { daftarNota, simpanNota } from '../inventory-nota';
 import { konsumsiFifo } from '../inventory';
 import { dbUji } from './db-uji';
 import { editNota, isiNilaiAwal, lengkapiPembelian, pembelianBelumLengkap, sinkronInventory } from './inventory';
@@ -115,4 +115,12 @@ test('edit nota: di bawah yang terpakai ditolak; selisih harga terpakai ke beban
   assert.equal(await saldoAkun(db, 2009), 0);
   assert.equal(await saldoAkun(db, 1002), 4_952_000);
   assert.equal(Number((await inv.execute("SELECT total FROM nota_pembelian WHERE id = 'n1'")).rows[0].total), 48_000);
+});
+
+test('edit nota yang belum dijurnal ditolak', async () => {
+  const { db, inv } = await siap();
+  await simpanNota(inv, nota({ id: 'lama', tanggal: '2026-11-20', totalNota: 10_000, baris: [{ materialId: 1, jumlah: 1, total: 10_000 }] }));
+  const [{ urut }] = (await daftarNota(inv, { id: 'lama' }))[0].baris;
+  await assert.rejects(editNota(db, inv, { notaId: 'lama', baris: [{ urut, jumlah: 1, total: 12_000 }], oleh: 'u', tanggal: '2026-12-20' }), /belum dijurnal/i);
+  assert.equal(await jumlahJurnal(db), 0);
 });

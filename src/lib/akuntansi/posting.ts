@@ -51,15 +51,19 @@ async function cekAkun(tx: Transaction, i: InputTransaksi) {
   }
 }
 
+/** Bulan sebelum bulan terkunci ikut tertutup: menulis di sana akan mengubah saldo yang sudah dikunci. */
+export async function periodeTertutup(tx: Transaction, tanggal: string): Promise<boolean> {
+  return (await tx.execute({ sql: 'SELECT 1 FROM akt_periode_tutup WHERE periode >= ?', args: [tanggal.slice(0, 7)] })).rows.length > 0;
+}
+
 async function cekPeriode(tx: Transaction, tanggal: string) {
-  const r = await tx.execute({ sql: 'SELECT 1 FROM akt_periode_tutup WHERE periode = ?', args: [tanggal.slice(0, 7)] });
-  if (r.rows.length) tolak('TERKUNCI', `Periode ${tanggal.slice(0, 7)} sudah dikunci.`);
+  if (await periodeTertutup(tx, tanggal)) tolak('TERKUNCI', `Periode ${tanggal.slice(0, 7)} sudah dikunci.`);
 }
 
 /** Jurnal otomatis untuk bulan terkunci pindah ke awal periode terbuka berikutnya. */
 export async function tanggalTerbuka(tx: Transaction, tanggal: string): Promise<string> {
   let [periode, hasil] = [tanggal.slice(0, 7), tanggal];
-  while ((await tx.execute({ sql: 'SELECT 1 FROM akt_periode_tutup WHERE periode = ?', args: [periode] })).rows.length) {
+  while (await periodeTertutup(tx, hasil)) {
     const [y, m] = periode.split('-').map(Number);
     periode = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
     hasil = `${periode}-01`;

@@ -24,10 +24,10 @@ test('alat 1.000.000 umur 3: tiga kali lalu berhenti, tidak dobel, bulan terkunc
   const { db, inv } = await siap();
   await simpanNota(inv, nota({ totalNota: 1_000_000, baris: [{ alat: { nama: 'Vakum', umurBulan: 3 }, jumlah: 1, total: 1_000_000 }] }));
   await sinkronInventory(db, inv, 'u');
-  await db.execute("INSERT INTO akt_periode_tutup (periode, dikunci_oleh) VALUES ('2027-01', 'u')");
+  await db.execute("INSERT INTO akt_periode_tutup (periode, dikunci_oleh) VALUES ('2026-12', 'u')");
   assert.equal((await susutkanAlat(db, inv, '2027-06')).diposting, 3);
   assert.equal((await susutkanAlat(db, inv, '2027-06')).diposting, 0);
-  assert.deepEqual(await susut(db, 'SUSUT-ALAT-'), [['2026-12-31', 333_333], ['2027-02-01', 333_333], ['2027-02-28', 333_334]]);
+  assert.deepEqual(await susut(db, 'SUSUT-ALAT-'), [['2027-01-01', 333_333], ['2027-01-31', 333_333], ['2027-02-28', 333_334]]);
   assert.equal(await saldoAkun(db, 1592), 1_000_000);
 });
 

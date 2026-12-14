@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { hariIniIso } from '@/lib/format-tanggal';
+import { turso } from '@/lib/core/turso';
 import { getInventoryClient } from '@/lib/dashboard/inventory';
 import { requireInventoryAuth, requireOwner, isResponse } from '@/lib/inventory-api-guard';
 import { listMaterials } from '@/lib/inventory-admin';
@@ -46,6 +47,10 @@ export async function POST(req: Request) {
   if (!b.success) return NextResponse.json({ error: 'Isian nota belum lengkap.' }, { status: 400 });
   if (b.data.tanggal > hariIniIso()) return NextResponse.json({ error: 'Tanggal tidak boleh di masa depan.' }, { status: 400 });
   try {
+    // Nota sebelum tanggal mulai tidak akan pernah dijurnal, jadi ditolak di sini.
+    const mulai = String((await turso().execute("SELECT value FROM app_config WHERE key = 'inventory_mulai'")).rows[0]?.value ?? '');
+    if (!mulai) return NextResponse.json({ error: 'Tanggal mulai pencatatan inventory belum diatur.' }, { status: 409 });
+    if (b.data.tanggal < mulai) return NextResponse.json({ error: `Tanggal nota tidak boleh sebelum ${mulai}.` }, { status: 400 });
     const hasil = await simpanNota(getInventoryClient(), { ...b.data, oleh: a.user.username });
     await sinkronBilaAktif(a.user.username);
     return NextResponse.json({ success: true, ...hasil });

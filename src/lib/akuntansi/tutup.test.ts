@@ -81,3 +81,20 @@ test('penyesuaian: seimbang dan beralasan; akun rincian, timpang, satu baris, no
   assert.equal(await saldoAkun(db, 5001), 10);
   assert.equal(await saldoAkun(db, 5001, '2026-10-30'), 0);
 });
+
+test('bulan kosong di belakang bulan terkunci ikut tertutup', async () => {
+  const { db, inv } = await siap();
+  await cocok(db, '2026-10', 1_000_000);
+  await kunci(db, inv, { periode: '2026-10', oleh: 'u', hariIni: HARI_INI });
+  await assert.rejects(catatTransaksi(db, listrik, meta('z', { tanggal: '2026-09-15' })), galat('TERKUNCI'));
+});
+
+test('penyesuaian dikirim ulang dengan isi lain ditolak', async () => {
+  const { db } = await siap();
+  const p = (n: number) => penyesuaian(db, {
+    id: 'p1', tanggal: '2026-10-31', alasan: 'selisih', lampiranId: 'f1', oleh: 'u', hariIni: HARI_INI,
+    baris: [{ akun: 5001, debit: n, kredit: 0 }, { akun: 1002, debit: 0, kredit: n }]
+  });
+  await p(10);
+  await assert.rejects(p(20), galat('INVALID'));
+});

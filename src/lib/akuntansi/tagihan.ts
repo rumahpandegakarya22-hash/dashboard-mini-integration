@@ -2,7 +2,7 @@
 import type { Client, Transaction } from '@libsql/client';
 import { parseDateISO } from '../core/validate';
 import { irisPerBulan, tambahBulan } from '../jurnal';
-import { AkuntansiError, balikTransaksi, dalamTransaksi, tulisTransaksi } from './posting';
+import { AkuntansiError, balikTransaksi, dalamTransaksi, tulisTransaksi, periodeTertutup } from './posting';
 
 export interface TagihanBaru {
   nomor: string; idPenghuni: string; noKamar: string;
@@ -19,10 +19,6 @@ export interface SaldoTagihan {
 }
 
 const kurangiHari = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-
-async function terkunci(tx: Transaction, tanggal: string) {
-  return (await tx.execute({ sql: 'SELECT 1 FROM akt_periode_tutup WHERE periode = ?', args: [tanggal.slice(0, 7)] })).rows.length > 0;
-}
 
 export async function terbitTagihan(tx: Transaction, t: TagihanBaru): Promise<number> {
   const { sewa, listrik = 0, denda = 0, diskon = 0, pajak = 0 } = t;
@@ -57,7 +53,7 @@ export async function terbitTagihan(tx: Transaction, t: TagihanBaru): Promise<nu
       if (porsi <= 0) continue;
       for (const s of irisPerBulan(awal, akhir, porsi)) {
         await tulisTransaksi(tx, {
-          ...kepala, id: `${id}-A${++n}`, tanggal: (await terkunci(tx, s.mulai)) ? t.tanggal : s.mulai, jenis: 'akui_pendapatan',
+          ...kepala, id: `${id}-A${++n}`, tanggal: (await periodeTertutup(tx, s.mulai)) ? t.tanggal : s.mulai, jenis: 'akui_pendapatan',
           keterangan: `Pengakuan sewa bln-${i + 1} ${nama} ${t.nomor} (${t.noKamar})`,
           baris: [{ akun: 2004, debit: s.nominal, kredit: 0 }, { akun, debit: 0, kredit: s.nominal }]
         });

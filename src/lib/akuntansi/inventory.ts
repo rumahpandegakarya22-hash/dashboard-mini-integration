@@ -209,6 +209,9 @@ export async function editNota(
   if (!n) tolak('Nota tidak ditemukan.');
   // Pemakaian yang sudah terjadi dijurnal dulu dengan harga lama.
   await sinkronInventory(db, inv, p.oleh);
+  if (!(await db.execute({ sql: 'SELECT 1 FROM akt_transaksi WHERE id = ?', args: [`INV-PO-${p.notaId}`] })).rows.length) {
+    tolak('Nota belum dijurnal (tanggalnya sebelum pencatatan inventory dimulai).');
+  }
 
   const nilai = new Map<number, number>();
   const tulis: { sql: string; args: (string | number)[] }[] = [];
