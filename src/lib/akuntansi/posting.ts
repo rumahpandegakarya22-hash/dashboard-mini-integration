@@ -54,6 +54,17 @@ async function cekPeriode(tx: Transaction, tanggal: string) {
   if (r.rows.length) tolak('TERKUNCI', `Periode ${tanggal.slice(0, 7)} sudah dikunci.`);
 }
 
+/** Jurnal otomatis untuk bulan terkunci pindah ke awal periode terbuka berikutnya. */
+export async function tanggalTerbuka(tx: Transaction, tanggal: string): Promise<string> {
+  let [periode, hasil] = [tanggal.slice(0, 7), tanggal];
+  while ((await tx.execute({ sql: 'SELECT 1 FROM akt_periode_tutup WHERE periode = ?', args: [periode] })).rows.length) {
+    const [y, m] = periode.split('-').map(Number);
+    periode = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+    hasil = `${periode}-01`;
+  }
+  return hasil;
+}
+
 async function tulisBaris(tx: Transaction, id: string, baris: Baris[]) {
   for (const b of baris) {
     await tx.execute({ sql: 'INSERT INTO akt_jurnal (transaksi_id, akun_kode, debit, kredit) VALUES (?, ?, ?, ?)', args: [id, b.akun, b.debit, b.kredit] });
@@ -190,7 +201,7 @@ export async function balikTransaksi(tx: Transaction, id: string, p: { alasan: s
 export async function batalkanTransaksi(db: Client, id: string, p: { alasan: string; oleh: string; hariIni: string; bolehSaldoAwal?: boolean }): Promise<{ idPembalik: string }> {
   return dalamTransaksi(db, async (tx) => {
     const t = (await tx.execute({ sql: 'SELECT jenis FROM akt_transaksi WHERE id = ?', args: [id] })).rows[0];
-    if (t && JENIS_MODUL.has(String(t.jenis))) tolak('INVALID', 'Batalkan lewat menu Tagihan.');
+    if (t && JENIS_MODUL.has(String(t.jenis))) tolak('INVALID', 'Batalkan lewat menu asalnya.');
     if (t?.jenis === 'saldo_awal' && !p.bolehSaldoAwal) tolak('INVALID', 'Saldo awal hanya bisa dibatalkan Owner.');
     return { idPembalik: await balikTransaksi(tx, id, p) };
   });

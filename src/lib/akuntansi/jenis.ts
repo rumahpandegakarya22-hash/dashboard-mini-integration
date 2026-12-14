@@ -19,7 +19,7 @@ export const skemaTransaksi = z
   .refine((i) => i.jenis !== 'pindah_kas' || i.dari !== i.ke, { message: 'Akun asal dan tujuan sama.' });
 
 /** Jenis yang punya efek samping (tagihan, titipan); batalnya hanya lewat modulnya. */
-export const JENIS_MODUL: ReadonlySet<string> = new Set(['tagihan_terbit', 'akui_pendapatan', 'terima_tagihan', 'dp', 'potong_dp', 'deposit_terima', 'deposit_potong', 'deposit_kembali']);
+export const JENIS_MODUL: ReadonlySet<string> = new Set(['tagihan_terbit', 'akui_pendapatan', 'terima_tagihan', 'dp', 'potong_dp', 'deposit_terima', 'deposit_potong', 'deposit_kembali', 'pembelian', 'lengkapi_beli', 'pemakaian', 'nilai_awal', 'susut']);
 
 export type InputTransaksi = z.infer<typeof skemaTransaksi>;
 export type Baris = { akun: number; debit: number; kredit: number };
