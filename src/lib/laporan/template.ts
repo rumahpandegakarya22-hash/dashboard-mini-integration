@@ -155,6 +155,18 @@ export function htmlNeraca(report: NeracaTable, periode: string, by: string): st
   return halaman('Laporan Posisi Keuangan (Neraca)', periode, isiNeraca(report), by);
 }
 
+export function htmlPerubahanEkuitas(report: LaporanTable, periode: string, by: string): string {
+  return halaman('Laporan Perubahan Ekuitas', periode, tabelBaris(report), by);
+}
+
+const escHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+export function htmlCalk(calk: { kebijakan: string; rincian: LaporanTable[] }, periode: string, by: string): string {
+  const rincian = calk.rincian.map((r) => `<h3>${escHtml(r.judul)}</h3>${tabelBaris({ ...r, baris: r.baris.map((b) => ({ ...b, label: escHtml(b.label) })) })}`).join('');
+  return halaman('Catatan atas Laporan Keuangan', periode,
+    `<h3>Kebijakan akuntansi</h3><p style="font-size:9.5pt;white-space:pre-wrap">${escHtml(calk.kebijakan)}</p>${rincian}`, by);
+}
+
 /** Arus Kas + Laba Rugi + Neraca dalam satu file, satu laporan per halaman. */
 export function htmlKeuanganLengkap(
   ak: LaporanTable, lr: LaporanTable, neraca: NeracaTable, periode: string, by: string,

@@ -64,8 +64,8 @@ async function neracaSaldoBaru(dari: string, sampai: string): Promise<AkunSaldo[
 }
 
 async function neracaSaldo(dari: string, sampai: string): Promise<AkunSaldo[]> {
-  if (bukuBaru()) return neracaSaldoBaru(dari, sampai);
   await pastikanPenyusutanTerkini();
+  if (bukuBaru()) return neracaSaldoBaru(dari, sampai);
   const res = await turso().execute({
     sql: `
       SELECT c.kode, c.nama_akun, c.tipe_akun, c.saldo_normal, c.kategori_arus_kas, c.grup_laporan,
