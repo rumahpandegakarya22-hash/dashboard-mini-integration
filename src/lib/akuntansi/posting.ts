@@ -1,7 +1,7 @@
 /* Satu-satunya pintu penulisan jurnal baru: simpan dan batalkan. */
 import type { Client, Transaction } from '@libsql/client';
 import { parseDateISO } from '../core/validate';
-import { skemaTransaksi, susunBaris, type Baris, type InputTransaksi } from './jenis';
+import { JENIS_MODUL, skemaTransaksi, susunBaris, type Baris, type InputTransaksi } from './jenis';
 
 export type KodeGalat = 'INVALID' | 'MIRIP' | 'TERKUNCI' | 'KAS_MINUS' | 'SUDAH_BATAL';
 export class AkuntansiError extends Error {
@@ -64,7 +64,7 @@ async function tulisBaris(tx: Transaction, id: string, baris: Baris[]) {
   }
 }
 
-async function dalamTransaksi<T>(db: Client, kerja: (tx: Transaction) => Promise<T>): Promise<T> {
+export async function dalamTransaksi<T>(db: Client, kerja: (tx: Transaction) => Promise<T>): Promise<T> {
   const tx = await db.transaction('write');
   try {
     const hasil = await kerja(tx);
@@ -143,24 +143,55 @@ export async function catatTransaksi(db: Client, input: InputTransaksi, meta: Me
   });
 }
 
-export async function batalkanTransaksi(db: Client, id: string, p: { alasan: string; oleh: string; hariIni: string; bolehSaldoAwal?: boolean }): Promise<{ idPembalik: string }> {
-  if (!p.alasan?.trim()) tolak('INVALID', 'Alasan pembatalan wajib.');
-  return dalamTransaksi(db, async (tx) => {
-    const t = (await tx.execute({ sql: 'SELECT jenis, keterangan, membalik_id FROM akt_transaksi WHERE id = ?', args: [id] })).rows[0];
-    if (!t) tolak('INVALID', 'Transaksi tidak ditemukan.');
-    if (t.jenis === 'saldo_awal' && !p.bolehSaldoAwal) tolak('INVALID', 'Saldo awal hanya bisa dibatalkan Owner.');
-    if (t.membalik_id) tolak('SUDAH_BATAL', 'Ini jurnal pembatalan, tidak bisa dibatalkan.');
-    const sudah = await tx.execute({ sql: 'SELECT 1 FROM akt_transaksi WHERE membalik_id = ?', args: [id] });
-    if (sudah.rows.length) tolak('SUDAH_BATAL', 'Transaksi sudah dibatalkan.');
-    await cekPeriode(tx, p.hariIni);
+export interface TransaksiSistem {
+  id: string; tanggal: string; jenis: string; keterangan: string; baris: Baris[]; oleh: string;
+  /** Ada lampiran = input manual (uang), tanpa lampiran = buatan sistem. */
+  lampiranId?: string;
+  idPenghuni?: string | null; pihak?: string | null;
+  kategori?: 'Operasional' | 'Non-Operasional';
+}
 
-    const idPembalik = `BALIK-${id}`;
-    await tx.execute({
-      sql: 'INSERT INTO akt_transaksi (id, tanggal, jenis, keterangan, membalik_id, alasan, dibuat_oleh) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      args: [idPembalik, p.hariIni, t.jenis, `Pembatalan: ${t.keterangan}`, id, p.alasan.trim(), p.oleh]
-    });
-    const baris = (await tx.execute({ sql: 'SELECT akun_kode, debit, kredit FROM akt_jurnal WHERE transaksi_id = ? ORDER BY id', args: [id] })).rows;
-    await tulisBaris(tx, idPembalik, baris.map((b) => ({ akun: Number(b.akun_kode), debit: Number(b.kredit), kredit: Number(b.debit) })));
-    return { idPembalik };
+/** Pintu jurnal untuk modul (tagihan, titipan, stok). false = id sudah ada. */
+export async function tulisTransaksi(tx: Transaction, t: TransaksiSistem): Promise<boolean> {
+  const baris = t.baris.filter((b) => b.debit || b.kredit);
+  if (baris.reduce((n, b) => n + b.debit - b.kredit, 0) !== 0) tolak('INVALID', 'Jurnal tidak seimbang.');
+  if ((await tx.execute({ sql: 'SELECT 1 FROM akt_transaksi WHERE id = ?', args: [t.id] })).rows.length) return false;
+  await cekPeriode(tx, t.tanggal);
+  await tx.execute({
+    sql: `INSERT INTO akt_transaksi (id, tanggal, jenis, keterangan, kategori, sumber, id_penghuni, pihak, lampiran_id, dibuat_oleh)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [t.id, t.tanggal, t.jenis, t.keterangan, t.kategori ?? 'Operasional', t.lampiranId ? 'manual' : 'sistem', t.idPenghuni ?? null, t.pihak ?? null, t.lampiranId ?? null, t.oleh]
+  });
+  await tulisBaris(tx, t.id, baris);
+  return true;
+}
+
+export async function balikTransaksi(tx: Transaction, id: string, p: { alasan: string; oleh: string; hariIni: string }): Promise<string> {
+  if (!p.alasan?.trim()) tolak('INVALID', 'Alasan pembatalan wajib.');
+  const t = (await tx.execute({ sql: 'SELECT tanggal, jenis, keterangan, id_penghuni, membalik_id FROM akt_transaksi WHERE id = ?', args: [id] })).rows[0];
+  if (!t) tolak('INVALID', 'Transaksi tidak ditemukan.');
+  if (t.membalik_id) tolak('SUDAH_BATAL', 'Ini jurnal pembatalan, tidak bisa dibatalkan.');
+  const sudah = await tx.execute({ sql: 'SELECT 1 FROM akt_transaksi WHERE membalik_id = ?', args: [id] });
+  if (sudah.rows.length) tolak('SUDAH_BATAL', 'Transaksi sudah dibatalkan.');
+  // Jurnal bertanggal depan (pengakuan sewa) dibalik di tanggal yang sama.
+  const tanggal = String(t.tanggal) > p.hariIni ? String(t.tanggal) : p.hariIni;
+  await cekPeriode(tx, tanggal);
+
+  const idPembalik = `BALIK-${id}`;
+  await tx.execute({
+    sql: 'INSERT INTO akt_transaksi (id, tanggal, jenis, keterangan, id_penghuni, membalik_id, alasan, dibuat_oleh) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    args: [idPembalik, tanggal, t.jenis, `Pembatalan: ${t.keterangan}`, t.id_penghuni, id, p.alasan.trim(), p.oleh]
+  });
+  const baris = (await tx.execute({ sql: 'SELECT akun_kode, debit, kredit FROM akt_jurnal WHERE transaksi_id = ? ORDER BY id', args: [id] })).rows;
+  await tulisBaris(tx, idPembalik, baris.map((b) => ({ akun: Number(b.akun_kode), debit: Number(b.kredit), kredit: Number(b.debit) })));
+  return idPembalik;
+}
+
+export async function batalkanTransaksi(db: Client, id: string, p: { alasan: string; oleh: string; hariIni: string; bolehSaldoAwal?: boolean }): Promise<{ idPembalik: string }> {
+  return dalamTransaksi(db, async (tx) => {
+    const t = (await tx.execute({ sql: 'SELECT jenis FROM akt_transaksi WHERE id = ?', args: [id] })).rows[0];
+    if (t && JENIS_MODUL.has(String(t.jenis))) tolak('INVALID', 'Batalkan lewat menu Tagihan.');
+    if (t?.jenis === 'saldo_awal' && !p.bolehSaldoAwal) tolak('INVALID', 'Saldo awal hanya bisa dibatalkan Owner.');
+    return { idPembalik: await balikTransaksi(tx, id, p) };
   });
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dbUji } from './db-uji';
-import { AkuntansiError, batalkanTransaksi, catatTransaksi, saldoAkun, type Meta } from './posting';
+import { AkuntansiError, balikTransaksi, batalkanTransaksi, catatTransaksi, dalamTransaksi, saldoAkun, tulisTransaksi, type Meta, type TransaksiSistem } from './posting';
 
 const meta = (id: string, ubah: Partial<Meta> = {}): Meta =>
   ({ id, tanggal: '2026-12-14', keterangan: 'uji', lampiranId: 'f1', oleh: 'u', hariIni: '2026-12-14', ...ubah });
@@ -111,4 +111,32 @@ test('id sama dengan isi berbeda ditolak, bukan dianggap tersimpan', async () =>
 test('saldo awal hanya bisa dibatalkan yang berhak', async () => {
   const db = await siap();
   await assert.rejects(batalkanTransaksi(db, 'awal', { alasan: 'x', oleh: 'u', hariIni: '2026-12-14' }), galat('INVALID'));
+});
+
+const sistem = (id: string, ubah: Partial<TransaksiSistem> = {}): TransaksiSistem => ({
+  id, tanggal: '2026-12-14', jenis: 'akui_pendapatan', keterangan: 'uji', oleh: 'u',
+  baris: [{ akun: 2004, debit: 100, kredit: 0 }, { akun: 4001, debit: 0, kredit: 100 }], ...ubah
+});
+
+test('jurnal sistem: timpang ditolak, kepala saja boleh, id sama tidak dobel', async () => {
+  const db = await siap();
+  await assert.rejects(dalamTransaksi(db, (tx) => tulisTransaksi(tx, sistem('a', { baris: [{ akun: 2004, debit: 1, kredit: 0 }] }))), galat('INVALID'));
+  assert.equal(await dalamTransaksi(db, (tx) => tulisTransaksi(tx, sistem('kepala', { baris: [] }))), true);
+  assert.equal(await dalamTransaksi(db, (tx) => tulisTransaksi(tx, sistem('b'))), true);
+  const n = await jumlah(db);
+  assert.equal(await dalamTransaksi(db, (tx) => tulisTransaksi(tx, sistem('b'))), false);
+  assert.equal(await jumlah(db), n);
+});
+
+test('jenis milik modul tidak bisa dibatalkan dari daftar umum', async () => {
+  const db = await siap();
+  await dalamTransaksi(db, (tx) => tulisTransaksi(tx, sistem('t', { jenis: 'terima_tagihan' })));
+  await assert.rejects(batalkanTransaksi(db, 't', { alasan: 'x', oleh: 'u', hariIni: '2026-12-14' }), galat('INVALID'));
+});
+
+test('pembalik jurnal masa depan memakai tanggal aslinya', async () => {
+  const db = await siap();
+  await dalamTransaksi(db, (tx) => tulisTransaksi(tx, sistem('d', { tanggal: '2027-01-05' })));
+  const id = await dalamTransaksi(db, (tx) => balikTransaksi(tx, 'd', { alasan: 'x', oleh: 'u', hariIni: '2026-12-14' }));
+  assert.equal((await db.execute({ sql: 'SELECT tanggal FROM akt_transaksi WHERE id = ?', args: [id] })).rows[0].tanggal, '2027-01-05');
 });
