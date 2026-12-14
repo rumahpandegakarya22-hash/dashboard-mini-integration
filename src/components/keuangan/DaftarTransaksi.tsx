@@ -61,7 +61,7 @@ export default function DaftarTransaksi({ transaksi, akun, owner, onBatal }: {
                   <td>{sumber(t)}</td>
                   <td>{t.lampiranId ? <a href={tautan(t.lampiranId)} target="_blank" rel="noreferrer">Lihat</a> : '—'}</td>
                   <td>
-                    {t.jenis === 'beli_aset' && !t.dibatalkan && !t.membalikId && (
+                    {(t.jenis === 'beli_aset' || t.jenis === 'beban_dimuka') && !t.dibatalkan && !t.membalikId && (
                       <button type="button" className="btn tabel secondary" disabled={!!sibuk} onClick={() => void batalkan(t, null)}>
                         <Undo2 size={14} /> Batalkan
                       </button>

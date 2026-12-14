@@ -140,3 +140,24 @@ test('pembalik jurnal masa depan memakai tanggal aslinya', async () => {
   const id = await dalamTransaksi(db, (tx) => balikTransaksi(tx, 'd', { alasan: 'x', oleh: 'u', hariIni: '2026-12-14' }));
   assert.equal((await db.execute({ sql: 'SELECT tanggal FROM akt_transaksi WHERE id = ?', args: [id] })).rows[0].tanggal, '2027-01-05');
 });
+
+test('bayar di muka: amortisasi per bulan, bulan terakhir menyerap sisa; batal membalik semuanya', async () => {
+  const db = await siap();
+  await catatTransaksi(db, { jenis: 'modal', akun: 3001, kas: 1002, nominal: 1_000_000 }, meta('m'));
+  await catatTransaksi(db, { jenis: 'beban_dimuka', akun: 5001, kas: 1002, nominal: 1_000_000, jumlahBulan: 3 }, meta('dm'));
+  const r = await db.execute("SELECT t.tanggal, t.jenis, t.sumber, j.debit FROM akt_transaksi t JOIN akt_jurnal j ON j.transaksi_id = t.id WHERE t.id LIKE 'AMT-dm-%' AND j.debit > 0 ORDER BY t.id");
+  assert.deepEqual(r.rows.map((x) => [x.tanggal, x.debit]), [['2026-12-31', 333_333], ['2027-01-31', 333_333], ['2027-02-28', 333_334]]);
+  assert.equal(r.rows[0].sumber, 'sistem');
+  assert.equal(await saldoAkun(db, 1005), 0);
+  assert.equal(await saldoAkun(db, 5001), 1_000_000);
+  await assert.rejects(batalkanTransaksi(db, 'AMT-dm-1', { alasan: 'x', oleh: 'u', hariIni: '2026-12-14' }), galat('INVALID'));
+  await batalkanTransaksi(db, 'dm', { alasan: 'salah', oleh: 'u', hariIni: '2026-12-14' });
+  assert.equal(await saldoAkun(db, 1005), 0);
+  assert.equal(await saldoAkun(db, 5001), 0);
+  assert.equal(await saldoAkun(db, 1002), 2_000_000);
+});
+
+test('bayar di muka 1 bulan ditolak', async () => {
+  const db = await siap();
+  await assert.rejects(catatTransaksi(db, { jenis: 'beban_dimuka', akun: 5001, kas: 1002, nominal: 100, jumlahBulan: 1 }, meta('x')), galat('INVALID'));
+});

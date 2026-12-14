@@ -36,6 +36,7 @@ function syaratAkun(i: InputTransaksi): { kode: number; kas?: true; kelompok?: s
     case 'bayar_utang': return [{ kode: i.akun, kelompok: 'Liabilitas', kecuali: [2004, 2005, 2009] }, kas(i.kas)];
     case 'pendapatan_lain': return [{ kode: i.akun, kelompok: 'Pendapatan', kecuali: [4001, 4005, 4901] }, kas(i.kas)];
     case 'pindah_kas': return [kas(i.dari), kas(i.ke)];
+    case 'beban_dimuka': return [{ kode: i.akun, kelompok: 'Beban', kecuali: [5007] }, kas(i.kas)];
     default: return [kas(i.kas)];
   }
 }
@@ -157,6 +158,7 @@ export async function catatTransaksi(db: Client, input: InputTransaksi, meta: Me
         args: [i.nama, i.kategori, i.nominal, meta.tanggal, i.umurBulan, i.nominal, meta.id]
       });
     }
+    if (i.jenis === 'beban_dimuka') await amortisasi(tx, i, meta);
     return { id: meta.id, sudahAda: false };
   });
 }
@@ -182,6 +184,20 @@ export async function tulisTransaksi(tx: Transaction, t: TransaksiSistem): Promi
   });
   await tulisBaris(tx, t.id, baris);
   return true;
+}
+
+/** Beban dibayar di muka dipecah rata per akhir bulan, mulai bulan bayar; sisa pembulatan di bulan terakhir. */
+async function amortisasi(tx: Transaction, i: Extract<InputTransaksi, { jenis: 'beban_dimuka' }>, meta: Meta) {
+  const [y, m] = meta.tanggal.split('-').map(Number);
+  const per = Math.floor(i.nominal / i.jumlahBulan);
+  for (let n = 1; n <= i.jumlahBulan; n++) {
+    const nominal = n === i.jumlahBulan ? i.nominal - per * (n - 1) : per;
+    await tulisTransaksi(tx, {
+      id: `AMT-${meta.id}-${n}`, tanggal: await tanggalTerbuka(tx, new Date(Date.UTC(y, m + n - 1, 0)).toISOString().slice(0, 10)),
+      jenis: 'amortisasi', oleh: meta.oleh, keterangan: `Amortisasi bln-${n}/${i.jumlahBulan}: ${meta.keterangan.trim()}`,
+      baris: [{ akun: i.akun, debit: nominal, kredit: 0 }, { akun: 1005, debit: 0, kredit: nominal }]
+    });
+  }
 }
 
 /** Pembelian aset dibatalkan: aset dinonaktifkan dan penyusutannya ikut dibalik. */
@@ -222,6 +238,11 @@ export async function batalkanTransaksi(db: Client, id: string, p: { alasan: str
     if (t && JENIS_MODUL.has(String(t.jenis))) tolak('INVALID', 'Batalkan lewat menu asalnya.');
     if (t?.jenis === 'saldo_awal' && !p.bolehSaldoAwal) tolak('INVALID', 'Saldo awal hanya bisa dibatalkan Owner.');
     if (t?.jenis === 'beli_aset') await lepasAset(tx, id, p);
+    if (t?.jenis === 'beban_dimuka') {
+      const awalan = `AMT-${id}-`;
+      const anak = await tx.execute({ sql: 'SELECT id FROM akt_transaksi WHERE membalik_id IS NULL AND substr(id, 1, ?) = ?', args: [awalan.length, awalan] });
+      for (const a of anak.rows) await balikTransaksi(tx, String(a.id), p);
+    }
     return { idPembalik: await balikTransaksi(tx, id, p) };
   });
 }

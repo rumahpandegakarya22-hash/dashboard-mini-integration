@@ -13,7 +13,7 @@ type Jenis = InputTransaksi['jenis'];
 type Arah = 'keluar' | 'masuk' | 'pindah';
 
 const KEJADIAN: Record<Arah, [Jenis, string][]> = {
-  keluar: [['beban', 'Bayar tagihan atau beban'], ['bayar_utang', 'Bayar utang'], ['cicilan_pinjaman', 'Cicilan pinjaman bank'], ['prive', 'Diambil pemilik (prive)'], ['beli_aset', 'Beli aset tetap']],
+  keluar: [['beban', 'Bayar tagihan atau beban'], ['bayar_utang', 'Bayar utang'], ['cicilan_pinjaman', 'Cicilan pinjaman bank'], ['prive', 'Diambil pemilik (prive)'], ['beli_aset', 'Beli aset tetap'], ['beban_dimuka', 'Bayar di muka untuk beberapa bulan']],
   masuk: [['pendapatan_lain', 'Pendapatan selain sewa'], ['modal', 'Setoran modal pemilik'], ['pinjaman', 'Pinjaman bank cair'], ['saldo_awal', 'Saldo awal']],
   pindah: [['pindah_kas', 'Pindah antar kas atau bank']]
 };
@@ -40,7 +40,7 @@ function susunInput(jenis: Jenis, f: Record<string, string>) {
     jenis,
     akun: k('akun'), kas: k('kas'), dari: k('dari'), ke: k('ke'),
     sumber: f.sumber === 'belum_dibayar' || f.sumber === 'pribadi' ? f.sumber : k('sumber'),
-    nama: f.nama ?? '', kategori: f.kategori, umurBulan: angka(f.umurBulan ?? ''),
+    nama: f.nama ?? '', kategori: f.kategori, umurBulan: angka(f.umurBulan ?? ''), jumlahBulan: angka(f.jumlahBulan ?? ''),
     nominal: angka(f.nominal ?? ''), pokok: angka(f.pokok ?? ''), bunga: angka(f.bunga ?? '')
   };
   const r = skemaTransaksi.safeParse(mentah);
@@ -150,6 +150,15 @@ export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan, onIsi
               <div className="field">
                 <label htmlFor="trx-umurBulan">Umur pakai (bulan) <span className="req">*</span></label>
                 <input id="trx-umurBulan" inputMode="numeric" value={f.umurBulan ?? ''} onChange={(e) => ubah('umurBulan', e.target.value.replace(/\D/g, ''))} />
+              </div>
+            </>
+          )}
+          {jenis === 'beban_dimuka' && (
+            <>
+              {pilihAkun('akun', 'Jenis beban', kelompok('Beban', [5007]))}
+              <div className="field">
+                <label htmlFor="trx-jumlahBulan">Untuk berapa bulan <span className="req">*</span></label>
+                <input id="trx-jumlahBulan" inputMode="numeric" value={f.jumlahBulan ?? ''} onChange={(e) => ubah('jumlahBulan', e.target.value.replace(/\D/g, ''))} />
               </div>
             </>
           )}
