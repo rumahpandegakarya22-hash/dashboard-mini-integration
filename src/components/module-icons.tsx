@@ -134,6 +134,9 @@ export const NAV_CHECKIN: { href: string; label: string; icon: LucideIcon; admin
 /** Laporan Keuangan PSAK — owner, admin, finance, sales. */
 export const NAV_LAPORAN_KEUANGAN = { href: '/ops/admin/laporan-keuangan', label: 'Laporan', icon: BarChart3 };
 
+/** Buku akuntansi baru: owner, finance. */
+export const NAV_KEUANGAN = { href: '/ops/keuangan', label: 'Keuangan', icon: Wallet };
+
 /** Navigasi grup Check-out — owner, admin, operasional. */
 export const NAV_CHECKOUT: { href: string; label: string; icon: LucideIcon; adminOnly?: true; preForm?: true }[] = [
   { href: '/ops/m/checkout', label: 'Daftar Pengajuan Checkout', icon: DoorOpen, adminOnly: true },

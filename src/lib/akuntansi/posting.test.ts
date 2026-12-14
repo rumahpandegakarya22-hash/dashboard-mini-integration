@@ -95,3 +95,8 @@ test('saldo awal hanya sekali per akun kas', async () => {
   await assert.rejects(catatTransaksi(db, { jenis: 'saldo_awal', kas: 1002, nominal: 5 }, meta('a')), galat('INVALID'));
   await catatTransaksi(db, { jenis: 'saldo_awal', kas: 1001, nominal: 5 }, meta('b'));
 });
+
+test('beban penyusutan tidak bisa dicatat manual', async () => {
+  const db = await siap();
+  await assert.rejects(catatTransaksi(db, { jenis: 'beban', akun: 5007, sumber: 1002, nominal: 1 }, meta('a')), galat('INVALID'));
+});

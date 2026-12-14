@@ -30,7 +30,8 @@ export async function saldoAkun(db: Eksekutor, kode: number): Promise<number> {
 function syaratAkun(i: InputTransaksi): { kode: number; kas?: true; kelompok?: string; kecuali?: number[] }[] {
   const kas = (kode: number) => ({ kode, kas: true as const });
   switch (i.jenis) {
-    case 'beban': return [{ kode: i.akun, kelompok: 'Beban' }, ...(typeof i.sumber === 'number' ? [kas(i.sumber)] : [])];
+    // 5007 hanya diisi penyusutan otomatis.
+    case 'beban': return [{ kode: i.akun, kelompok: 'Beban', kecuali: [5007] }, ...(typeof i.sumber === 'number' ? [kas(i.sumber)] : [])];
     // 2004, 2005, 2009 punya alurnya sendiri (tagihan, deposit, pembelian).
     case 'bayar_utang': return [{ kode: i.akun, kelompok: 'Liabilitas', kecuali: [2004, 2005, 2009] }, kas(i.kas)];
     case 'pendapatan_lain': return [{ kode: i.akun, kelompok: 'Pendapatan', kecuali: [4001, 4005, 4901] }, kas(i.kas)];
