@@ -19,14 +19,23 @@
 - Tabel lama tidak dihapus.
 - Skrip berhenti total pada data yang tidak dikenal; tidak menebak.
 
-## Keputusan pemilik sebelum Task 1
+## Keputusan pemilik (2026-12-14)
 
-| # | Pertanyaan | Usulan |
-|---|---|---|
-| 1 | 3 invoice bertanda lunas tanpa catatan pembayaran | dianggap lunas (sama dengan yang dilihat penghuni sekarang) |
-| 2 | Nama penghuni di keterangan jurnal lama, padahal jurnal tidak bisa diubah | diganti `id_penghuni` saat disalin, supaya penghapusan data pribadi tetap bisa |
-| 3 | DP lama: mana yang sudah terpakai | skrip menampilkan daftarnya, pemilik menandai |
-| 4 | Jalan mundur bila bermasalah | matikan `BUKU_BARU` hanya selama belum ada input baru; sesudah itu perbaiki maju |
+1. 3 invoice bertanda lunas tanpa catatan pembayaran: dianggap lunas.
+2. Nama penghuni di keterangan jurnal lama diganti `id_penghuni` saat disalin.
+3. DP lama: skrip menampilkan daftarnya, pemilik menandai yang sudah terpakai.
+4. Data tabel lama disalin ke tabel baru dalam format baru dengan **nol kesalahan**. Jalan mundur (matikan `BUKU_BARU`) hanya selama belum ada input baru; sesudah itu perbaiki maju, tanpa skrip salin balik.
+
+## Arti "nol kesalahan"
+
+Penyalinan **hanya disimpan bila semua pemeriksaan ini lolos**; satu gagal, tidak ada yang tersimpan (tabel `akt_*` tidak bisa diubah, jadi salah salin tidak boleh sampai tersimpan):
+
+1. Tiap baris `jurnal_transaksi` punya tepat satu `LAMA-<id>` dengan tanggal, akun (sesudah dipetakan), nominal, kategori, dan keterangan (sesudah nama diganti) yang sama. Tidak ada `LAMA-` tanpa baris asal.
+2. Mutasi per akun per bulan sama.
+3. Total, dibayar, dan sisa tiap penghuni sama.
+4. `akt_transaksi_timpang` kosong.
+
+Laporan per bulan lama vs baru diperiksa di latihan (Task 6) dan hari peralihan (Task 7). Kesalahan yang sudah ada di data lama tersalin apa adanya; itu dikoreksi lewat penyesuaian, bukan diubah saat menyalin.
 
 ## Review Focus
 
@@ -44,7 +53,9 @@
 
 `PETA_AKUN` ditambah: 1170→1005, 1901→1591, 1903→1593, 1904→1592, 4102→4005, 6101/6103/6104→5007, dan setiap kode `coa` lain yang muncul di jurnal aktif (daftar dari dry-run, disetujui pemilik). 2104 dengan `grup_id` `DEP-`, `DEPKEM-`, `DEPPOT-`, `DENDA-` → 2005; selain itu tetap aturan DP → 2004. Keterangan: nama dari `occupancy_history`, `invoice_sewa`, `invoice_dp`, `booking` diganti `id_penghuni` (keputusan 2). Dry-run juga mencetak kode akun tak dikenal beserta nama dan jumlah barisnya.
 
-- [ ] **Step 1: Tes gagal:** tiap pasangan di atas; deposit jaminan 2104 ber-`grup_id` `DEP-x` → 2005; nama tidak tersisa di `akt_transaksi.keterangan`; `bandingkan` tetap kosong; dijalankan dua kali `dilewati` = semua.
+Pemeriksaan 1 dan 2 (`bandingkanBaris`, `bandingkan`) dijalankan **di dalam transaksi penyalinan, sebelum commit**; sekarang skrip baru membandingkan sesudah commit.
+
+- [ ] **Step 1: Tes gagal:** pemeriksaan gagal (nominal salinan diubah lewat kait uji) → `akt_transaksi` tetap kosong; dua baris bertukar tanggal di bulan yang sama tertangkap `bandingkanBaris`; tiap pasangan di atas; deposit jaminan 2104 ber-`grup_id` `DEP-x` → 2005; nama tidak tersisa di `akt_transaksi.keterangan`; `bandingkan` tetap kosong; dijalankan dua kali `dilewati` = semua.
 - [ ] **Step 2:** `npx tsx --env-file=.env.test --test src/lib/akuntansi/salin.test.ts` → FAIL
 - [ ] **Step 3: Implementasi**
 - [ ] **Step 4:** → PASS
@@ -64,7 +75,9 @@ export function bandingkanTagihan(db: Client): Promise<{ idPenghuni: string; lam
 - Sanksi denda belum dibayar → `terbitTagihan` `DND-<id>` bertanggal peralihan (belum pernah dijurnal).
 - `voidTagihan` untuk tagihan `TAGLAMA-`: balik semua `LAMA-<j.id>` dengan `jurnal_transaksi.grup_id` = nomor invoice; bila tidak ada, tolak dengan pesan "koreksi lewat penyesuaian".
 
-- [ ] **Step 1: Tes gagal:** lunas, lunas tanpa payment, cicilan lama, void, DP terpakai; `bandingkanTagihan` kosong; dijalankan dua kali tidak dobel; saldo 1003 sesudah salin = jumlah sisa semua tagihan; void tagihan lama membalik jurnal riwayatnya.
+`salinTagihan` juga satu transaksi dan memeriksa butir 3 dan 4 sebelum commit.
+
+- [ ] **Step 1: Tes gagal:** selisih dibayar → tidak ada `akt_tagihan` tersimpan; lunas, lunas tanpa payment, cicilan lama, void, DP terpakai; `bandingkanTagihan` kosong; dijalankan dua kali tidak dobel; saldo 1003 sesudah salin = jumlah sisa semua tagihan; void tagihan lama membalik jurnal riwayatnya.
 - [ ] **Step 2:** `npx tsx --env-file=.env.test --test src/lib/akuntansi/salin-tagihan.test.ts` → FAIL
 - [ ] **Step 3: Implementasi**
 - [ ] **Step 4:** → PASS
@@ -123,7 +136,8 @@ Argumen: berkas cadangan `.sql` dan berkas database baru. Urutan: pulihkan → `
 - [ ] **Step 1:** Ambil cadangan baru (`npx tsx scripts/backup-turso.ts`, hanya membaca).
 - [ ] **Step 2:** `npx tsx scripts/latihan-peralihan.ts backups/<berkas>.sql <db-sementara>` → Expected: `Selisih: 0` di ketiganya.
 - [ ] **Step 3:** Jalankan lagi pada database yang sama → tidak ada tambahan.
-- [ ] **Step 4:** Hapus database latihan (berisi data pribadi); `git commit -m "chore(keuangan): latihan peralihan"`
+- [ ] **Step 4:** Latihan sekali lagi pada database Turso **sementara** buatan pemilik (salinan produksi, `--remote-sementara`, menolak URL produksi). Penyalinan memakai satu transaksi jarak jauh berisi ratusan tulisan; batas waktunya belum diverifikasi dan latihan berkas lokal tidak bisa menangkapnya. Bila kena batas waktu, tulis lewat `db.batch()` per seluruh salinan, dengan pemeriksaan sebagai pernyataan yang menggagalkan batch.
+- [ ] **Step 5:** Hapus database latihan (berisi data pribadi); `git commit -m "chore(keuangan): latihan peralihan"`
 
 ### Task 7: Hari peralihan (dijalankan pemilik)
 
