@@ -115,6 +115,8 @@ export async function catatTransaksi(db: Client, input: InputTransaksi, meta: Me
         args: [i.kas]
       });
       if (r.rows.length) tolak('INVALID', 'Saldo awal akun ini sudah dicatat.');
+      const riwayat = await tx.execute({ sql: "SELECT 1 FROM akt_jurnal WHERE akun_kode = ? AND transaksi_id LIKE 'LAMA-%' LIMIT 1", args: [i.kas] });
+      if (riwayat.rows.length) tolak('INVALID', 'Saldo akun ini sudah terbawa dari riwayat salinan, saldo awal tidak perlu.');
     }
 
     if (!meta.tetapSimpan) {

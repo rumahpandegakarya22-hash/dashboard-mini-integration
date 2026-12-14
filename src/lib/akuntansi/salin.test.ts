@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import type { Client } from '@libsql/client';
 import { dbUji } from './db-uji';
 import { PETA_AKUN, bandingkan, salinRiwayat } from './salin';
+import { catatTransaksi } from './posting';
 
 export async function siapLama(): Promise<Client> {
   const db = await dbUji();
@@ -66,4 +67,17 @@ test('bandingkan menangkap selisih', async () => {
     { akun: 1002, bulan: '2026-05', lama: [7, 0], baru: [0, 0] },
     { akun: 4001, bulan: '2026-05', lama: [0, 7], baru: [0, 0] }
   ]);
+});
+
+test('saldo awal dan riwayat salinan tidak boleh sama-sama ada', async () => {
+  const meta = { id: 's', tanggal: '2026-12-14', keterangan: 'uji', lampiranId: 'f', oleh: 'u', hariIni: '2026-12-14' };
+  const saldo = { jenis: 'saldo_awal', kas: 1002, nominal: 5 } as const;
+  const a = await siapLama();
+  await lama(a, 1103, 4101, 1000);
+  await salinRiwayat(a);
+  await assert.rejects(catatTransaksi(a, saldo, meta), /riwayat/);
+  const b = await siapLama();
+  await lama(b, 1103, 4101, 1000);
+  await catatTransaksi(b, saldo, meta);
+  await assert.rejects(salinRiwayat(b), /[Ss]aldo awal/);
 });

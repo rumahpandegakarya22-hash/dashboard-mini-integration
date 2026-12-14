@@ -39,6 +39,8 @@ export async function salinRiwayat(db: Client): Promise<{ disalin: number; dilew
 
   const tx = await db.transaction('write');
   try {
+    const saldo = await tx.execute("SELECT 1 FROM akt_transaksi t WHERE t.jenis = 'saldo_awal' AND t.membalik_id IS NULL AND NOT EXISTS (SELECT 1 FROM akt_transaksi r WHERE r.membalik_id = t.id) LIMIT 1");
+    if (saldo.rows.length) throw new Error('Penyalinan dibatalkan: ada saldo awal yang belum dibatalkan, saldonya akan terhitung dua kali.');
     const ada = new Set((await tx.execute("SELECT id FROM akt_transaksi WHERE id LIKE 'LAMA-%'")).rows.map((r) => String(r.id)));
     let disalin = 0;
     for (const b of baris) {
