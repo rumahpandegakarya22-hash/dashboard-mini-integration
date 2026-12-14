@@ -56,6 +56,20 @@ test('catat beban lewat layar', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: 'Tersimpan' })).toBeVisible();
 });
 
+test('batalkan dan isi ulang', async ({ page }) => {
+  await bukaSebagai(page, 'finance');
+  page.on('dialog', (d) => void d.accept('salah nominal'));
+  const lama = page.getByRole('row').filter({ hasText: 'Token listrik uji' }).filter({ hasText: 'Rp500.000' }).filter({ hasNotText: 'Pembatalan:' });
+  await lama.getByRole('button', { name: 'Batalkan dan isi ulang' }).click();
+  await expect(lama).toContainText('Dibatalkan');
+  await expect(page.getByLabel(/^Nominal/)).toHaveValue('500.000');
+  await expect(page.getByLabel('Keterangan')).toHaveValue('Token listrik uji');
+  await page.getByLabel(/^Nominal/).fill('400000');
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Tersimpan' })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Rp400.000' })).toBeVisible();
+});
+
 test('lebar ponsel', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await bukaSebagai(page, 'finance');

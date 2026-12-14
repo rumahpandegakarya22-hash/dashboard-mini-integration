@@ -19,7 +19,7 @@ const KEJADIAN: Record<Arah, [Jenis, string][]> = {
 };
 const ARAH: [Arah, string][] = [['keluar', 'Uang keluar'], ['masuk', 'Uang masuk'], ['pindah', 'Pindah kas']];
 
-export interface IsiAwal { input: InputTransaksi; keterangan: string; lampiranId: string }
+export interface IsiAwal { kunci: string; input: InputTransaksi; tanggal: string; keterangan: string; lampiranId: string }
 
 const angka = (s: string) => Number(s.replace(/\D/g, '') || 0);
 const berpemisah = (s: string) => (s ? angka(s).toLocaleString('id-ID') : '');
@@ -54,7 +54,7 @@ export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan }: {
   const [arah, setArah] = useState<Arah | ''>(arahAwal ?? '');
   const [jenis, setJenis] = useState<Jenis | ''>(jenisAwal ?? '');
   const [f, setF] = useState<Record<string, string>>(() => keField(isiAwal?.input));
-  const [tanggal, setTanggal] = useState(hariIniIso);
+  const [tanggal, setTanggal] = useState(() => isiAwal?.tanggal ?? hariIniIso());
   const [keterangan, setKeterangan] = useState(isiAwal?.keterangan ?? '');
   const [lampiranId, setLampiranId] = useState(isiAwal?.lampiranId ?? '');
   const [berkas, setBerkas] = useState<{ nama: string; ukuran?: number } | null>(isiAwal ? { nama: 'Lampiran sebelumnya' } : null);

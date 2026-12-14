@@ -56,3 +56,28 @@ export function ringkasan(i: InputTransaksi, nama: (kode: number) => string): st
     })
     .join(' ');
 }
+
+/** Kebalikan susunBaris, untuk "batalkan dan isi ulang". Null bila jenisnya tidak bisa diisi ulang. */
+export function inputDariBaris(jenis: string, baris: Baris[]): InputTransaksi | null {
+  const debit = baris.find((b) => b.debit > 0);
+  const kredit = baris.find((b) => b.kredit > 0);
+  if (!debit || !kredit) return null;
+  const pokok = baris.find((b) => b.akun === 2501 && b.debit > 0)?.debit ?? 0;
+  const nominal = debit.debit;
+  const sumber = kredit.akun === 2001 ? 'belum_dibayar' : kredit.akun === 3002 ? 'pribadi' : kredit.akun;
+  const masuk = { kas: debit.akun, nominal };
+  const keluar = { kas: kredit.akun, nominal };
+  const calon: Record<string, object> = {
+    beban: { akun: debit.akun, sumber, nominal },
+    bayar_utang: { akun: debit.akun, ...keluar },
+    cicilan_pinjaman: { kas: kredit.akun, pokok, bunga: baris.find((b) => b.akun === 5010)?.debit ?? 0 },
+    prive: keluar,
+    modal: { akun: kredit.akun, ...masuk },
+    pinjaman: masuk,
+    pendapatan_lain: { akun: kredit.akun, ...masuk },
+    pindah_kas: { dari: kredit.akun, ke: debit.akun, nominal },
+    saldo_awal: masuk
+  };
+  const r = skemaTransaksi.safeParse({ jenis, ...calon[jenis] });
+  return r.success && calon[jenis] ? r.data : null;
+}

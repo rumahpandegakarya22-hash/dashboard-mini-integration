@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ringkasan, skemaTransaksi, susunBaris, type InputTransaksi } from './jenis';
+import { inputDariBaris, ringkasan, skemaTransaksi, susunBaris, type InputTransaksi } from './jenis';
 
 const semua: InputTransaksi[] = [
   { jenis: 'beban', akun: 5001, sumber: 1002, nominal: 10 },
@@ -55,4 +55,14 @@ test('ringkasan berbahasa biasa', () => {
     'Beban Listrik Rp500.000. Bank Operasional berkurang Rp500.000.');
   assert.equal(ringkasan({ jenis: 'beban', akun: 5001, sumber: 'belum_dibayar', nominal: 500000 }, nama),
     'Beban Listrik Rp500.000. Utang Usaha bertambah Rp500.000.');
+});
+
+test('baris jurnal kembali menjadi isian yang sama', () => {
+  const lain: InputTransaksi[] = [
+    { jenis: 'beban', akun: 5001, sumber: 'belum_dibayar', nominal: 3 },
+    { jenis: 'beban', akun: 5001, sumber: 'pribadi', nominal: 3 },
+    { jenis: 'cicilan_pinjaman', kas: 1002, pokok: 10, bunga: 0 }
+  ];
+  for (const i of [...semua, ...lain]) assert.deepEqual(inputDariBaris(i.jenis, susunBaris(i)), i, i.jenis);
+  assert.equal(inputDariBaris('riwayat', susunBaris(semua[0])), null);
 });
