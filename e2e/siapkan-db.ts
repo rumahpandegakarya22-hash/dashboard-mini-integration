@@ -15,6 +15,9 @@ async function main() {
   for (let i = 1; i <= 3; i++) {
     await db.execute({ sql: "INSERT INTO kamar (id_kamar, no_kamar, tipe_kamar, harga_bulan, status) VALUES (?, ?, 'Standar', 1500000, 'Kosong')", args: [`R${i}`, i] });
   }
+  // Penghuni uji: trigger check-in mengisi occupancy_history dan active_tenant.
+  await db.execute("INSERT INTO kamar (id_kamar, no_kamar, tipe_kamar, harga_bulan, status) VALUES ('KTD-99', 99, 'Standar', 1500000, 'Terisi')");
+  await db.execute("INSERT INTO booking (no_booking, nama_penyewa, kamar_no, tgl_masuk, status_booking) VALUES ('UJI-99', 'Penghuni Tagihan', 99, date('now'), 'Check-in')");
   db.close();
 }
 main();

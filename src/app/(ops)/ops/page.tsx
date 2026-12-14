@@ -1,5 +1,6 @@
 import { getSessionUser } from '@/lib/core/auth';
 import { canAccess, isAdmin, isFinance, canUsePreForm, ROLE_LABEL, ASAL_PENGAJUAN } from '@/lib/core/roles';
+import { bukuBaru } from '@/lib/laporan/sumber';
 import { MODULES } from '@/lib/modules/registry';
 import { getJoblist, getPengajuan, joblistDivisi } from '@/lib/joblist';
 import PengajuanSaya from '@/components/PengajuanSaya';
@@ -89,6 +90,7 @@ export default async function HomePage() {
         isOwner={user.role === 'owner'}
         canKelola={isAdmin(user.role)}
         canFinance={isFinance(user.role)}
+        canPenerimaan={bukuBaru() && isAdmin(user.role)}
         canLandingPage={bolehBukaLandingAdmin({ ops: user.role })}
         canRiwayatBayar={user.role === 'owner' || user.role === 'admin' || user.role === 'finance' || user.role === 'sales'}
         canInspeksi={user.role === 'owner' || user.role === 'admin' || user.role === 'operasional'}

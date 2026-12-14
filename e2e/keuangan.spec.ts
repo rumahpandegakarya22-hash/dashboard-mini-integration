@@ -144,3 +144,42 @@ test('lebar ponsel', async ({ page }) => {
   const hasil = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(hasil.violations.filter((v) => v.impact === 'critical')).toEqual([]);
 });
+
+test('admin menerbitkan sewa lalu mencicil sampai lunas', async ({ page }) => {
+  await bukaSebagai(page, 'admin');
+  await expect(page.getByRole('button', { name: 'Tagihan', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Buku', exact: true })).toHaveCount(0);
+
+  await page.getByLabel('Yang dicatat').selectOption('sewa');
+  const pilihan = page.getByLabel('Penghuni').locator('option', { hasText: 'Penghuni Tagihan' });
+  await page.getByLabel('Penghuni').selectOption((await pilihan.getAttribute('value'))!);
+  await page.getByLabel('Lama sewa').selectOption('1');
+  await page.getByRole('button', { name: 'Hitung' }).click();
+  await expect(page.getByText('Grand Total: Rp1.500.000')).toBeVisible();
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+  const baris = page.getByRole('row').filter({ hasText: 'INV/99/TDU' });
+  await expect(baris).toContainText('Belum lunas');
+
+  const bayar = async (nominal: string) => {
+    await baris.getByRole('button', { name: 'Bayar', exact: true }).click();
+    await page.getByLabel('Nominal dibayar').fill(nominal);
+    await page.getByLabel('Masuk ke').selectOption({ label: 'Bank Operasional' });
+    await page.locator('#byr-lampiran').setInputFiles({ name: 'bukti.png', mimeType: 'image/png', buffer: PNG });
+  };
+  const simpan = page.getByRole('button', { name: 'Simpan pembayaran' });
+  await bayar('2000000');
+  await expect(page.getByText('Melebihi sisa tagihan Rp1.500.000.')).toBeVisible();
+  await expect(simpan).toBeDisabled();
+  await page.getByLabel('Nominal dibayar').fill('500000');
+  await simpan.click();
+  await expect(baris).toContainText('Cicilan');
+  await expect(baris).toContainText('Rp1.000.000');
+  await bayar('1000000');
+  await simpan.click();
+  await expect(baris).toContainText('Lunas');
+});
+
+test('tagihan ditolak untuk peran lain', async ({ request }) => {
+  expect((await request.get('/api/ops/keuangan/tagihan', hdr('sales'))).status()).toBe(403);
+  expect((await request.get('/api/ops/keuangan/tagihan', hdr('admin'))).status()).toBe(200);
+});

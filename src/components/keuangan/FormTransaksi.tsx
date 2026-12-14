@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CircleAlert, LoaderCircle, Save } from 'lucide-react';
 import { GlassDateField } from '@/components/ui/GlassCalendar';
-import FileUploadCard from '@/components/ui/FileUploadCard';
+import Lampiran from './Lampiran';
 import type { Akun } from '@/lib/akuntansi/akun';
 import { ringkasan, skemaTransaksi, type InputTransaksi } from '@/lib/akuntansi/jenis';
 import { hariIniIso } from '@/lib/format-tanggal';
@@ -57,15 +57,10 @@ export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan, onIsi
   const [tanggal, setTanggal] = useState(() => isiAwal?.tanggal ?? hariIniIso());
   const [keterangan, setKeterangan] = useState(isiAwal?.keterangan ?? '');
   const [lampiranId, setLampiranId] = useState(isiAwal?.lampiranId ?? '');
-  const [berkas, setBerkas] = useState<{ nama: string; ukuran?: number } | null>(isiAwal ? { nama: 'Lampiran sebelumnya' } : null);
-  const [pratinjau, setPratinjau] = useState('');
   const [id, setId] = useState(() => crypto.randomUUID());
-  const [unggah, setUnggah] = useState(false);
   const [kirim, setKirim] = useState(false);
   const [galat, setGalat] = useState('');
   const [pesan, setPesan] = useState('');
-
-  useEffect(() => () => { if (pratinjau) URL.revokeObjectURL(pratinjau); }, [pratinjau]);
 
   const input = jenis ? susunInput(jenis, f) : null;
   const nama = (kode: number) => akun.find((a) => a.kode === kode)?.nama ?? String(kode);
@@ -74,30 +69,6 @@ export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan, onIsi
   const aktif = akun.filter((a) => a.aktif);
   const kas = aktif.filter((a) => a.kasBank);
   const kelompok = (k: Akun['kelompok'], kecuali: number[]) => aktif.filter((a) => a.kelompok === k && !kecuali.includes(a.kode));
-
-  function hapusLampiran() {
-    setLampiranId(''); setBerkas(null); setPratinjau('');
-  }
-
-  async function pilihBerkas(file: File) {
-    setGalat(''); hapusLampiran();
-    if (file.size > 2 * 1024 * 1024) return setGalat('Ukuran file melebihi 2 MB.');
-    setBerkas({ nama: file.name, ukuran: file.size });
-    setUnggah(true);
-    try {
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('kind', 'nota');
-      const r = await minta<{ fileId: string }>('/api/ops/upload', { method: 'POST', body: fd });
-      setLampiranId(r.fileId);
-      setPratinjau(URL.createObjectURL(file));
-    } catch (e) {
-      setBerkas(null);
-      setGalat(e instanceof Error ? e.message : 'Unggah gagal.');
-    } finally {
-      setUnggah(false);
-    }
-  }
 
   async function simpan(tetapSimpan = false) {
     if (!input) return;
@@ -109,7 +80,7 @@ export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan, onIsi
         body: JSON.stringify({ id, tanggal, keterangan, lampiranId, input, tetapSimpan })
       });
       setPesan(`Tersimpan. ${ringkasan(input, nama)}`);
-      setF({}); setKeterangan(''); hapusLampiran(); setJenis(''); setArah(''); setTanggal(hariIniIso());
+      setF({}); setKeterangan(''); setLampiranId(''); setJenis(''); setArah(''); setTanggal(hariIniIso());
       onIsiAwalTerpakai();
       setId(crypto.randomUUID());
       await onTersimpan();
@@ -184,23 +155,9 @@ export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan, onIsi
             <label htmlFor="trx-keterangan">Keterangan <span className="req">*</span></label>
             <input id="trx-keterangan" value={keterangan} maxLength={300} onChange={(e) => setKeterangan(e.target.value)} />
           </div>
-          <FileUploadCard
-            id="trx-lampiran"
-            accept="image/png,image/jpeg"
-            judul="Lampiran bukti (wajib)"
-            deskripsi="Foto nota, kuitansi, atau bukti transfer"
-            petunjuk="JPG atau PNG, maksimal 2 MB."
-            berkas={berkas}
-            uploading={unggah}
-            done={!!lampiranId}
-            disabled={unggah || kirim}
-            onPick={(file) => void pilihBerkas(file)}
-            onRemove={hapusLampiran}
-          />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {pratinjau && <img src={pratinjau} alt="Pratinjau lampiran" style={{ maxWidth: '100%', maxHeight: 240, objectFit: 'contain', alignSelf: 'flex-start' }} />}
+          <Lampiran id="trx-lampiran" value={lampiranId} onChange={setLampiranId} disabled={kirim} />
           {input && <div className="banner info"><span>{ringkasan(input, nama)}</span></div>}
-          <button type="submit" className="btn" disabled={!input || !lampiranId || !keterangan.trim() || !tanggal || kirim || unggah} style={{ alignSelf: 'flex-start' }}>
+          <button type="submit" className="btn" disabled={!input || !lampiranId || !keterangan.trim() || !tanggal || kirim} style={{ alignSelf: 'flex-start' }}>
             {kirim ? <LoaderCircle size={16} className="spin" /> : <Save size={16} />} Simpan
           </button>
         </>

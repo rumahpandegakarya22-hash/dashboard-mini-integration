@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { getAuthState } from '@/lib/core/auth';
 import { guardOps } from '@/lib/core/routing';
 import { canAccess, isAdmin, isFinance, canUseInventory, canUsePreForm, ROLE_LABEL } from '@/lib/core/roles';
+import { bukuBaru } from '@/lib/laporan/sumber';
 import { MODULES } from '@/lib/modules/registry';
 import AppShell from '@/components/AppShell';
 import { bolehBukaStatusKamar, bolehLihatPengingat } from '@/lib/pengingat/tagihan';
@@ -29,6 +30,7 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
       <AppShell userName={user.name} roleLabel={ROLE_LABEL[user.role]} isOwner={user.role === 'owner'}
         canKelola={isAdmin(user.role)}
         canFinance={isFinance(user.role)}
+        canPenerimaan={bukuBaru() && isAdmin(user.role)}
         canLandingPage={bolehBukaLandingAdmin({ ops: user.role })}
         canRiwayatBayar={user.role === 'owner' || user.role === 'admin' || user.role === 'finance' || user.role === 'sales'}
         canInspeksi={user.role === 'owner' || user.role === 'admin' || user.role === 'operasional'}

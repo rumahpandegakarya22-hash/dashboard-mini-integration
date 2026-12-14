@@ -28,8 +28,8 @@ export const bolehBukaJenis = (r: Role, jenis: string): boolean => r === 'owner'
 export const PERAN_UPLOAD: Record<string, Role[]> = {
   penghuni: ['admin'],
   kontrak: ['admin'],
-  'pembayaran-dp': ['admin'],
-  'pembayaran-sewa': ['admin'],
+  'pembayaran-dp': ['admin', 'finance'],
+  'pembayaran-sewa': ['admin', 'finance'],
   nota: ['finance'],
   feedback: ['admin'],
   pelanggaran: ['admin'],

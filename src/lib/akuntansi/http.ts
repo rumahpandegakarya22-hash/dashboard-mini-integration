@@ -1,13 +1,23 @@
 /* Penjaga peran dan penerjemahan galat untuk route /api/ops/keuangan/*. */
 import { NextResponse } from 'next/server';
 import { getSessionUser, type SessionUser } from '../core/auth';
-import { isFinance } from '../core/roles';
+import { isAdmin, isFinance } from '../core/roles';
+import { bukuBaru } from '../laporan/sumber';
 import { AkuntansiError } from './posting';
 
 export async function jagaKeuangan(): Promise<SessionUser | NextResponse> {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Belum login.' }, { status: 401 });
   if (!isFinance(user.role)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
+  return user;
+}
+
+/** Uang penghuni (tagihan, DP, deposit): Owner, Admin, Finance. Hanya hidup di buku baru. */
+export async function jagaPenghuni(): Promise<SessionUser | NextResponse> {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: 'Belum login.' }, { status: 401 });
+  if (!isAdmin(user.role) && !isFinance(user.role)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
+  if (!bukuBaru()) return NextResponse.json({ error: 'Menu tagihan belum diaktifkan.' }, { status: 409 });
   return user;
 }
 

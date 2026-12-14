@@ -79,6 +79,7 @@ interface Props {
   canKelola?: boolean;
   /** Owner atau Finance — Pengaturan Finance (Deposit, Aset Tetap). */
   canFinance?: boolean;
+  canPenerimaan?: boolean;
   /** true bila akun ini juga punya akses Dashboard — menampilkan tautan silang (§9 Fase 5.2). */
   hasDashboardAccess?: boolean;
   /** Marketing + Owner dapat mengelola konten landing page. */
@@ -101,7 +102,7 @@ interface Props {
   children: React.ReactNode;
 }
 
-export default function AppShell({ userName, roleLabel, isOwner, canKelola, canFinance,
+export default function AppShell({ userName, roleLabel, isOwner, canKelola, canFinance, canPenerimaan,
   hasDashboardAccess, canLandingPage, canRiwayatBayar, canInspeksi, canKamar, canTagihan, canRisiko, canInventory, canPreForm, modules, children }: Props) {
   const pathname = usePathname();
   const { signOut } = useClerk();
@@ -126,7 +127,7 @@ export default function AppShell({ userName, roleLabel, isOwner, canKelola, canF
         : activeModule?.title ?? MEREK.nama;
   const initial = (userName.trim()[0] || '?').toUpperCase();
 
-  const sections = buildSections(modules, { isOwner, canKelola, canFinance, canRiwayatBayar, canInspeksi, canKamar, canTagihan, canRisiko, canPreForm });
+  const sections = buildSections(modules, { isOwner, canKelola, canFinance, canPenerimaan, canRiwayatBayar, canInspeksi, canKamar, canTagihan, canRisiko, canPreForm });
 
   // Bagian menu yang diciutkan, diingat per perangkat.
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
