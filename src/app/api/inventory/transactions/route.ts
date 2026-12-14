@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { postUsage, postPurchase } from '@/lib/inventory';
 import { listTransactions, postCorrection } from '@/lib/inventory-admin';
 import { requireInventoryAuth, requireOwner, isResponse } from '@/lib/inventory-api-guard';
+import { sinkronBilaAktif } from '@/lib/akuntansi/sinkron';
+import { bukuBaru } from '@/lib/laporan/sumber';
 
 export async function GET(req: Request) {
   const a = await requireInventoryAuth();
@@ -40,6 +42,7 @@ export async function POST(req: Request) {
     if (type === 'PURCHASE') {
       const forbidden = requireOwner(a);
       if (forbidden) return forbidden;
+      if (bukuBaru()) return NextResponse.json({ error: 'Pakai form nota pembelian (dengan lampiran).' }, { status: 400 });
       const res = await postPurchase({
         materialId,
         quantity,
@@ -57,6 +60,7 @@ export async function POST(req: Request) {
         notes: `${by}${notes ? ` — ${notes}` : ''}`,
         batchId: b.batchId ? Number(b.batchId) : null
       });
+      await sinkronBilaAktif(by);
       return NextResponse.json({ success: true, ...res });
     }
 
@@ -69,6 +73,7 @@ export async function POST(req: Request) {
         reason: notes || '-',
         by
       });
+      await sinkronBilaAktif(by);
       return NextResponse.json({ success: true, ...res });
     }
 

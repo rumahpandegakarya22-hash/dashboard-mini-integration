@@ -1,6 +1,8 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { createClient } from '@libsql/client';
 import { fmtTanggal, hariIniIso } from '../src/lib/format-tanggal';
 
 const hdr = (r: string) => ({ headers: { cookie: `dev_role=${r}` } });
@@ -183,3 +185,56 @@ test('tagihan ditolak untuk peran lain', async ({ request }) => {
   expect((await request.get('/api/ops/keuangan/tagihan', hdr('sales'))).status()).toBe(403);
   expect((await request.get('/api/ops/keuangan/tagihan', hdr('admin'))).status()).toBe(200);
 });
+
+/* Jalur buku lama tidak punya nota pembelian. */
+const bukuLama = process.env.E2E_BUKU_BARU === '';
+
+test('nota pembelian di Inventory dilengkapi di Keuangan, pemakaian tanpa work order', async ({ page, request }) => {
+  test.skip(bukuLama);
+  await page.context().addCookies([{ name: 'dev_role', value: 'owner', url: 'http://localhost:3100' }]);
+  const lama = await request.post('/api/inventory/transactions', { ...hdr('owner'), data: { materialId: 1, type: 'PURCHASE', quantity: 1, totalPrice: 1000 } });
+  expect(lama.status()).toBe(400);
+
+  await page.goto('/inventory/purchases');
+  await page.getByLabel('Barang 1', { exact: true }).selectOption({ label: 'Sabun Uji (botol)' });
+  await page.getByLabel('Jumlah 1').fill('5');
+  await page.getByLabel('Harga total 1').fill('100000');
+  await page.locator('input[type=file]').setInputFiles({ name: 'nota.png', mimeType: 'image/png', buffer: PNG });
+  await expect(page.getByAltText('Pratinjau lampiran')).toBeVisible();
+  const simpan = page.getByRole('button', { name: 'Simpan nota' });
+  await page.getByLabel('Total di nota').fill('90000');
+  await expect(simpan).toBeDisabled();
+  await page.getByLabel('Total di nota').fill('100000');
+  await simpan.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Nota tersimpan' })).toBeVisible();
+
+  await page.goto('/ops/keuangan');
+  await page.getByRole('button', { name: 'Pembelian', exact: true }).click();
+  const nota = page.getByRole('group', { name: /^Nota .*Rp100\.000/ });
+  await nota.getByLabel('Sumber dana').selectOption({ label: 'Bank Operasional' });
+  await nota.locator('input[type=file]').setInputFiles({ name: 'bayar.png', mimeType: 'image/png', buffer: PNG });
+  await nota.getByRole('button', { name: 'Lengkapi' }).click();
+  await expect(page.getByText('Semua pembelian sudah punya sumber dana.')).toBeVisible();
+
+  const pakai = await request.post('/api/ops/submit/pemakaian-stok-cleaning', {
+    ...hdr('operasional'), data: { requestId: `e2e-pakai-${Date.now()}`, values: { material: '1', jumlah: '2' } }
+  });
+  expect(pakai.status()).toBe(200);
+  const hari = hariIniIso();
+  const { transaksi } = await (await request.get(`${URL_API}?dari=${hari}&sampai=${hari}`, hdr('owner'))).json();
+  const nominal = (jenis: string) => transaksi.filter((t: { jenis: string }) => t.jenis === jenis)
+    .map((t: { baris: { debit: number }[] }) => t.baris.reduce((n, b) => n + b.debit, 0));
+  expect(nominal('lengkapi_beli')).toEqual([100_000]);
+  expect(nominal('pemakaian')).toEqual([40_000]);
+  await page.reload();
+  await page.getByRole('button', { name: 'Pembelian', exact: true }).click();
+  const isi = page.getByRole('group', { name: /^Isi nota .*Rp100\.000/ });
+  await isi.getByRole('button', { name: 'Ubah' }).click();
+  await isi.getByLabel('Harga total Sabun Uji').fill('120000');
+  await isi.getByRole('button', { name: 'Simpan perubahan' }).click();
+  await expect(page.getByRole('group', { name: /^Isi nota .*Rp120\.000/ })).toBeVisible();
+  const db = createClient({ url: `file:${path.join(process.cwd(), 'e2e/.tmp/uji.db').split(path.sep).join('/')}` });
+  expect(Number((await db.execute("SELECT COUNT(*) AS n FROM work_orders WHERE kategori = 'Pemakaian Stok'")).rows[0].n)).toBe(0);
+  db.close();
+});
+

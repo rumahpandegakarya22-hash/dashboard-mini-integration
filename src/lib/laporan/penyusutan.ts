@@ -2,6 +2,9 @@ import type { Client } from '@libsql/client';
 import { turso } from '@/lib/core/turso';
 import { dalamTransaksi, tanggalTerbuka, tulisTransaksi } from '../akuntansi/posting';
 import { bukuBaru } from './sumber';
+import { getInventoryClient, isInventoryConfigured } from '../dashboard/inventory';
+import { sinkronBilaAktif } from '../akuntansi/sinkron';
+import { susutkanAlat } from '../akuntansi/susut';
 import { nowWib } from '@/lib/core/validate';
 
 /* =========================================================================
@@ -194,6 +197,10 @@ export async function pastikanPenyusutanTerkini(opsi: { paksa?: boolean } = {}):
   memo = { periode, at: Date.now() };
   try {
     await postingPenyusutan(periode);
+    if (bukuBaru() && isInventoryConfigured()) {
+      await sinkronBilaAktif('sistem');
+      await susutkanAlat(turso(), getInventoryClient(), periode);
+    }
   } catch (e) {
     memo.at = 0;
     console.error('[penyusutan] gagal posting otomatis:', (e as Error)?.message);

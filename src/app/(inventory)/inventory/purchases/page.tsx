@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Navbar from "@/components/inventory/Navbar";
 import FlowButton from "@/components/inventory/FlowButton";
 import OriginSelect from "@/components/inventory/OriginSelect";
+import FormNota, { type DataNota } from "@/components/inventory/FormNota";
 import { GlassDateField } from "@/components/ui/GlassCalendar";
 import { 
   ShoppingCart, 
@@ -59,6 +60,8 @@ export default function PurchasesPage() {
   const [totalPrice, setTotalPrice] = useState("");
   const [notes, setNotes] = useState("");
   const [formError, setFormError] = useState("");
+  // Buku baru: pembelian dicatat sebagai nota multi-baris berlampiran.
+  const [nota, setNota] = useState<DataNota | null>(null);
   const [successMsg, setSuccessMsg] = useState("");
 
   const buildHistoryUrl = () => {
@@ -68,9 +71,15 @@ export default function PurchasesPage() {
     return `/api/inventory/transactions?${params.toString()}`;
   };
 
+  const muatNota = async () => {
+    const res = await fetch("/api/inventory/nota");
+    if (res.ok) setNota(await res.json());
+  };
+
   const loadData = async () => {
     try {
       setLoading(true);
+      await muatNota();
       const userRes = await fetch("/api/inventory/profile");
       if (userRes.ok) {
         const userData = await userRes.json();
@@ -217,6 +226,16 @@ export default function PurchasesPage() {
               Catat Belanja
             </h2>
 
+            {nota?.bukuBaru ? (
+              <FormNota
+                data={nota}
+                onTersimpan={async () => {
+                  await muatNota();
+                  const res = await fetch(buildHistoryUrl());
+                  if (res.ok) setTransactions((await res.json()).transactions);
+                }}
+              />
+            ) : loading ? <p className="text-taupe-dark text-xs">Memuat…</p> : (<>
             {formError && (
               <div className="mb-4 p-3 rounded-xl bg-accent/10 border border-accent/25 text-accent text-xs flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4" />
@@ -317,6 +336,7 @@ export default function PurchasesPage() {
                 {submitting ? "Menyimpan..." : "Simpan Transaksi"}
               </FlowButton>
             </form>
+            </>)}
           </div>
 
           {/* History List */}

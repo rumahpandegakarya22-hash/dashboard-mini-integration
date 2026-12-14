@@ -153,6 +153,8 @@ export default function Navbar() {
           <div className="flex lg:hidden">
             <button
               onClick={() => setIsOpen(!isOpen)}
+              aria-label="Menu"
+              aria-expanded={isOpen}
               className="inline-flex items-center justify-center p-2 rounded-xl text-taupe-dark hover:text-ink hover:bg-blush/30 transition-all duration-200"
             >
               {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
