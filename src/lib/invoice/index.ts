@@ -3,7 +3,9 @@ import { getCcInvoice } from '../app-config';
 import { arsipkanInvoice } from './arsip';
 import { getInvoiceDp, getInvoiceSewa } from './data';
 import { htmlKePdf } from './pdf';
-import { renderInvoiceDp, renderInvoiceSewa, tanggalId } from './template';
+import { renderInvoiceDp, renderInvoiceSewa, renderKwitansi, tanggalId } from './template';
+import { turso } from '../core/turso';
+import { bukuBaru } from '../laporan/sumber';
 import { MEREK } from '@/config/merek';
 
 export type HasilKirimInvoice = { terkirim: boolean; email?: string; pesan: string };
@@ -31,7 +33,8 @@ export async function kirimInvoice(
     }
 
     const alasanBatal = opts.batal?.alasan ?? undefined;
-    const html = jenis === 'Sewa' ? renderInvoiceSewa(inv as any, alasanBatal) : renderInvoiceDp(inv as any, alasanBatal);
+    const saldo = jenis === 'Sewa' && bukuBaru() ? await saldoInvoice(noInv) : undefined;
+    const html = jenis === 'Sewa' ? renderInvoiceSewa(inv as any, alasanBatal, saldo) : renderInvoiceDp(inv as any, alasanBatal);
     const pdf = await htmlKePdf(html);
     // Format: NoInv-IdPenghuni-NamaLengkap.pdf (karakter tidak sah diganti '-')
     const sanitize = (v: string) => String(v ?? '').replace(/[/\\:*?"<>|]+/g, '-').trim();
@@ -46,7 +49,8 @@ export async function kirimInvoice(
         jenis === 'Sewa' ? (inv as any).periode_awal : null,
         jenis === 'Sewa' ? (inv as any).periode_akhir : null,
         !!opts.revisi,
-        opts.batal?.alasan
+        opts.batal?.alasan,
+        saldo?.sisa
       ),
       lampiran: [{ namaFile, mime: 'application/pdf', isi: pdf }],
       cc: await getCcInvoice()
@@ -66,11 +70,45 @@ export async function kirimInvoice(
   }
 }
 
+async function saldoInvoice(noInv: string): Promise<{ dibayar: number; sisa: number } | undefined> {
+  const r = (await turso().execute({ sql: 'SELECT dibayar, sisa FROM akt_tagihan_saldo WHERE nomor = ?', args: [noInv] })).rows[0];
+  return r ? { dibayar: Number(r.dibayar), sisa: Number(r.sisa) } : undefined;
+}
+
+/** Kwitansi satu cicilan. Sama seperti kirimInvoice: tidak pernah melempar. */
+export async function kirimKwitansi(noInv: string, transaksiId: string): Promise<HasilKirimInvoice> {
+  try {
+    const inv = await getInvoiceSewa(noInv);
+    const r = (await turso().execute({
+      sql: `SELECT a.nominal, t.tanggal, s.sisa,
+                   (SELECT COUNT(*) FROM akt_alokasi x WHERE x.tagihan_id = a.tagihan_id AND x.id <= a.id) AS ke
+            FROM akt_alokasi a JOIN akt_transaksi t ON t.id = a.transaksi_id JOIN akt_tagihan_saldo s ON s.tagihan_id = a.tagihan_id
+            WHERE a.transaksi_id = ? AND s.nomor = ?`,
+      args: [transaksiId, noInv]
+    })).rows[0];
+    if (!inv || !r) return { terkirim: false, pesan: 'Kwitansi tidak dikirim: invoice tidak ditemukan.' };
+    if (!inv.email) return { terkirim: false, pesan: `Email penghuni ${inv.nama} kosong di database — kwitansi tidak dikirim.` };
+    const nomor = `${noInv}-B${r.ke}`;
+    const pdf = await htmlKePdf(renderKwitansi(inv, { nomor, nominal: Number(r.nominal), tanggal: String(r.tanggal), sisa: Number(r.sisa) }));
+    await kirimEmail({
+      to: inv.email,
+      subject: `Kwitansi ${MEREK.namaLengkap} — ${nomor}`,
+      html: `<p>Halo Kak ${escHtml(inv.nama)}, terlampir kwitansi pembayaran untuk invoice ${escHtml(noInv)}.</p><p>Salam,<br>Pengelola ${MEREK.namaLengkap}</p>`,
+      lampiran: [{ namaFile: `${nomor.replace(/[/\\:*?"<>|]+/g, '-')}.pdf`, mime: 'application/pdf', isi: pdf }],
+      cc: await getCcInvoice()
+    });
+    return { terkirim: true, email: inv.email, pesan: `Kwitansi ${nomor} terkirim ke ${inv.email}.` };
+  } catch (e) {
+    console.error('[kwitansi] gagal kirim:', e);
+    return { terkirim: false, pesan: 'Gagal mengirim kwitansi; pembayaran tetap tercatat.' };
+  }
+}
+
 /**
  * Badan email — sekadar pengantar, karena invoicenya ada di lampiran PDF.
  * Kalimat periode hanya muncul untuk invoice Sewa; DP tidak punya periode.
  */
-function badanEmail(nama: string, periodeAwal: string | null, periodeAkhir: string | null, revisi: boolean, alasanBatal?: string): string {
+function badanEmail(nama: string, periodeAwal: string | null, periodeAkhir: string | null, revisi: boolean, alasanBatal?: string, sisa?: number): string {
   const periode =
     periodeAwal && periodeAkhir
       ? ` untuk periode ${tanggalId(periodeAwal)} s.d ${tanggalId(periodeAkhir)}`
@@ -84,6 +122,8 @@ function badanEmail(nama: string, periodeAwal: string | null, periodeAkhir: stri
         ? `Invoice${escHtml(periode)} dibatalkan oleh pengelola (alasan: ${escHtml(alasanBatal)}). Terlampir salinan invoice bertanda DIBATALKAN; mohon abaikan invoice tersebut. Bila ada pertanyaan, silakan hubungi kami.`
         : revisi
         ? `Ada penyesuaian data pada invoice Kakak. Terlampir invoice revisi${escHtml(periode)}; mohon gunakan invoice ini dan abaikan invoice sebelumnya.`
+        : sisa
+        ? `Terlampir tagihan${escHtml(periode)} dengan sisa Rp ${sisa.toLocaleString('id-ID')}. Mohon diselesaikan ya, Kak.`
         : `Terima kasih atas pembayarannya ya! Terlampir invoice resmi${escHtml(periode)}. Mohon disimpan ya, Kak, siapa tahu suatu saat dibutuhkan.`
     }</p>
     <p style="margin:0;">Salam,<br>Pengelola ${MEREK.namaLengkap}</p>

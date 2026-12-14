@@ -4,6 +4,7 @@ import { turso } from '@/lib/core/turso';
 import { writeAudit } from '@/lib/core/audit';
 import { hariIniIso } from '@/lib/format-tanggal';
 import { getActiveTenants } from '@/lib/master';
+import { kirimInvoice, kirimKwitansi } from '@/lib/invoice';
 import { previewPembayaranSewa } from '@/lib/modules/handlers/pembayaran-sewa-preview';
 import { balasanGalat, jagaPenghuni, TANGGAL } from '@/lib/akuntansi/http';
 import { AkuntansiError, dalamTransaksi } from '@/lib/akuntansi/posting';
@@ -103,12 +104,15 @@ export async function POST(req: NextRequest) {
       const tenant = (await getActiveTenants()).find((t) => t.label === d.penghuni);
       if (!tenant) throw new AkuntansiError('INVALID', 'Penghuni tidak ditemukan.');
       hasil = await terbitSewa(db, raw, { idPenghuni: tenant.id, oleh, tanggal: d.tanggal, hariIni, dp: d.dpInvoice, bayar: d.bayar });
+      hasil = { ...hasil, email: (await kirimInvoice(raw.noInv, 'Sewa')).pesan };
     } else if (d.aksi === 'dp') {
       const h = await hitung({
         jenisPembayaran: 'DP', namaDp: d.nama, noHpDp: d.noHp, emailDp: d.email, kamarDp: d.noKamar, tglMasukDp: d.tglMasuk,
         tanggalBayar: d.tanggal, diskon: d.diskon, pajak: d.pajak
       });
-      await catatDp(db, h.raw as unknown as RawDp, { oleh, tanggal: d.tanggal, kas: d.kas, lampiranId: d.lampiranId });
+      const raw = h.raw as unknown as RawDp;
+      await catatDp(db, raw, { oleh, tanggal: d.tanggal, kas: d.kas, lampiranId: d.lampiranId });
+      hasil = { email: (await kirimInvoice(raw.noInv, 'DP')).pesan };
     } else if (d.aksi === 'lain') {
       const o = (await db.execute({ sql: 'SELECT no_kamar FROM occupancy_history WHERE id_penghuni = ?', args: [d.idPenghuni] })).rows[0];
       if (!o) throw new AkuntansiError('INVALID', 'Penghuni tidak ditemukan.');
@@ -116,7 +120,9 @@ export async function POST(req: NextRequest) {
         nomor: `LAIN-${d.id.slice(0, 8)}`, idPenghuni: d.idPenghuni, noKamar: String(o.no_kamar), jenis: d.jenis, sewa: d.nominal, tanggal: d.tanggal, oleh
       }));
     } else if (d.aksi === 'bayar') {
-      hasil = await terimaPembayaran(db, { ...d, oleh, hariIni });
+      const r = await terimaPembayaran(db, { ...d, oleh, hariIni });
+      const inv = (await db.execute({ sql: 'SELECT nomor, invoice_sewa_id FROM akt_tagihan WHERE id = ?', args: [d.tagihanId] })).rows[0];
+      hasil = { ...r, email: !r.sudahAda && inv?.invoice_sewa_id != null ? (await kirimKwitansi(String(inv.nomor), d.id)).pesan : undefined };
     } else if (d.aksi === 'void_kwitansi') {
       await voidKwitansi(db, { transaksiId: d.transaksiId, alasan: d.alasan, oleh, hariIni });
     } else if (d.aksi === 'void_tagihan') {

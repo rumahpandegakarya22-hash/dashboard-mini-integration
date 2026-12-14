@@ -11,14 +11,13 @@ import { kirimTagihan, type DataTagihan } from './TagihanPanel';
 const angka = (s: string) => Number((s ?? '').replace(/\D/g, '') || 0);
 const berpemisah = (n: number) => (n ? n.toLocaleString('id-ID') : '');
 
-function useKirim(onSelesai: () => unknown) {
+function useKirim(onSelesai: (hasil: unknown) => unknown) {
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState('');
   const jalankan = async (kerja: () => Promise<unknown>) => {
     setSibuk(true); setGalat('');
     try {
-      await kerja();
-      await onSelesai();
+      await onSelesai(await kerja());
     } catch (e) {
       setGalat(e instanceof Error ? e.message : 'Gagal menyimpan.');
     } finally {
@@ -107,13 +106,17 @@ export default function FormTagihan({ data, onTersimpan }: { data: DataTagihan; 
       <Pilih id="tgh-kejadian" label="Yang dicatat" value={kejadian} onChange={(v) => { setKejadian(v); setPesan(''); }} opsi={KEJADIAN} />
       {kejadian && (
         <Isi key={kejadian} kejadian={kejadian} data={data}
-          onSelesai={async () => { setPesan('Tersimpan.'); setKejadian(''); await onTersimpan(); }} />
+          onSelesai={async (hasil) => {
+            setPesan(['Tersimpan.', (hasil as { email?: string } | undefined)?.email].filter(Boolean).join(' '));
+            setKejadian('');
+            await onTersimpan();
+          }} />
       )}
     </section>
   );
 }
 
-function Isi({ kejadian, data, onSelesai }: { kejadian: string; data: DataTagihan; onSelesai: () => unknown }) {
+function Isi({ kejadian, data, onSelesai }: { kejadian: string; data: DataTagihan; onSelesai: (hasil: unknown) => unknown }) {
   const [f, setF] = useState<Record<string, string>>({ tanggal: hariIniIso() });
   const [lampiranId, setLampiranId] = useState('');
   const [langsung, setLangsung] = useState(false);
