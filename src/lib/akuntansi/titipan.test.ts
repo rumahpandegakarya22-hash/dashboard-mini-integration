@@ -54,3 +54,12 @@ test('deposit: potong tunggakan dan kerusakan, sisanya dikembalikan sekali', asy
   assert.equal(await saldoAkun(db, 2005), 0);
   await assert.rejects(kembalikanDepositBaru(db, { ...M, kkId: 5, kas: 1002 }), /sudah/);
 });
+
+test('nomor DP berakhiran -2 tidak saling menghitung', async () => {
+  const db = await siap();
+  for (const no of ['DP/1', 'DP/1-2']) {
+    await db.execute({ sql: "INSERT INTO invoice_dp (no_inv, id_penghuni, nama, no_kamar, grand_total) VALUES (?, 'P1', 'Uji', 'A1', 1)", args: [no] });
+    await dalamTransaksi(db, (tx) => terimaDp(tx, { ...M, noInv: no, noKamar: 'A1', kas: 1002, nominal: 100_000 }));
+  }
+  assert.equal(await potong(db, await tagihan(db, 'T1', 500_000)), 200_000);
+});

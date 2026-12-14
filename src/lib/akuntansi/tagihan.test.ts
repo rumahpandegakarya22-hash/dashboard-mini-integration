@@ -27,7 +27,7 @@ test('sewa 3 bulan: piutang bersih, pendapatan per bulan, uang muka habis', asyn
   assert.equal(await saldoAkun(db, 4901), 100_000);
   assert.equal(await saldoAkun(db, 2004), 0);
   assert.equal((await db.execute('SELECT * FROM akt_transaksi_timpang')).rows.length, 0);
-  assert.deepEqual((await saldoTagihan(db)).map((s) => [s.nomor, s.total, s.sisa, s.periodeAkhir]), [['INV-1', 3_050_000, 3_050_000, '2027-02-28']]);
+  assert.deepEqual((await saldoTagihan(db)).map((s) => [s.nomor, s.total, s.sisa, s.periodeAkhir]), [['INV-1', 3_050_000, 3_050_000, '2027-03-01']]);
 });
 
 test('pembulatan diserap bulan terakhir', async () => {

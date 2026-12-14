@@ -20,7 +20,7 @@ export async function terimaDp(tx: Transaction, p: Uang & { noInv: string; noKam
 }
 
 async function sisaDp(tx: Transaction, noInv: string): Promise<number> {
-  const awalan = `DPPAKAI-${noInv}-`;
+  const awalan = `DPPAKAI-${noInv}#`;
   const r = await tx.execute({
     sql: `SELECT COALESCE((SELECT SUM(j.kredit) FROM akt_jurnal j WHERE j.transaksi_id = ? AND j.akun_kode = 2004 AND ${BELUM_DIBALIK}), 0)
                - COALESCE((SELECT SUM(j.nominal) FROM akt_alokasi j WHERE substr(j.transaksi_id, 1, ?) = ? AND ${BELUM_DIBALIK}), 0) AS sisa`,
@@ -37,9 +37,9 @@ export async function potongDp(tx: Transaction, p: { tagihanId: number; idPenghu
     const noInv = String(x.no_inv);
     const nominal = Math.min(sisa, await sisaDp(tx, noInv));
     if (nominal <= 0) continue;
-    const dasar = `DPPAKAI-${noInv}-${p.tagihanId}`;
+    const dasar = `DPPAKAI-${noInv}#${p.tagihanId}`;
     // Potongan yang pernah dibatalkan menyisakan id-nya, jadi pakai nomor berikutnya.
-    const n = Number((await tx.execute({ sql: "SELECT COUNT(*) AS c FROM akt_transaksi WHERE jenis = 'potong_dp' AND membalik_id IS NULL AND substr(id, 1, ?) = ?", args: [dasar.length, dasar] })).rows[0].c);
+    const n = Number((await tx.execute({ sql: "SELECT COUNT(*) AS c FROM akt_transaksi WHERE jenis = 'potong_dp' AND membalik_id IS NULL AND (id = ? OR substr(id, 1, ?) = ?)", args: [dasar, dasar.length + 1, `${dasar}-`] })).rows[0].c);
     const id = n ? `${dasar}-${n + 1}` : dasar;
     await tulisTransaksi(tx, {
       id, tanggal: p.tanggal, jenis: 'potong_dp', oleh: p.oleh, idPenghuni: p.idPenghuni, keterangan: `Pemakaian DP ${noInv}`,

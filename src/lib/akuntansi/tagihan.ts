@@ -65,7 +65,7 @@ export async function terbitTagihan(tx: Transaction, t: TagihanBaru): Promise<nu
     }
   }
 
-  const periodeAkhir = periode ? kurangiHari(tambahBulan(t.periodeAwal!, bulan)) : null;
+  const periodeAkhir = periode ? tambahBulan(t.periodeAwal!, bulan) : null;
   const r = await tx.execute({
     sql: `INSERT INTO akt_tagihan (nomor, id_penghuni, jenis, periode_awal, periode_akhir, bruto, diskon, pajak, transaksi_id, invoice_sewa_id)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
