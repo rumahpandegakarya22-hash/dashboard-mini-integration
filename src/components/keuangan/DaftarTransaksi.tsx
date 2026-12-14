@@ -13,12 +13,12 @@ const tautan = (id: string) =>
   id.startsWith('http') || id.startsWith('/') ? id : id.startsWith('r2_') ? `/api/ops/berkas/${id}` : `https://drive.google.com/file/d/${id}/view`;
 
 export default function DaftarTransaksi({ transaksi, akun, owner, onBatal }: {
-  transaksi: TransaksiBuku[]; akun: Akun[]; owner: boolean; onBatal: (isi: IsiAwal) => unknown;
+  transaksi: TransaksiBuku[]; akun: Akun[]; owner: boolean; onBatal: (isi: IsiAwal | null) => unknown;
 }) {
   const [galat, setGalat] = useState('');
   const [sibuk, setSibuk] = useState('');
 
-  async function batalkan(t: TransaksiBuku, isi: Omit<IsiAwal, 'kunci'>) {
+  async function batalkan(t: TransaksiBuku, isi: Omit<IsiAwal, 'kunci'> | null) {
     const alasan = window.prompt('Alasan pembatalan?')?.trim();
     if (!alasan) return;
     setSibuk(t.id); setGalat('');
@@ -28,7 +28,7 @@ export default function DaftarTransaksi({ transaksi, akun, owner, onBatal }: {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ aksi: 'batalkan', id: t.id, alasan })
       });
-      await onBatal({ ...isi, kunci: t.id });
+      await onBatal(isi && { ...isi, kunci: t.id });
     } catch (e) {
       setGalat(e instanceof Error ? e.message : 'Gagal membatalkan.');
     } finally {
@@ -61,6 +61,11 @@ export default function DaftarTransaksi({ transaksi, akun, owner, onBatal }: {
                   <td>{sumber(t)}</td>
                   <td>{t.lampiranId ? <a href={tautan(t.lampiranId)} target="_blank" rel="noreferrer">Lihat</a> : '—'}</td>
                   <td>
+                    {t.jenis === 'beli_aset' && !t.dibatalkan && !t.membalikId && (
+                      <button type="button" className="btn tabel secondary" disabled={!!sibuk} onClick={() => void batalkan(t, null)}>
+                        <Undo2 size={14} /> Batalkan
+                      </button>
+                    )}
                     {input && (
                       <button type="button" className="btn tabel secondary" disabled={!!sibuk} onClick={() => void batalkan(t, { input, tanggal: t.tanggal, keterangan: t.keterangan, lampiranId: t.lampiranId })}>
                         <Undo2 size={14} /> Batalkan dan isi ulang

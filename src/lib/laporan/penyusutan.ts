@@ -1,4 +1,7 @@
+import type { Client } from '@libsql/client';
 import { turso } from '@/lib/core/turso';
+import { dalamTransaksi, tanggalTerbuka, tulisTransaksi } from '../akuntansi/posting';
+import { bukuBaru } from './sumber';
 import { nowWib } from '@/lib/core/validate';
 
 /* =========================================================================
@@ -13,13 +16,13 @@ import { nowWib } from '@/lib/core/validate';
 
 export type KategoriAset = 'Bangunan' | 'Elektronik' | 'Furniture' | 'Peralatan Operasional';
 
-interface KategoriInfo { umurBulanDefault: number; bebanKode: number; akumKode: number; }
+interface KategoriInfo { umurBulanDefault: number; bebanKode: number; akumKode: number; akumBaru: number; }
 
 export const KATEGORI: Record<KategoriAset, KategoriInfo> = {
-  'Bangunan':              { umurBulanDefault: 240, bebanKode: 6101, akumKode: 1901 }, // 20 th
-  'Elektronik':            { umurBulanDefault: 48,  bebanKode: 6102, akumKode: 1902 }, // 4 th
-  'Furniture':             { umurBulanDefault: 96,  bebanKode: 6103, akumKode: 1903 }, // 8 th
-  'Peralatan Operasional': { umurBulanDefault: 48,  bebanKode: 6104, akumKode: 1904 }, // 4 th
+  'Bangunan':              { umurBulanDefault: 240, bebanKode: 6101, akumKode: 1901, akumBaru: 1591 }, // 20 th
+  'Elektronik':            { umurBulanDefault: 48,  bebanKode: 6102, akumKode: 1902, akumBaru: 1594 }, // 4 th
+  'Furniture':             { umurBulanDefault: 96,  bebanKode: 6103, akumKode: 1903, akumBaru: 1593 }, // 8 th
+  'Peralatan Operasional': { umurBulanDefault: 48,  bebanKode: 6104, akumKode: 1904, akumBaru: 1592 }, // 4 th
 };
 
 export interface Aset {
@@ -59,8 +62,8 @@ function akhirBulan(periode: string): string {
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 }
 
-export async function listAset(): Promise<Aset[]> {
-  const r = await turso().execute('SELECT * FROM aset_tetap ORDER BY tanggal_perolehan DESC, id DESC');
+export async function listAset(db: Client = turso()): Promise<Aset[]> {
+  const r = await db.execute('SELECT * FROM aset_tetap ORDER BY tanggal_perolehan DESC, id DESC');
   return r.rows.map((x) => ({
     id: Number(x.id), nama: String(x.nama), kategori: String(x.kategori) as KategoriAset,
     harga_perolehan: Number(x.harga_perolehan), nilai_residu: Number(x.nilai_residu),
@@ -70,8 +73,8 @@ export async function listAset(): Promise<Aset[]> {
 }
 
 /** Akumulasi penyusutan yang sudah diposting per aset. */
-async function akumulasiMap(): Promise<Map<number, number>> {
-  const r = await turso().execute('SELECT aset_id, COALESCE(SUM(nominal),0) t FROM penyusutan_posting GROUP BY aset_id');
+async function akumulasiMap(db: Client = turso()): Promise<Map<number, number>> {
+  const r = await db.execute('SELECT aset_id, COALESCE(SUM(nominal),0) t FROM penyusutan_posting GROUP BY aset_id');
   const m = new Map<number, number>();
   for (const x of r.rows) m.set(Number(x[0]), Number(x[1]));
   return m;
@@ -108,10 +111,10 @@ export async function ringkasanAset(): Promise<AsetRingkas[]> {
 
 /** Posting penyusutan garis lurus untuk semua aset aktif, backfill dari bulan
  *  perolehan s/d `sampaiPeriode` (YYYY-MM). Idempoten. */
-export async function postingPenyusutan(sampaiPeriode: string): Promise<{ posted: number; total: number; skipped: number }> {
-  const db = turso();
-  const aset = (await listAset()).filter((a) => a.aktif === 1);
-  const akum = await akumulasiMap();
+export async function postingPenyusutan(sampaiPeriode: string, db: Client = turso()): Promise<{ posted: number; total: number; skipped: number }> {
+  const aset = (await listAset(db)).filter((a) => a.aktif === 1);
+  const akum = await akumulasiMap(db);
+  const baru = bukuBaru();
 
   let posted = 0, total = 0, skipped = 0;
 
@@ -133,8 +136,10 @@ export async function postingPenyusutan(sampaiPeriode: string): Promise<{ posted
     });
     const sudah = new Set(existRes.rows.map((x) => String(x[0])));
 
+    // Buku baru: bulan sebelum posting terakhir sudah ikut tersalin dari riwayat.
+    const terakhir = [...sudah].sort().pop() ?? '';
     for (const periode of bulanRange(mulai, sampaiPeriode)) {
-      if (sudah.has(periode)) continue;
+      if (sudah.has(periode) || (baru && periode < terakhir)) continue;
       if (terkumpul >= base) break; // sudah lunas
       const nominal = Math.min(bulanan, base - terkumpul);
       if (nominal <= 0) break;
@@ -142,7 +147,16 @@ export async function postingPenyusutan(sampaiPeriode: string): Promise<{ posted
       // Satu transaksi: posting (UNIQUE), jurnal laba rugi, dan nilai buku di aset. Dua proses yang
       // berjalan bersamaan tidak bisa menggandakan jurnal karena yang kedua gagal di UNIQUE dan dibatalkan.
       try {
-        await db.batch(
+        if (baru) await dalamTransaksi(db, async (tx) => {
+          await tx.execute({ sql: 'INSERT INTO penyusutan_posting (aset_id, periode, nominal) VALUES (?, ?, ?)', args: [a.id, periode, nominal] });
+          await tulisTransaksi(tx, {
+            id: `SUSUT-${a.id}-${periode}`, tanggal: await tanggalTerbuka(tx, akhirBulan(periode)), jenis: 'susut', oleh: 'sistem',
+            kategori: 'Non-Operasional', keterangan: `Penyusutan ${a.nama} ${periode}`,
+            baris: [{ akun: 5007, debit: nominal, kredit: 0 }, { akun: info.akumBaru, debit: 0, kredit: nominal }]
+          });
+          await tx.execute({ sql: 'UPDATE aset_tetap SET nilai_buku = ? WHERE id = ?', args: [a.harga_perolehan - (terkumpul + nominal), a.id] });
+        });
+        else await db.batch(
           [
             { sql: 'INSERT INTO penyusutan_posting (aset_id, periode, nominal) VALUES (?, ?, ?)', args: [a.id, periode, nominal] },
             {

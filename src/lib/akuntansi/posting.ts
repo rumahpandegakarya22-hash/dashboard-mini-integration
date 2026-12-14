@@ -150,6 +150,13 @@ export async function catatTransaksi(db: Client, input: InputTransaksi, meta: Me
       args: [meta.id, meta.tanggal, i.jenis, meta.keterangan.trim(), meta.lampiranId, meta.oleh]
     });
     await tulisBaris(tx, meta.id, baris);
+    if (i.jenis === 'beli_aset') {
+      // catatan = id transaksi, dipakai saat pembatalan.
+      await tx.execute({
+        sql: 'INSERT INTO aset_tetap (nama, kategori, harga_perolehan, tanggal_perolehan, umur_bulan, nilai_buku, catatan) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        args: [i.nama, i.kategori, i.nominal, meta.tanggal, i.umurBulan, i.nominal, meta.id]
+      });
+    }
     return { id: meta.id, sudahAda: false };
   });
 }
@@ -175,6 +182,17 @@ export async function tulisTransaksi(tx: Transaction, t: TransaksiSistem): Promi
   });
   await tulisBaris(tx, t.id, baris);
   return true;
+}
+
+/** Pembelian aset dibatalkan: aset dinonaktifkan dan penyusutannya ikut dibalik. */
+async function lepasAset(tx: Transaction, transaksiId: string, p: { alasan: string; oleh: string; hariIni: string }) {
+  for (const a of (await tx.execute({ sql: 'SELECT id FROM aset_tetap WHERE catatan = ?', args: [transaksiId] })).rows) {
+    const awalan = `SUSUT-${a.id}-`;
+    const susut = await tx.execute({ sql: 'SELECT id FROM akt_transaksi WHERE membalik_id IS NULL AND substr(id, 1, ?) = ?', args: [awalan.length, awalan] });
+    for (const s of susut.rows) await balikTransaksi(tx, String(s.id), p);
+    await tx.execute({ sql: 'DELETE FROM penyusutan_posting WHERE aset_id = ?', args: [a.id] });
+    await tx.execute({ sql: 'UPDATE aset_tetap SET aktif = 0, nilai_buku = harga_perolehan WHERE id = ?', args: [a.id] });
+  }
 }
 
 export async function balikTransaksi(tx: Transaction, id: string, p: { alasan: string; oleh: string; hariIni: string }): Promise<string> {
@@ -203,6 +221,7 @@ export async function batalkanTransaksi(db: Client, id: string, p: { alasan: str
     const t = (await tx.execute({ sql: 'SELECT jenis FROM akt_transaksi WHERE id = ?', args: [id] })).rows[0];
     if (t && JENIS_MODUL.has(String(t.jenis))) tolak('INVALID', 'Batalkan lewat menu asalnya.');
     if (t?.jenis === 'saldo_awal' && !p.bolehSaldoAwal) tolak('INVALID', 'Saldo awal hanya bisa dibatalkan Owner.');
+    if (t?.jenis === 'beli_aset') await lepasAset(tx, id, p);
     return { idPembalik: await balikTransaksi(tx, id, p) };
   });
 }

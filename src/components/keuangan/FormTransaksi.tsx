@@ -13,7 +13,7 @@ type Jenis = InputTransaksi['jenis'];
 type Arah = 'keluar' | 'masuk' | 'pindah';
 
 const KEJADIAN: Record<Arah, [Jenis, string][]> = {
-  keluar: [['beban', 'Bayar tagihan atau beban'], ['bayar_utang', 'Bayar utang'], ['cicilan_pinjaman', 'Cicilan pinjaman bank'], ['prive', 'Diambil pemilik (prive)']],
+  keluar: [['beban', 'Bayar tagihan atau beban'], ['bayar_utang', 'Bayar utang'], ['cicilan_pinjaman', 'Cicilan pinjaman bank'], ['prive', 'Diambil pemilik (prive)'], ['beli_aset', 'Beli aset tetap']],
   masuk: [['pendapatan_lain', 'Pendapatan selain sewa'], ['modal', 'Setoran modal pemilik'], ['pinjaman', 'Pinjaman bank cair'], ['saldo_awal', 'Saldo awal']],
   pindah: [['pindah_kas', 'Pindah antar kas atau bank']]
 };
@@ -40,6 +40,7 @@ function susunInput(jenis: Jenis, f: Record<string, string>) {
     jenis,
     akun: k('akun'), kas: k('kas'), dari: k('dari'), ke: k('ke'),
     sumber: f.sumber === 'belum_dibayar' || f.sumber === 'pribadi' ? f.sumber : k('sumber'),
+    nama: f.nama ?? '', kategori: f.kategori, umurBulan: angka(f.umurBulan ?? ''),
     nominal: angka(f.nominal ?? ''), pokok: angka(f.pokok ?? ''), bunga: angka(f.bunga ?? '')
   };
   const r = skemaTransaksi.safeParse(mentah);
@@ -133,6 +134,25 @@ export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan, onIsi
 
       {jenis && (
         <>
+          {jenis === 'beli_aset' && (
+            <>
+              <div className="field">
+                <label htmlFor="trx-nama">Nama aset <span className="req">*</span></label>
+                <input id="trx-nama" value={f.nama ?? ''} maxLength={100} onChange={(e) => ubah('nama', e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="trx-kategori">Kategori <span className="req">*</span></label>
+                <select id="trx-kategori" value={f.kategori ?? ''} onChange={(e) => ubah('kategori', e.target.value)}>
+                  <option value="">Pilih…</option>
+                  {['Bangunan', 'Peralatan Operasional', 'Furniture', 'Elektronik'].map((k) => <option key={k}>{k}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="trx-umurBulan">Umur pakai (bulan) <span className="req">*</span></label>
+                <input id="trx-umurBulan" inputMode="numeric" value={f.umurBulan ?? ''} onChange={(e) => ubah('umurBulan', e.target.value.replace(/\D/g, ''))} />
+              </div>
+            </>
+          )}
           {jenis === 'beban' && pilihAkun('akun', 'Jenis beban', kelompok('Beban', [5007]))}
           {jenis === 'beban' && pilihAkun('sumber', 'Sumber dana', kas, [['belum_dibayar', 'Belum dibayar (jadi utang)'], ['pribadi', 'Uang pribadi pemilik']])}
           {jenis === 'bayar_utang' && pilihAkun('akun', 'Utang yang dibayar', kelompok('Liabilitas', [2004, 2005, 2009, 2501]))}
