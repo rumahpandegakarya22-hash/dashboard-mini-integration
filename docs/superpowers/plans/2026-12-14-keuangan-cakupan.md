@@ -53,7 +53,7 @@ Tidak membaca jurnal atau COA. Yang dibaca: `invoice_sewa` dan `payment`.
 
 **Jatuh tempo (diputuskan pemilik): akhir periode sewa yang sedang berjalan.** Contoh: sewa berakhir 29 Januari, pengingat Teman Rara muncul 22 Januari (H-7). Artinya dihitung dari periode terakhir yang sudah lunas, walau tagihan periode berikutnya sudah terbit dan belum dibayar.
 
-Akibatnya `teman-rara/src/lib/jobs.ts` harus mengambil periode terakhir yang lunas, bukan invoice tanpa `tanggal_pembayaran` (yang sekarang membuat push tidak pernah terkirim). Jadwal H-nya tetap. Teks push menyebut akhir sewa, bukan nominal invoice yang sudah dibayar. Rencana 2.
+Akibatnya `teman-rara/src/lib/jobs.ts` harus mengambil periode terakhir yang lunas, bukan invoice tanpa `tanggal_pembayaran` (yang sekarang membuat push tidak pernah terkirim). Jadwal H-nya tetap. Teks push menyebut akhir sewa, bukan nominal invoice yang sudah dibayar. Rencana 5, Task 5.
 
 ## Celah yang ditemukan saat pemeriksaan
 
