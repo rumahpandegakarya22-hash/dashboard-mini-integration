@@ -11,6 +11,7 @@ import DaftarTransaksi from './DaftarTransaksi';
 import FormTransaksi, { type IsiAwal } from './FormTransaksi';
 import PembelianPanel from './PembelianPanel';
 import TagihanPanel from './TagihanPanel';
+import TutupPanel from './TutupPanel';
 
 export async function minta<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -19,12 +20,12 @@ export async function minta<T>(url: string, init?: RequestInit): Promise<T> {
   return json as T;
 }
 
-const TAB = [['transaksi', 'Transaksi'], ['tagihan', 'Tagihan'], ['pembelian', 'Pembelian'], ['buku', 'Buku'], ['akun', 'Akun']] as const;
+const TAB = [['transaksi', 'Transaksi'], ['tagihan', 'Tagihan'], ['pembelian', 'Pembelian'], ['buku', 'Buku'], ['tutup', 'Tutup bulan'], ['akun', 'Akun']] as const;
 type Tab = (typeof TAB)[number][0];
 
 /** `buku` = Owner/Finance; `tagihan` = buku baru aktif. Admin hanya melihat Tagihan. */
 export default function KeuanganPanel({ owner, buku, tagihan }: { owner: boolean; buku: boolean; tagihan: boolean }) {
-  const daftarTab = TAB.filter(([k]) => (k === 'tagihan' ? tagihan : k === 'pembelian' ? buku && tagihan : buku));
+  const daftarTab = TAB.filter(([k]) => (k === 'tagihan' ? tagihan : k === 'pembelian' || k === 'tutup' ? buku && tagihan : buku));
   const [tab, setTab] = useState<Tab>(buku ? 'transaksi' : 'tagihan');
   const [bulan, setBulan] = useState(() => hariIniIso().slice(0, 7));
   const [data, setData] = useState<{ transaksi: TransaksiBuku[]; akun: Akun[] } | null>(null);
@@ -89,6 +90,12 @@ export default function KeuanganPanel({ owner, buku, tagihan }: { owner: boolean
         <>
           {pilihBulan}
           <BukuPanel akun={data.akun} dari={dari} sampai={sampai} />
+        </>
+      )}
+      {data && tab === 'tutup' && (
+        <>
+          {pilihBulan}
+          <TutupPanel periode={bulan} akun={data.akun} onBerubah={muat} />
         </>
       )}
       {data && tab === 'akun' && <AkunPanel akun={data.akun} onBerubah={muat} />}

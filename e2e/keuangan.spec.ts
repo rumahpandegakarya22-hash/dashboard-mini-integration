@@ -238,3 +238,31 @@ test('nota pembelian di Inventory dilengkapi di Keuangan, pemakaian tanpa work o
   db.close();
 });
 
+test('tutup bulan: cocokkan, kunci, jurnal ditolak, hanya Owner membuka', async ({ page, request }) => {
+  test.skip(bukuLama);
+  const [y, m] = hariIniIso().split('-').map(Number);
+  const periode = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+  const masuk = { jenis: 'modal', akun: 3001, kas: 1001, nominal: 250_000 };
+  expect((await kirim(request, 'owner', masuk, { tanggal: `${periode}-15` })).status()).toBe(200);
+
+  await bukaSebagai(page, 'finance');
+  await page.getByRole('button', { name: 'Tutup bulan', exact: true }).click();
+  await page.getByLabel('Bulan', { exact: true }).fill(periode);
+  const tombol = page.getByRole('button', { name: 'Kunci periode' });
+  await expect(tombol).toBeDisabled();
+  const kas = page.getByRole('group', { name: 'Kas', exact: true });
+  await kas.getByLabel('Saldo di rekening atau kas').fill('250000');
+  await kas.getByRole('button', { name: 'Simpan saldo' }).click();
+  await expect(tombol).toBeEnabled();
+  page.once('dialog', (d) => void d.accept());
+  await tombol.click();
+  await expect(page.getByText('Periode ini terkunci.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Buka kunci' })).toHaveCount(0);
+
+  const ditolak = await kirim(request, 'owner', masuk, { tanggal: `${periode}-16` });
+  expect((await ditolak.json()).kode).toBe('TERKUNCI');
+  const buka = { data: { aksi: 'buka', periode, alasan: 'uji' } };
+  expect((await request.post('/api/ops/keuangan/tutup', { ...hdr('finance'), ...buka })).status()).toBe(403);
+  expect((await request.post('/api/ops/keuangan/tutup', { ...hdr('owner'), ...buka })).status()).toBe(200);
+});
+
