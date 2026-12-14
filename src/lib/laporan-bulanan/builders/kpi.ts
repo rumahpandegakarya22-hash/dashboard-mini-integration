@@ -3,6 +3,7 @@ import { loadKpi } from '@/lib/dashboard/kpi';
 import { loadTargets } from '@/lib/dashboard/targets-db';
 import { hariKerjaSetelahAkhirBulan, tgl } from '@/lib/dashboard/kpi-calc';
 import { buildLabaRugi } from '@/lib/laporan/generator';
+import { diskonPerBulan } from '@/lib/laporan/sumber';
 import { isoWib } from '../format';
 import type { DataKpi } from '../kpi-laporan';
 import { labaRugiRingkas, rincianLabaRugi } from '../ringkasan';
@@ -41,13 +42,7 @@ export async function ambilKpiLaporan(periode: Periode, dibuat: Date, role: Role
   const [kpi, lr, diskon, tutup, target] = await Promise.all([
     loadKpi(role, range, kapasitas, { acuan, segar: true }),
     butuhKeuangan ? buildLabaRugi(periode.dari, periode.sampai) : null,
-    butuhKeuangan
-      ? db.execute({
-          sql: `SELECT COALESCE(SUM(j.nominal), 0) AS n FROM jurnal_transaksi j JOIN coa d ON d.kode = j.akun_debit_kode
-                WHERE j.tanggal BETWEEN ? AND ? AND LOWER(d.nama_akun) LIKE '%beban diskon%'`,
-          args: [periode.dari, periode.sampai],
-        })
-      : null,
+    butuhKeuangan ? diskonPerBulan(periode.dari, periode.sampai) : null,
     // Tutup buku = laporan resmi pertama periode ini. Bila belum ada (laporan ini yang pertama), pakai saat dibuat.
     butuhKeuangan
       ? db.execute({
@@ -67,7 +62,7 @@ export async function ambilKpiLaporan(periode: Periode, dibuat: Date, role: Role
   const pendapatanSewa = lr
     ? rincianLabaRugi(lr).income.filter(s => /sewa/i.test(s.label)).reduce((t, s) => t + s.nilai, 0)
     : 0;
-  const nilaiDiskon = angka(diskon?.rows[0]?.n);
+  const nilaiDiskon = diskon?.reduce((t, d) => t + d.n, 0) ?? 0;
   // Dashboard menghitung pendapatan, margin, dan persen diskon terhadap pendapatan KOTOR (sebelum diskon).
   const kotor = lr?.baris.find(b => b.label === 'Pendapatan Kotor')?.nilai ?? ringkas.pendapatan + nilaiDiskon;
 

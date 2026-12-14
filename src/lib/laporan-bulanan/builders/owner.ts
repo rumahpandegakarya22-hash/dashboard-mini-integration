@@ -1,5 +1,6 @@
 import { turso } from '@/lib/core/turso';
 import { buildArusKas, buildLabaRugi } from '@/lib/laporan/generator';
+import { diskonPerBulan } from '@/lib/laporan/sumber';
 import { ambilTransaksiJurnal, ekstrakKeuangan } from './keuangan';
 import { ambilKpiLaporan, kamarTerisi } from './kpi';
 import { ambilKecelakaan, ambilPelanggaran, teratas, type KecelakaanRow, type PelanggaranRow } from './admin';
@@ -100,12 +101,7 @@ export async function ambilOwner(periode: Periode, dibuat: Date = new Date()): P
     }),
     buildLabaRugi(lalu.dari, lalu.sampai),
     // Satu query untuk dua bulan (bulan lalu s/d bulan laporan), dipisah per bulan.
-    db.execute({
-      sql: `SELECT substr(j.tanggal, 1, 7) AS bln, COALESCE(SUM(j.nominal), 0) AS n
-            FROM jurnal_transaksi j JOIN coa d ON d.kode = j.akun_debit_kode
-            WHERE j.tanggal BETWEEN ? AND ? AND LOWER(d.nama_akun) LIKE '%beban diskon%' GROUP BY bln`,
-      args: [lalu.dari, periode.sampai],
-    }),
+    diskonPerBulan(lalu.dari, periode.sampai),
     kamarTerisi(periode.sampai),
     kamarTerisi(lalu.sampai),
     db.execute('SELECT COUNT(*) AS n FROM kamar'),
@@ -124,7 +120,7 @@ export async function ambilOwner(periode: Periode, dibuat: Date = new Date()): P
   const selesai = (x: { status: string }) => x.status.toLowerCase() === 'selesai';
 
   const totalKamar = angka(kamar.rows[0]?.n);
-  const diskonBulan = (kode: string) => angka(diskon.rows.find(r => teks(r.bln) === kode)?.n);
+  const diskonBulan = (kode: string) => diskon.find(r => r.bln === kode)?.n ?? 0;
   const susunRingkasan = (): Ringkasan => ({
     kini: metrikBulan(labaRugiRingkas(lr), diskonBulan(periode.kode), isiKini, totalKamar),
     lalu: metrikBulan(labaRugiRingkas(lrLalu), diskonBulan(lalu.kode), isiLalu, totalKamar),

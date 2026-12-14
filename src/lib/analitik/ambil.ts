@@ -1,5 +1,6 @@
 import { turso } from '@/lib/core/turso';
 import { pastikanPenyusutanTerkini } from '@/lib/laporan/penyusutan';
+import { barisLaporan, bukuBaru, type AkunBaru } from '@/lib/laporan/sumber';
 import { nowWib } from '@/lib/core/validate';
 import { daftarBulan, susunAnalitik, type Mentah, type SpekGrafik, type Tiket } from './susun';
 
@@ -25,11 +26,17 @@ export async function ambilAnalitik(akhirKode: string, jumlahBulan = 12, dibuat:
     db.execute(tiket('tanggal_lapor', 'maintenance_pm', 'NULL AS lapor_pada, NULL AS ditindak_pada')),
     // Debit akun beban menambah, kredit (pembalik/void) mengurangi. 5129 = diskon, pengurang pendapatan.
     db.execute({
-      sql: `SELECT substr(j.tanggal, 1, 7) AS bulan, c.kode, c.nama_akun,
-                   SUM(CASE WHEN j.akun_debit_kode = c.kode THEN j.nominal ELSE -j.nominal END) AS nilai
-            FROM jurnal_transaksi j JOIN coa c ON c.kode IN (j.akun_debit_kode, j.akun_kredit_kode)
-            WHERE c.tipe_akun LIKE 'Beban%' AND c.kode <> 5129 AND j.tanggal BETWEEN ? AND ?
-            GROUP BY bulan, c.kode, c.nama_akun`,
+      sql: bukuBaru()
+        ? `SELECT substr(t.tanggal, 1, 7) AS bulan, a.kode, a.nama AS nama_akun, a.kelompok, a.kas_bank, a.induk_kode, a.arus_kas,
+                  SUM(j.debit - j.kredit) AS nilai
+           FROM akt_jurnal j JOIN akt_transaksi t ON t.id = j.transaksi_id JOIN akt_akun a ON a.kode = j.akun_kode
+           WHERE a.kelompok = 'Beban' AND t.tanggal BETWEEN ? AND ?
+           GROUP BY bulan, a.kode`
+        : `SELECT substr(j.tanggal, 1, 7) AS bulan, c.kode, c.nama_akun,
+                  SUM(CASE WHEN j.akun_debit_kode = c.kode THEN j.nominal ELSE -j.nominal END) AS nilai
+           FROM jurnal_transaksi j JOIN coa c ON c.kode IN (j.akun_debit_kode, j.akun_kredit_kode)
+           WHERE c.tipe_akun LIKE 'Beban%' AND c.kode <> 5129 AND j.tanggal BETWEEN ? AND ?
+           GROUP BY bulan, c.kode, c.nama_akun`,
       args: [bulan[0].dari, hariIni < ujung ? hariIni : ujung],
     }),
     db.execute('SELECT tanggal FROM inspeksi_kebersihan UNION ALL SELECT tanggal FROM inspeksi_fasilitas'),
@@ -50,7 +57,7 @@ export async function ambilAnalitik(akhirKode: string, jumlahBulan = 12, dibuat:
     komplain: komplain.rows.map((r) => ({ kategori: teks(r.category), tipe: teks(r.tipe), status: teks(r.status), lapor: teks(r.reported_at), respons: mungkin(r.responded_at) })),
     cm: jadiTiket(cm.rows),
     pm: jadiTiket(pm.rows),
-    beban: beban.rows.map((r) => ({ bulan: teks(r.bulan), kode: angka(r.kode), nama: teks(r.nama_akun).replace(/^Beban\s+/i, ''), nilai: angka(r.nilai) })),
+    beban: beban.rows.map((r) => ({ bulan: teks(r.bulan), kode: bukuBaru() ? barisLaporan(r as unknown as AkunBaru).kode : angka(r.kode), nama: teks(r.nama_akun).replace(/^Beban\s+/i, ''), nilai: angka(r.nilai) })),
     inspeksi: inspeksi.rows.map((r) => teks(r.tanggal)),
     wo: wo.rows.map((r) => ({ tanggal: teks(r.tanggal), tujuan: teks(r.tujuan_divisi), status: teks(r.status) })),
     aktif: aktif.rows.map((r) => ({ lahir: teks(r.tanggal_lahir), masuk: teks(r.tanggal_masuk) })),
