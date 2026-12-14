@@ -17,11 +17,12 @@ export interface Meta {
 const tolak = (kode: KodeGalat, pesan: string): never => { throw new AkuntansiError(kode, pesan); };
 type Eksekutor = Client | Transaction;
 
-export async function saldoAkun(db: Eksekutor, kode: number): Promise<number> {
+/** Saldo menurut saldo normal akun; `sampai` = hanya transaksi bertanggal sampai hari itu. */
+export async function saldoAkun(db: Eksekutor, kode: number, sampai = '9999-12-31'): Promise<number> {
   const r = await db.execute({
-    sql: `SELECT COALESCE(SUM(j.debit - j.kredit), 0) * (CASE a.saldo_normal WHEN 'Debit' THEN 1 ELSE -1 END) AS s
-          FROM akt_akun a LEFT JOIN akt_jurnal j ON j.akun_kode = a.kode WHERE a.kode = ?`,
-    args: [kode]
+    sql: `SELECT COALESCE(SUM(CASE WHEN t.tanggal <= ? THEN j.debit - j.kredit END), 0) * (CASE a.saldo_normal WHEN 'Debit' THEN 1 ELSE -1 END) AS s
+          FROM akt_akun a LEFT JOIN akt_jurnal j ON j.akun_kode = a.kode LEFT JOIN akt_transaksi t ON t.id = j.transaksi_id WHERE a.kode = ?`,
+    args: [sampai, kode]
   });
   return Number(r.rows[0]?.s ?? 0);
 }
