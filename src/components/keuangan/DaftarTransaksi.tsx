@@ -44,7 +44,7 @@ export default function DaftarTransaksi({ transaksi, akun, onBatal }: {
 
   return (
     <section className="card">
-      <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 12 }}>Transaksi bulan ini</h2>
+      <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 12 }}>Daftar transaksi</h2>
       {galat && <div className="banner error" role="alert"><CircleAlert size={16} /> <span>{galat}</span></div>}
       <div className="table-scroll" role="region" aria-label="Daftar transaksi" tabIndex={0}>
         <table className="data-table">

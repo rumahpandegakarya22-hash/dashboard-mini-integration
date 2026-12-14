@@ -143,7 +143,7 @@ export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan }: {
       {galat && <div className="banner error" role="alert"><CircleAlert size={16} /> <span>{galat}</span></div>}
       {pesan && <div className="banner info" role="status"><span>{pesan}</span></div>}
 
-      <div className="pl-tab" role="group" aria-label="Arah uang">
+      <div className="pl-tab" role="group" aria-label="Arah uang" style={{ marginBottom: 16 }}>
         {ARAH.map(([a, label]) => (
           <button key={a} type="button" aria-pressed={arah === a} onClick={() => { setArah(a); setJenis(a === 'pindah' ? 'pindah_kas' : ''); setF({}); setPesan(''); setGalat(''); }}>{label}</button>
         ))}

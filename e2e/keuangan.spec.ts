@@ -70,6 +70,46 @@ test('batalkan dan isi ulang', async ({ page }) => {
   await expect(page.getByRole('row').filter({ hasText: 'Rp400.000' })).toBeVisible();
 });
 
+test('tambah akun lalu muncul di form beban', async ({ page }) => {
+  await bukaSebagai(page, 'finance');
+  await page.getByRole('button', { name: 'Akun', exact: true }).click();
+  await page.getByLabel('Nama akun').fill('Beban Uji Layar');
+  await page.getByLabel('Jenis akun').selectOption({ label: 'Beban' });
+  await page.getByRole('button', { name: 'Tambah akun' }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'Beban Uji Layar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Transaksi', exact: true }).click();
+  await page.getByRole('button', { name: 'Uang keluar' }).click();
+  await page.getByLabel('Kejadian').selectOption('beban');
+  await page.getByLabel('Jenis beban').selectOption({ label: 'Beban Uji Layar' });
+});
+
+test('neraca saldo menampilkan total debit = total kredit', async ({ page }) => {
+  await bukaSebagai(page, 'finance');
+  await page.getByRole('button', { name: 'Buku', exact: true }).click();
+  await page.getByRole('button', { name: 'Neraca saldo' }).click();
+  const total = page.getByRole('row').filter({ hasText: 'Total' });
+  await expect(total).toBeVisible();
+  const sel = await total.getByRole('cell').allTextContents();
+  expect(sel.at(-1)).toBe(sel.at(-2));
+  expect(sel.at(-1)).toMatch(/^Rp[1-9]/);
+});
+
+test('buku besar menampilkan saldo berjalan', async ({ page }) => {
+  await bukaSebagai(page, 'finance');
+  await page.getByRole('button', { name: 'Buku', exact: true }).click();
+  await page.getByRole('button', { name: 'Buku besar' }).click();
+  await page.getByLabel('Akun').selectOption({ label: 'Bank Operasional' });
+  await expect(page.getByRole('row').filter({ hasText: 'Saldo awal bulan' })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Token listrik uji' }).first()).toBeVisible();
+});
+
+test('admin ditolak di API akun dan buku', async ({ request }) => {
+  expect((await request.get('/api/ops/keuangan/akun', hdr('admin'))).status()).toBe(403);
+  expect((await request.post('/api/ops/keuangan/akun', { ...hdr('admin'), data: { nama: 'x', kelompok: 'Beban', arusKas: 'Operasi', kasBank: false } })).status()).toBe(403);
+  expect((await request.delete('/api/ops/keuangan/akun', { ...hdr('admin'), data: { kode: 5001 } })).status()).toBe(403);
+  expect((await request.get('/api/ops/keuangan/buku?lihat=neraca&sampai=2026-12-31', hdr('admin'))).status()).toBe(403);
+});
+
 test('lebar ponsel', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await bukaSebagai(page, 'finance');
