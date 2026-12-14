@@ -73,7 +73,7 @@ Tagihan terbit: denda Dr 1003 / Cr 4005; selisih kamar dan tambahan Dr 1003 / Cr
 
 ## Data
 
-Dibuat ulang dari nol (diputuskan pemilik 2026-12-14). Rancangan: [akuntansi-baru.sql](../../../db/rancangan/akuntansi-baru.sql), belum diterapkan ke database.
+Dibuat ulang dari nol (diputuskan pemilik 2026-12-14). Skema: [004_akuntansi.sql](../../../db/migrasi/004_akuntansi.sql), belum diterapkan ke database aktif.
 
 | Tabel | Isi |
 |---|---|

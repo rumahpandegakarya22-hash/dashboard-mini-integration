@@ -1,5 +1,4 @@
--- RANCANGAN, belum diterapkan ke database mana pun. Sengaja di luar db/migrasi
--- supaya `npm run migrate` tidak ikut menjalankannya.
+-- Skema akuntansi baru: COA, jurnal berkepala, tagihan, tutup bulan.
 -- Awalan akt_ supaya berdampingan dengan tabel lama selama peralihan.
 -- Acuan: SAK EMKM (basis akrual, pembukuan berpasangan). Semua nominal rupiah bulat.
 
