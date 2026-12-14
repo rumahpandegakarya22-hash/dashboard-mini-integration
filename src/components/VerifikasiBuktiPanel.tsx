@@ -14,6 +14,7 @@ interface Bukti {
   invoice: string | null;
   jenisInvoice: string | null;
   nominalInvoice: number;
+  sisa: number | null;
   periode: string | null;
   status: 'Menunggu' | 'Terverifikasi' | 'Ditolak';
   diprosesOleh: string | null;
@@ -36,9 +37,10 @@ export default function VerifikasiBuktiPanel() {
   useEffect(() => {
     fetch('/api/ops/master/kaslist')
       .then((r) => r.json())
-      .then((j) => setOpsiKas(Array.isArray(j.data) ? j.data : []))
-      .catch(() => setOpsiKas([]));
+      .then((j) => setOpsiKas((ada) => (ada.length ? ada : Array.isArray(j.data) ? j.data : [])))
+      .catch(() => {});
   }, []);
+  const [nominal, setNominal] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
   async function load(filterSemua = semua) {
@@ -49,6 +51,8 @@ export default function VerifikasiBuktiPanel() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Gagal memuat bukti bayar.');
       setData(json.data);
+      // Buku baru memakai nama akun dari COA-nya sendiri.
+      if (json.akunKas) setOpsiKas(json.akunKas.map((n: string) => ({ id: n, label: n })));
     } catch (e: any) {
       setError(e.message || 'Gagal memuat bukti bayar.');
     } finally {
@@ -68,7 +72,7 @@ export default function VerifikasiBuktiPanel() {
       const res = await fetch('/api/ops/verifikasi-bukti', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: b.id, aksi, alasan: alasan[b.id] ?? '', akunKasBank: kas[b.id] ?? '' })
+        body: JSON.stringify({ id: b.id, aksi, alasan: alasan[b.id] ?? '', akunKasBank: kas[b.id] ?? '', nominal: Number((nominal[b.id] ?? '').replace(/\D/g, '')) || undefined })
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Gagal memproses.');
@@ -229,6 +233,19 @@ export default function VerifikasiBuktiPanel() {
                   </select>
                   <p className="help">Pilih Rekening Tujuan Pembayaran.</p>
                 </div>
+                {!!b.sisa && (
+                  <div className="field" style={{ marginTop: 12 }}>
+                    <label htmlFor={`nominal-${b.id}`}>Nominal diterima</label>
+                    <input
+                      id={`nominal-${b.id}`}
+                      inputMode="numeric"
+                      value={nominal[b.id] ?? ''}
+                      placeholder={rupiah(b.sisa)}
+                      onChange={(e) => setNominal((p) => ({ ...p, [b.id]: e.target.value }))}
+                    />
+                    <p className="help">Kosongkan bila sama dengan sisa tagihan.</p>
+                  </div>
+                )}
                 <div className="field" style={{ marginTop: 12 }}>
                   <label htmlFor={`alasan-${b.id}`}>Alasan penolakan</label>
                   <input

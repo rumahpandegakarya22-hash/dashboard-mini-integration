@@ -8,7 +8,8 @@ const env = {
   UPSTASH_REDIS_REST_TOKEN: 'x',
   DEV_BYPASS_AUTH: '1',
   CRON_SECRET: 'e2e-cron',
-  BUKU_BARU: '1',
+  // E2E_BUKU_BARU= (kosong) untuk memeriksa jalur buku lama.
+  BUKU_BARU: process.env.E2E_BUKU_BARU ?? '1',
   TOTP_STEPUP_SECRET: 'e2e-secret-e2e-secret-e2e-secret',
   NEXT_TELEMETRY_DISABLED: '1',
   NEXT_PUBLIC_TEMAN_RARA: '',

@@ -1,7 +1,7 @@
 /* Uang titipan penghuni: DP (2004) dan deposit jaminan (2005). */
 import type { Client, Transaction } from '@libsql/client';
 import { AkuntansiError, dalamTransaksi, tulisTransaksi } from './posting';
-import { alokasikan, cekUang, saldoTagihan } from './tagihan';
+import { alokasikan, cekUang, saldoTagihan, terbitTagihan } from './tagihan';
 
 const tolak = (pesan: string): never => { throw new AkuntansiError('INVALID', pesan); };
 const BELUM_DIBALIK = 'NOT EXISTS (SELECT 1 FROM akt_transaksi r WHERE r.membalik_id = j.transaksi_id)';
@@ -95,6 +95,21 @@ export async function potongDeposit(
   });
   if (!baru) return;
   for (const [tagihanId, n] of lunasi) await alokasikan(tx, id, tagihanId, n, p.tanggal);
+}
+
+/** Check-out disetujui: sewa hari lewat periode ditagih dulu, lalu deposit dipotong. */
+export async function potongCheckout(
+  tx: Transaction,
+  p: { kkId: number; idPenghuni: string; tanggal: string; oleh: string; prorata: number; potong: number; kerusakan: number }
+): Promise<void> {
+  if (p.prorata > 0) {
+    const o = await tx.execute({ sql: 'SELECT no_kamar FROM occupancy_history WHERE id_penghuni = ?', args: [p.idPenghuni] });
+    await terbitTagihan(tx, {
+      nomor: `PRORATA-${p.kkId}`, idPenghuni: p.idPenghuni, noKamar: String(o.rows[0]?.no_kamar ?? '-'),
+      jenis: 'tambahan', sewa: p.prorata, tanggal: p.tanggal, oleh: p.oleh
+    });
+  }
+  await potongDeposit(tx, { ...p, nominal: p.potong });
 }
 
 export async function kembalikanDepositBaru(db: Client, p: Omit<Uang, 'nominal'> & { kkId: number }): Promise<void> {

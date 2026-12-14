@@ -3,6 +3,8 @@ import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { hitungTunggakan } from '@/lib/tunggakan';
 import { jurnalPotongan } from '@/lib/deposit';
+import { potongCheckout } from '@/lib/akuntansi/titipan';
+import { bukuBaru } from '@/lib/laporan/sumber';
 import { dalamTransaksi } from '@/lib/koreksi';
 import { checkinSetelahInspeksi, checkoutSetelahInspeksi } from '@/lib/otomasi-inspeksi';
 
@@ -105,6 +107,7 @@ export async function POST(req: Request) {
 
   let ringkasanDeposit = '';
   let potongan: Parameters<typeof jurnalPotongan>[1] | null = null;
+  let baru: Parameters<typeof potongCheckout>[1] | null = null;
 
   /* Check-out disetujui = keputusan deposit ikut disimpan. Nominal deposit dibaca dari
      database, bukan dari klien, supaya pengembalian tidak bisa melebihi deposit asli. */
@@ -140,7 +143,12 @@ export async function POST(req: Request) {
                updated_at = CURRENT_TIMESTAMP
            WHERE id = ? AND status_checkout = 'Menunggu'`;
     args = [newStatus, by, dikembalikan - potong, catatan || null, id];
-    if (deposit > 0) {
+    if (bukuBaru()) {
+      baru = {
+        kkId: id, idPenghuni: String(dep.rows[0].id_penghuni ?? ''), tanggal: tanggalCek(dep.rows[0].tanggal_cek_akhir), oleh: by,
+        prorata: t.prorata ?? 0, potong: deposit > 0 ? potong : 0, kerusakan: deposit > 0 ? deposit - dikembalikan : 0,
+      };
+    } else if (deposit > 0) {
       const sewa = Math.min(potong, t.sewa);
       potongan = {
         kkId: id, idPenghuni: String(dep.rows[0].id_penghuni ?? ''), tanggal: tanggalCek(dep.rows[0].tanggal_cek_akhir),
@@ -156,6 +164,7 @@ export async function POST(req: Request) {
   const berubah = await dalamTransaksi(async (tx) => {
     const r = await tx.execute({ sql, args });
     if (r.rowsAffected > 0 && potongan) await jurnalPotongan(tx, potongan);
+    if (r.rowsAffected > 0 && baru) await potongCheckout(tx, baru);
     return r.rowsAffected;
   });
   if (berubah === 0) {

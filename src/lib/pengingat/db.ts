@@ -2,16 +2,22 @@
 import type { Client } from '@libsql/client';
 import type { BarisTagihan } from './tagihan';
 import { KUNCI_REKENING, bacaNilaiRekening, type Rekening } from './rekening';
+import { bukuBaru } from '../laporan/sumber';
 
 /**
  * Jatuh tempo penghuni aktif = periode_akhir terakhir dari invoice yang sudah dibayar dan tidak void.
  * Invoice baru dibuat saat pembayaran dicatat, jadi "belum bayar" berarti periode terakhir sudah habis.
  */
 export async function bacaTagihan(db: Client): Promise<BarisTagihan[]> {
+  // Buku baru: periode sesudah jatuh tempo bisa sudah ditagih dan baru dicicil.
+  const sisa = bukuBaru()
+    ? `, (SELECT SUM(s.sisa) FROM akt_tagihan_saldo s WHERE s.id_penghuni = a.id_penghuni AND s.jenis = 'sewa'
+          AND s.void_pada IS NULL AND s.dibayar > 0 AND s.sisa > 0 AND s.periode_akhir > date(i.periode_akhir)) AS sisa`
+    : '';
   const rs = await db.execute(`
     SELECT a.id_penghuni, a.nama_lengkap, a.nama_panggilan, a.no_kamar, a.no_hp,
            COALESCE(NULLIF(k.tipe_kamar, ''), i.tipe_kamar) AS tipe,
-           date(i.periode_akhir) AS jatuh_tempo, i.jumlah_bulan
+           date(i.periode_akhir) AS jatuh_tempo, i.jumlah_bulan${sisa}
     FROM active_tenant a
     JOIN invoice_sewa i ON i.id = (
       SELECT id FROM invoice_sewa
@@ -28,7 +34,8 @@ export async function bacaTagihan(db: Client): Promise<BarisTagihan[]> {
     tipe: String(r.tipe ?? ''),
     noHp: String(r.no_hp ?? ''),
     jatuhTempo: String(r.jatuh_tempo),
-    bulan: Number(r.jumlah_bulan) > 0 ? Number(r.jumlah_bulan) : 1
+    bulan: Number(r.jumlah_bulan) > 0 ? Number(r.jumlah_bulan) : 1,
+    ...(Number(r.sisa) > 0 ? { sisa: Number(r.sisa) } : {})
   }));
 }
 

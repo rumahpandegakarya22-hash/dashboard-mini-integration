@@ -162,23 +162,25 @@ export async function voidKwitansi(db: Client, p: { transaksiId: string; alasan:
   });
 }
 
-export async function voidTagihan(db: Client, p: { tagihanId: number; alasan: string; oleh: string; hariIni: string }): Promise<void> {
-  await dalamTransaksi(db, async (tx) => {
-    const t = await ambil(tx, p.tagihanId);
-    if (t.void_pada != null) throw new AkuntansiError('SUDAH_BATAL', 'Tagihan sudah dibatalkan.');
-    if (Number(t.dibayar) > 0) tolak('Batalkan kwitansinya dulu.');
-    const kepala = `TAG-${t.nomor}`;
-    const jurnal = await tx.execute({
-      sql: 'SELECT id FROM akt_transaksi WHERE membalik_id IS NULL AND (id = ? OR substr(id, 1, ?) = ?)',
-      args: [kepala, kepala.length + 2, `${kepala}-A`]
-    });
-    for (const x of jurnal.rows) await balikTransaksi(tx, String(x.id), p);
-    await tx.execute({ sql: 'UPDATE akt_tagihan SET void_pada = ?, void_alasan = ? WHERE id = ?', args: [p.hariIni, p.alasan.trim(), p.tagihanId] });
-    if (t.invoice_sewa_id != null) {
-      await tx.execute({
-        sql: 'UPDATE invoice_sewa SET void_pada = ?, void_oleh = ?, void_alasan = ? WHERE id = ?',
-        args: [p.hariIni, p.oleh, p.alasan.trim(), t.invoice_sewa_id]
-      });
-    }
+type Batal = { tagihanId: number; alasan: string; oleh: string; hariIni: string };
+
+export const voidTagihan = (db: Client, p: Batal): Promise<void> => dalamTransaksi(db, (tx) => voidTagihanTx(tx, p));
+
+export async function voidTagihanTx(tx: Transaction, p: Batal): Promise<void> {
+  const t = await ambil(tx, p.tagihanId);
+  if (t.void_pada != null) throw new AkuntansiError('SUDAH_BATAL', 'Tagihan sudah dibatalkan.');
+  if (Number(t.dibayar) > 0) tolak('Batalkan kwitansinya dulu.');
+  const kepala = `TAG-${t.nomor}`;
+  const jurnal = await tx.execute({
+    sql: 'SELECT id FROM akt_transaksi WHERE membalik_id IS NULL AND (id = ? OR substr(id, 1, ?) = ?)',
+    args: [kepala, kepala.length + 2, `${kepala}-A`]
   });
+  for (const x of jurnal.rows) await balikTransaksi(tx, String(x.id), p);
+  await tx.execute({ sql: 'UPDATE akt_tagihan SET void_pada = ?, void_alasan = ? WHERE id = ?', args: [p.hariIni, p.alasan.trim(), p.tagihanId] });
+  if (t.invoice_sewa_id != null) {
+    await tx.execute({
+      sql: 'UPDATE invoice_sewa SET void_pada = ?, void_oleh = ?, void_alasan = ? WHERE id = ?',
+      args: [p.hariIni, p.oleh, p.alasan.trim(), t.invoice_sewa_id]
+    });
+  }
 }
