@@ -266,3 +266,18 @@ test('tutup bulan: cocokkan, kunci, jurnal ditolak, hanya Owner membuka', async 
   expect((await request.post('/api/ops/keuangan/tutup', { ...hdr('owner'), ...buka })).status()).toBe(200);
 });
 
+test('tab laporan: lima laporan tampil dan PDF-nya jadi', async ({ page, request }) => {
+  test.skip(bukuLama);
+  await bukaSebagai(page, 'finance');
+  await page.getByRole('group', { name: 'Bagian menu keuangan' }).getByRole('button', { name: 'Laporan', exact: true }).click();
+  await expect(page.getByText('Sementara:')).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Unduh PDF/ })).toHaveCount(5);
+  const periode = hariIniIso().slice(0, 7);
+  for (const jenis of ['LabaRugi', 'Ekuitas', 'Neraca', 'Cashflow', 'CALK']) {
+    const res = await request.get(`/api/ops/admin/laporan-keuangan/pdf?periode=${periode}&jenis=${jenis}`, hdr('finance'));
+    expect(res.status(), jenis).toBe(200);
+    expect((await res.body()).subarray(0, 4).toString()).toBe('%PDF');
+  }
+  expect((await request.get(`/api/ops/admin/laporan-keuangan/pdf?periode=${periode}&jenis=CALK`, hdr('sales'))).status()).toBe(403);
+});
+

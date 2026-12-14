@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { getPenerimaLaporan } from '@/lib/app-config';
-import { buildLabaRugi, buildArusKas, buildNeraca } from '@/lib/laporan/generator';
-import { htmlLabaRugi, htmlArusKas, htmlNeraca } from '@/lib/laporan/template';
+import { htmlLaporanKeuangan, jenisKeuangan, KHUSUS_KEUANGAN, type JenisKeuangan } from '@/lib/laporan/render';
+import { isFinance } from '@/lib/core/roles';
 import { htmlKePdf } from '@/lib/invoice/pdf';
 import { arsipkanLaporan } from '@/lib/invoice/arsip';
 import { kirimEmail } from '@/lib/core/email';
@@ -24,7 +24,8 @@ export async function GET() {
   const gate = await requireAccess();
   if (gate.error) return gate.error;
 
-  const riwayatRes = await turso().execute("SELECT * FROM laporan_riwayat WHERE jenis IN ('Cashflow','LabaRugi','Neraca') ORDER BY created_at DESC LIMIT 50");
+  const jenis = jenisKeuangan().filter((j) => !KHUSUS_KEUANGAN.has(j) || isFinance(gate.user!.role));
+  const riwayatRes = await turso().execute({ sql: `SELECT * FROM laporan_riwayat WHERE jenis IN (${jenis.map(() => '?').join(',')}) ORDER BY created_at DESC LIMIT 50`, args: jenis });
   return NextResponse.json({ riwayat: riwayatRes.rows });
 }
 
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json() as {
     periode: string;
-    jenis: 'Cashflow' | 'LabaRugi' | 'Neraca';
+    jenis: JenisKeuangan;
   };
 
   const { periode, jenis } = body;
@@ -44,9 +45,10 @@ export async function POST(req: NextRequest) {
   if (!/^\d{4}-\d{2}$/.test(periode)) {
     return NextResponse.json({ error: 'Format periode tidak valid. Gunakan YYYY-MM.' }, { status: 400 });
   }
-  if (!['Cashflow', 'LabaRugi', 'Neraca'].includes(jenis)) {
+  if (!jenisKeuangan().includes(jenis)) {
     return NextResponse.json({ error: 'Jenis laporan tidak valid.' }, { status: 400 });
   }
+  if (KHUSUS_KEUANGAN.has(jenis) && !isFinance(gate.user!.role)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
 
   const [yearStr, monthStr] = periode.split('-');
   const year = parseInt(yearStr, 10);
@@ -56,16 +58,7 @@ export async function POST(req: NextRequest) {
 
   let html: string;
   try {
-    if (jenis === 'LabaRugi') {
-      const report = await buildLabaRugi(dari, sampai);
-      html = htmlLabaRugi(report, periode, gate.user!.name);
-    } else if (jenis === 'Cashflow') {
-      const report = await buildArusKas(dari, sampai);
-      html = htmlArusKas(report, periode, gate.user!.name);
-    } else {
-      const report = await buildNeraca(sampai);
-      html = htmlNeraca(report, periode, gate.user!.name);
-    }
+    html = await htmlLaporanKeuangan(jenis, { kode: periode, dari, sampai }, gate.user!.name);
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     return NextResponse.json({ error: `Gagal query data: ${msg}` }, { status: 500 });

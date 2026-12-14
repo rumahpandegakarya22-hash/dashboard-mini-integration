@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
-import { buildLabaRugi, buildArusKas, buildNeraca } from '@/lib/laporan/generator';
-import { htmlLabaRugi, htmlArusKas, htmlNeraca } from '@/lib/laporan/template';
+import { htmlLaporanKeuangan, jenisKeuangan, KHUSUS_KEUANGAN, type JenisKeuangan } from '@/lib/laporan/render';
+import { isFinance } from '@/lib/core/roles';
 import { htmlKePdf } from '@/lib/invoice/pdf';
 import { MEREK } from '@/config/merek';
 
@@ -19,9 +19,10 @@ export async function GET(req: NextRequest) {
   if (!/^\d{4}-\d{2}$/.test(periode)) {
     return NextResponse.json({ error: 'Format periode tidak valid.' }, { status: 400 });
   }
-  if (!['Cashflow', 'LabaRugi', 'Neraca'].includes(jenis)) {
+  if (!(jenisKeuangan() as string[]).includes(jenis)) {
     return NextResponse.json({ error: 'Jenis laporan tidak valid.' }, { status: 400 });
   }
+  if (KHUSUS_KEUANGAN.has(jenis) && !isFinance(user.role)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
 
   const [yearStr, monthStr] = periode.split('-');
   const year = parseInt(yearStr, 10);
@@ -29,10 +30,7 @@ export async function GET(req: NextRequest) {
   const dari = `${periode}-01`;
   const sampai = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 
-  let html: string;
-  if (jenis === 'LabaRugi') html = htmlLabaRugi(await buildLabaRugi(dari, sampai), periode, user.name);
-  else if (jenis === 'Cashflow') html = htmlArusKas(await buildArusKas(dari, sampai), periode, user.name);
-  else html = htmlNeraca(await buildNeraca(sampai), periode, user.name);
+  const html = await htmlLaporanKeuangan(jenis as JenisKeuangan, { kode: periode, dari, sampai }, user.name);
 
   const pdf = await htmlKePdf(html);
   const mm = String(month).padStart(2, '0');
