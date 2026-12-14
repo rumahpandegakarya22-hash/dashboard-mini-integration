@@ -46,8 +46,8 @@ function susunInput(jenis: Jenis, f: Record<string, string>) {
   return r.success ? r.data : null;
 }
 
-export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan }: {
-  akun: Akun[]; owner: boolean; isiAwal?: IsiAwal | null; onTersimpan: () => unknown;
+export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan, onIsiAwalTerpakai }: {
+  akun: Akun[]; owner: boolean; isiAwal?: IsiAwal | null; onTersimpan: () => unknown; onIsiAwalTerpakai: () => void;
 }) {
   const jenisAwal = isiAwal?.input.jenis;
   const arahAwal = jenisAwal ? ARAH.find(([a]) => KEJADIAN[a].some(([j]) => j === jenisAwal))?.[0] : undefined;
@@ -109,7 +109,8 @@ export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan }: {
         body: JSON.stringify({ id, tanggal, keterangan, lampiranId, input, tetapSimpan })
       });
       setPesan(`Tersimpan. ${ringkasan(input, nama)}`);
-      setF({}); setKeterangan(''); hapusLampiran(); setJenis(''); setArah('');
+      setF({}); setKeterangan(''); hapusLampiran(); setJenis(''); setArah(''); setTanggal(hariIniIso());
+      onIsiAwalTerpakai();
       setId(crypto.randomUUID());
       await onTersimpan();
     } catch (e) {

@@ -12,8 +12,8 @@ import { minta } from './KeuanganPanel';
 const tautan = (id: string) =>
   id.startsWith('http') || id.startsWith('/') ? id : id.startsWith('r2_') ? `/api/ops/berkas/${id}` : `https://drive.google.com/file/d/${id}/view`;
 
-export default function DaftarTransaksi({ transaksi, akun, onBatal }: {
-  transaksi: TransaksiBuku[]; akun: Akun[]; onBatal: (isi: IsiAwal) => unknown;
+export default function DaftarTransaksi({ transaksi, akun, owner, onBatal }: {
+  transaksi: TransaksiBuku[]; akun: Akun[]; owner: boolean; onBatal: (isi: IsiAwal) => unknown;
 }) {
   const [galat, setGalat] = useState('');
   const [sibuk, setSibuk] = useState('');
@@ -52,7 +52,7 @@ export default function DaftarTransaksi({ transaksi, akun, onBatal }: {
           <tbody>
             {transaksi.length === 0 && <tr><td colSpan={6} className="muted">Belum ada transaksi.</td></tr>}
             {[...transaksi].reverse().map((t) => {
-              const input = t.dibatalkan || t.membalikId ? null : inputDariBaris(t.jenis, t.baris.map((b) => ({ akun: b.akun, debit: b.debit, kredit: b.kredit })));
+              const input = t.dibatalkan || t.membalikId || (t.jenis === 'saldo_awal' && !owner) ? null : inputDariBaris(t.jenis, t.baris.map((b) => ({ akun: b.akun, debit: b.debit, kredit: b.kredit })));
               return (
                 <tr key={t.id}>
                   <td>{fmtTanggal(t.tanggal)}</td>

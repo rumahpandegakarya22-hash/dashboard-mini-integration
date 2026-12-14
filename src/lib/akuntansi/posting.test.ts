@@ -48,7 +48,7 @@ test('kas tidak boleh minus', async () => {
 test('batalkan pemasukan yang sudah terpakai ditolak', async () => {
   const db = await siap();
   await catatTransaksi(db, listrik(), meta('a'));
-  await assert.rejects(batalkanTransaksi(db, 'awal', { alasan: 'salah', oleh: 'u', hariIni: '2026-12-14' }), galat('KAS_MINUS'));
+  await assert.rejects(batalkanTransaksi(db, 'awal', { alasan: 'salah', oleh: 'u', hariIni: '2026-12-14', bolehSaldoAwal: true }), galat('KAS_MINUS'));
 });
 
 test('pembatalan membalik saldo', async () => {
@@ -99,4 +99,16 @@ test('saldo awal hanya sekali per akun kas', async () => {
 test('beban penyusutan tidak bisa dicatat manual', async () => {
   const db = await siap();
   await assert.rejects(catatTransaksi(db, { jenis: 'beban', akun: 5007, sumber: 1002, nominal: 1 }, meta('a')), galat('INVALID'));
+});
+
+test('id sama dengan isi berbeda ditolak, bukan dianggap tersimpan', async () => {
+  const db = await siap();
+  await catatTransaksi(db, listrik(), meta('a'));
+  await assert.rejects(catatTransaksi(db, listrik(600_000), meta('a')), galat('INVALID'));
+  await assert.rejects(catatTransaksi(db, listrik(), meta('a', { tanggal: '2026-12-13' })), galat('INVALID'));
+});
+
+test('saldo awal hanya bisa dibatalkan yang berhak', async () => {
+  const db = await siap();
+  await assert.rejects(batalkanTransaksi(db, 'awal', { alasan: 'x', oleh: 'u', hariIni: '2026-12-14' }), galat('INVALID'));
 });

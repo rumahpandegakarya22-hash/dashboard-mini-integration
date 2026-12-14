@@ -94,8 +94,16 @@ export async function catatTransaksi(db: Client, input: InputTransaksi, meta: Me
   const baris = susunBaris(i);
 
   return dalamTransaksi(db, async (tx) => {
-    const ada = await tx.execute({ sql: 'SELECT 1 FROM akt_transaksi WHERE id = ?', args: [meta.id] });
-    if (ada.rows.length) return { id: meta.id, sudahAda: true };
+    const ada = await tx.execute({
+      sql: 'SELECT t.tanggal, j.akun_kode, j.debit, j.kredit FROM akt_transaksi t JOIN akt_jurnal j ON j.transaksi_id = t.id WHERE t.id = ?',
+      args: [meta.id]
+    });
+    if (ada.rows.length) {
+      // Kirim ulang yang sama = berhasil. Isi yang sudah diubah tidak boleh dilaporkan tersimpan.
+      const lama = ada.rows.map((x) => ({ akun: Number(x.akun_kode), debit: Number(x.debit), kredit: Number(x.kredit) }));
+      if (ada.rows[0].tanggal !== meta.tanggal || sidik(lama) !== sidik(baris)) tolak('INVALID', 'Transaksi ini sudah tersimpan dengan isi lain. Periksa daftar transaksi.');
+      return { id: meta.id, sudahAda: true };
+    }
     await cekPeriode(tx, meta.tanggal);
     await cekAkun(tx, i);
 
@@ -133,11 +141,12 @@ export async function catatTransaksi(db: Client, input: InputTransaksi, meta: Me
   });
 }
 
-export async function batalkanTransaksi(db: Client, id: string, p: { alasan: string; oleh: string; hariIni: string }): Promise<{ idPembalik: string }> {
+export async function batalkanTransaksi(db: Client, id: string, p: { alasan: string; oleh: string; hariIni: string; bolehSaldoAwal?: boolean }): Promise<{ idPembalik: string }> {
   if (!p.alasan?.trim()) tolak('INVALID', 'Alasan pembatalan wajib.');
   return dalamTransaksi(db, async (tx) => {
     const t = (await tx.execute({ sql: 'SELECT jenis, keterangan, membalik_id FROM akt_transaksi WHERE id = ?', args: [id] })).rows[0];
     if (!t) tolak('INVALID', 'Transaksi tidak ditemukan.');
+    if (t.jenis === 'saldo_awal' && !p.bolehSaldoAwal) tolak('INVALID', 'Saldo awal hanya bisa dibatalkan Owner.');
     if (t.membalik_id) tolak('SUDAH_BATAL', 'Ini jurnal pembatalan, tidak bisa dibatalkan.');
     const sudah = await tx.execute({ sql: 'SELECT 1 FROM akt_transaksi WHERE membalik_id = ?', args: [id] });
     if (sudah.rows.length) tolak('SUDAH_BATAL', 'Transaksi sudah dibatalkan.');

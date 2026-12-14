@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
   try {
     const hariIni = hariIniIso();
     if ('aksi' in p.data) {
-      const { idPembalik } = await batalkanTransaksi(turso(), p.data.id, { alasan: p.data.alasan, oleh: user.username, hariIni });
+      const { idPembalik } = await batalkanTransaksi(turso(), p.data.id, { alasan: p.data.alasan, oleh: user.username, hariIni, bolehSaldoAwal: user.role === 'owner' });
       await writeAudit({ ...audit, requestId: idPembalik, action: 'UPDATE', newData: p.data });
       return NextResponse.json({ id: idPembalik });
     }

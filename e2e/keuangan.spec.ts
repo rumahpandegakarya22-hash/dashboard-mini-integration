@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { randomUUID } from 'node:crypto';
-import { hariIniIso } from '../src/lib/format-tanggal';
+import { fmtTanggal, hariIniIso } from '../src/lib/format-tanggal';
 
 const hdr = (r: string) => ({ headers: { cookie: `dev_role=${r}` } });
 const URL_API = '/api/ops/keuangan/transaksi';
@@ -68,6 +68,31 @@ test('batalkan dan isi ulang', async ({ page }) => {
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Tersimpan' })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'Rp400.000' })).toBeVisible();
+});
+
+test('sesudah isi ulang tersimpan, form kembali kosong dan bertanggal hari ini', async ({ page, request }) => {
+  const hariIni = hariIniIso();
+  const res = await kirim(request, 'finance', { jenis: 'prive', kas: 1002, nominal: 222 }, { tanggal: `${hariIni.slice(0, 8)}01`, keterangan: 'Tanggal lama' });
+  expect(res.status()).toBe(200);
+  await bukaSebagai(page, 'finance');
+  page.on('dialog', (d) => void d.accept('salah tanggal'));
+  const baris = page.getByRole('row').filter({ hasText: 'Tanggal lama' }).filter({ hasNotText: 'Pembatalan:' });
+  await baris.getByRole('button', { name: 'Batalkan dan isi ulang' }).click();
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Tersimpan' })).toBeVisible();
+  await page.getByRole('button', { name: 'Uang keluar' }).click();
+  await page.getByLabel('Kejadian').selectOption('prive');
+  await expect(page.locator('#trx-tanggal')).toContainText(fmtTanggal(hariIni));
+  await page.getByRole('button', { name: 'Buku', exact: true }).click();
+  await page.getByRole('button', { name: 'Transaksi', exact: true }).click();
+  await expect(page.getByLabel('Kejadian')).toHaveCount(0);
+});
+
+test('saldo awal tidak bisa dibatalkan Finance', async ({ page }) => {
+  await bukaSebagai(page, 'finance');
+  const awal = page.getByRole('row').filter({ hasText: 'Rp10.000.000' });
+  await expect(awal).toBeVisible();
+  await expect(awal.getByRole('button')).toHaveCount(0);
 });
 
 test('tambah akun lalu muncul di form beban', async ({ page }) => {

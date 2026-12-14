@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
 import type { Akun } from '@/lib/akuntansi/akun';
 import type { TransaksiBuku } from '@/lib/akuntansi/buku';
@@ -25,6 +25,12 @@ export default function KeuanganPanel({ owner }: { owner: boolean }) {
   const [data, setData] = useState<{ transaksi: TransaksiBuku[]; akun: Akun[] } | null>(null);
   const [galat, setGalat] = useState('');
   const [ulang, setUlang] = useState<IsiAwal | null>(null);
+  // Isian "isi ulang" yang sudah tersimpan tidak boleh muncul lagi saat tab dibuka ulang (bisa tercatat dua kali).
+  const terpakai = useRef(false);
+  const pindahTab = (k: (typeof TAB)[number][0]) => {
+    if (terpakai.current) { terpakai.current = false; setUlang(null); }
+    setTab(k);
+  };
 
   const [y, m] = bulan.split('-').map(Number);
   const dari = `${bulan}-01`;
@@ -55,18 +61,19 @@ export default function KeuanganPanel({ owner }: { owner: boolean }) {
     <div className="form-col" style={{ gap: 20 }}>
       <div className="pl-tab" role="group" aria-label="Bagian menu keuangan">
         {TAB.map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>
+          <button key={k} type="button" aria-pressed={tab === k} onClick={() => pindahTab(k)}>{label}</button>
         ))}
       </div>
 
       {tab === 'transaksi' && (
         <>
-          <FormTransaksi key={ulang?.kunci ?? 'baru'} akun={data.akun} owner={owner} isiAwal={ulang} onTersimpan={muat} />
+          <FormTransaksi key={ulang?.kunci ?? 'baru'} akun={data.akun} owner={owner} isiAwal={ulang} onTersimpan={muat} onIsiAwalTerpakai={() => { terpakai.current = true; }} />
           {pilihBulan}
           <DaftarTransaksi
             transaksi={data.transaksi}
             akun={data.akun}
-            onBatal={async (isi) => { setUlang(isi); await muat(); window.scrollTo({ top: 0 }); }}
+            owner={owner}
+            onBatal={async (isi) => { terpakai.current = false; setUlang(isi); await muat(); window.scrollTo({ top: 0 }); }}
           />
         </>
       )}
