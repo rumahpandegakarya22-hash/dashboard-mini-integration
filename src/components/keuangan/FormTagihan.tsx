@@ -225,7 +225,7 @@ function Isi({ kejadian, data, onSelesai }: { kejadian: string; data: DataTagiha
                 ))}
               </dl>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44 }}>
-                <input type="checkbox" style={{ width: 20, height: 20, minHeight: 0, flex: 'none' }} checked={langsung} onChange={(e) => setLangsung(e.target.checked)} /> Langsung dibayar
+                <input type="checkbox" style={{ width: 20, height: 20, minHeight: 0, flex: 'none' }} checked={langsung} onChange={(e) => setLangsung(e.target.checked)} /> Lunas
               </label>
               {langsung && <Isian id="tgh-bayar" label="Uang diterima" uang value={v('bayar') || berpemisah(hitungan.total)} onChange={isi('bayar')} />}
             </>
