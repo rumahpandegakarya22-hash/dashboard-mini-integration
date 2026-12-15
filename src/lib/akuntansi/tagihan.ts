@@ -145,6 +145,18 @@ export async function terimaPembayaran(
   });
 }
 
+/** Kwitansi hasil salinan tidak punya baris sendiri: jurnal riwayatnya (LAMA-*) dicari lewat grup_id invoice di tabel lama. */
+async function balikJurnalLama(tx: Transaction, transaksiId: string, p: { alasan: string; oleh: string; hariIni: string }) {
+  const inv = await tx.execute({ sql: 'SELECT no_inv FROM invoice_sewa WHERE id = ?', args: [Number(transaksiId.slice('BAYARLAMA-'.length))] });
+  const lama = inv.rows[0] ? await tx.execute({ sql: 'SELECT id FROM jurnal_transaksi WHERE grup_id = ? ORDER BY id', args: [String(inv.rows[0].no_inv)] }) : { rows: [] };
+  if (!lama.rows.length) tolak('Jurnal riwayat invoice ini tidak terhubung. Koreksi lewat penyesuaian.');
+  for (const x of lama.rows) {
+    const id = `LAMA-${x.id}`;
+    const ada = await tx.execute({ sql: 'SELECT 1 FROM akt_transaksi t WHERE t.id = ? AND NOT EXISTS (SELECT 1 FROM akt_transaksi r WHERE r.membalik_id = t.id)', args: [id] });
+    if (ada.rows.length) await balikTransaksi(tx, id, p);
+  }
+}
+
 export async function voidKwitansi(db: Client, p: { transaksiId: string; alasan: string; oleh: string; hariIni: string }): Promise<void> {
   await dalamTransaksi(db, async (tx) => {
     const r = await tx.execute({
@@ -153,6 +165,7 @@ export async function voidKwitansi(db: Client, p: { transaksiId: string; alasan:
       args: [p.transaksiId]
     });
     if (!r.rows.length) tolak('Kwitansi tidak ditemukan.');
+    if (p.transaksiId.startsWith('BAYARLAMA-')) await balikJurnalLama(tx, p.transaksiId, p);
     await balikTransaksi(tx, p.transaksiId, p);
     for (const x of r.rows) await sinkronLunas(tx, Number(x.tagihan_id), p.hariIni);
   });

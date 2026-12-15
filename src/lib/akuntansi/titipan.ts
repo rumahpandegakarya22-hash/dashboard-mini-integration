@@ -23,8 +23,9 @@ async function sisaDp(tx: Transaction, noInv: string): Promise<number> {
   const awalan = `DPPAKAI-${noInv}#`;
   const r = await tx.execute({
     sql: `SELECT COALESCE((SELECT SUM(j.kredit) FROM akt_jurnal j WHERE j.transaksi_id = ? AND j.akun_kode = 2004 AND ${BELUM_DIBALIK}), 0)
+               + COALESCE((SELECT d.grand_total FROM invoice_dp d WHERE d.no_inv = ? AND EXISTS (SELECT 1 FROM akt_transaksi h WHERE h.id = ?)), 0)
                - COALESCE((SELECT SUM(j.nominal) FROM akt_alokasi j WHERE substr(j.transaksi_id, 1, ?) = ? AND ${BELUM_DIBALIK}), 0) AS sisa`,
-    args: [`DP-${noInv}`, awalan.length, awalan]
+    args: [`DP-${noInv}`, noInv, `DPLAMA-${noInv}`, awalan.length, awalan]
   });
   return Number(r.rows[0].sisa);
 }
