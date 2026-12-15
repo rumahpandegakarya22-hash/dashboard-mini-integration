@@ -3,7 +3,7 @@
           npx tsx scripts/salin-riwayat.ts --commit   (menyalin, lalu membandingkan) */
 import './_env';
 import { createClient } from '@libsql/client';
-import { bacaLama, bandingkan, masalah, salinRiwayat } from '../src/lib/akuntansi/salin';
+import { akunTakDikenal, bacaLama, bandingkan, masalah, salinRiwayat } from '../src/lib/akuntansi/salin';
 
 async function main() {
   const url = process.env.TURSO_DATABASE_URL;
@@ -15,6 +15,8 @@ async function main() {
     const galat = masalah(baris);
     console.log(`DRY-RUN. ${baris.length} baris jurnal lama, ${galat.length} masalah.`);
     for (const g of galat) console.log(' -', g);
+    const asing = await akunTakDikenal(db);
+    if (asing.length) console.table(asing);
     process.exitCode = galat.length ? 1 : 0;
     return;
   }
