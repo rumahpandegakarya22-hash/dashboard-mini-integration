@@ -132,7 +132,11 @@ test('nomor kwitansi berurut per tagihan dan tidak dipakai ulang setelah dibatal
   await bayar(db, id, 'b1', 1_000_000);
   await bayar(db, id, 'b2', 500_000);
   assert.deepEqual((await daftarKwitansi(db)).map((k) => [k.transaksiId, k.nomor]), [['b1', 'INV-1-K1'], ['b2', 'INV-1-K2']]);
+  const ket = async (i: string) => String((await db.execute({ sql: 'SELECT keterangan FROM akt_transaksi WHERE id = ?', args: [i] })).rows[0].keterangan);
+  assert.equal(await ket('b1'), 'Terima sewa INV-1 kamar A1 · Kwitansi INV-1-K1');
+  assert.equal(await ket('b2'), 'Terima sewa INV-1 kamar A1 · Kwitansi INV-1-K2');
   await voidKwitansi(db, { transaksiId: 'b1', alasan: 'salah', oleh: 'u', hariIni: '2026-12-14' });
   await bayar(db, id, 'b3', 700_000);
   assert.deepEqual((await daftarKwitansi(db)).map((k) => [k.transaksiId, k.nomor]), [['b2', 'INV-1-K2'], ['b3', 'INV-1-K3']]);
+  assert.equal(await ket('b3'), 'Terima sewa INV-1 kamar A1 · Kwitansi INV-1-K3');
 });

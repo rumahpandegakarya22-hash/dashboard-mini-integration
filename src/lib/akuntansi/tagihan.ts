@@ -146,9 +146,13 @@ export async function terimaPembayaran(
     await cekUang(tx, p);
     if (p.nominal > Number(t.sisa)) tolak('Nominal melebihi sisa tagihan.');
     const kamar = await tx.execute({ sql: 'SELECT no_kamar FROM occupancy_history WHERE id_penghuni = ?', args: [t.id_penghuni] });
+    const urut = Number((await tx.execute({
+      sql: "SELECT count(*) AS n FROM akt_alokasi x JOIN akt_transaksi xt ON xt.id = x.transaksi_id WHERE x.tagihan_id = ? AND xt.jenis = 'terima_tagihan'",
+      args: [p.tagihanId]
+    })).rows[0].n) + 1;
     const baru = await tulisTransaksi(tx, {
       id: p.id, tanggal: p.tanggal, jenis: 'terima_tagihan', oleh: p.oleh, lampiranId: p.lampiranId, idPenghuni: String(t.id_penghuni),
-      keterangan: `Terima ${t.jenis === 'sewa' ? 'sewa' : String(t.jenis).replace('_', ' ')} ${t.nomor} kamar ${kamar.rows[0]?.no_kamar ?? '-'}`,
+      keterangan: `Terima ${t.jenis === 'sewa' ? 'sewa' : String(t.jenis).replace('_', ' ')} ${t.nomor} kamar ${kamar.rows[0]?.no_kamar ?? '-'} · Kwitansi ${t.nomor}-K${urut}`,
       baris: [{ akun: p.kas, debit: p.nominal, kredit: 0 }, { akun: 1003, debit: 0, kredit: p.nominal }]
     });
     if (!baru) tolak('Id transaksi sudah dipakai.');

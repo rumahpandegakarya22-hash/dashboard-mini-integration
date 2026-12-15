@@ -91,7 +91,7 @@ export async function salinTagihan(
       });
       hasil.tagihan++;
       if (!lunas) continue;
-      await tulisTransaksi(tx, { ...kepala, id: `BAYARLAMA-${id}`, tanggal: tgl, jenis: 'terima_tagihan', keterangan: `Terima sewa lama ${i.no_inv}` });
+      await tulisTransaksi(tx, { ...kepala, id: `BAYARLAMA-${id}`, tanggal: tgl, jenis: 'terima_tagihan', keterangan: `Terima sewa lama ${i.no_inv} · Kwitansi ${i.no_inv}-K1` });
       await tx.execute({
         sql: 'INSERT INTO akt_alokasi (transaksi_id, tagihan_id, nominal) VALUES (?, (SELECT id FROM akt_tagihan WHERE invoice_sewa_id = ?), ?)',
         args: [`BAYARLAMA-${id}`, id, total]
