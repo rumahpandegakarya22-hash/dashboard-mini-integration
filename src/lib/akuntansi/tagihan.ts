@@ -118,6 +118,18 @@ export async function alokasikan(tx: Transaction, transaksiId: string, tagihanId
   await sinkronLunas(tx, tagihanId, tanggal);
 }
 
+/** Pelunasan yang masih berlaku. Nomor kwitansi (NOMOR-Kn) hanya untuk uang masuk, dihitung dari semua penerimaan tagihan itu termasuk yang dibatalkan, jadi tidak pernah dipakai ulang. */
+export async function daftarKwitansi(db: Client): Promise<{ transaksiId: string; tagihanId: number; nominal: number; tanggal: string; jenis: string; nomor: string | null }[]> {
+  const r = await db.execute(`
+    SELECT a.transaksi_id, a.tagihan_id, a.nominal, t.tanggal, t.jenis,
+           CASE WHEN t.jenis = 'terima_tagihan'
+                THEN g.nomor || '-K' || (SELECT count(*) FROM akt_alokasi x JOIN akt_transaksi xt ON xt.id = x.transaksi_id
+                                         WHERE x.tagihan_id = a.tagihan_id AND xt.jenis = 'terima_tagihan' AND x.id <= a.id) END AS nomor
+    FROM akt_alokasi a JOIN akt_transaksi t ON t.id = a.transaksi_id JOIN akt_tagihan g ON g.id = a.tagihan_id
+    WHERE NOT EXISTS (SELECT 1 FROM akt_transaksi r WHERE r.membalik_id = a.transaksi_id) ORDER BY t.tanggal, a.id`);
+  return r.rows.map((x) => ({ transaksiId: String(x.transaksi_id), tagihanId: Number(x.tagihan_id), nominal: Number(x.nominal), tanggal: String(x.tanggal), jenis: String(x.jenis), nomor: x.nomor == null ? null : String(x.nomor) }));
+}
+
 export async function terimaPembayaran(
   db: Client,
   p: { id: string; tagihanId: number; kas: number; nominal: number; tanggal: string; lampiranId: string; oleh: string; hariIni: string }

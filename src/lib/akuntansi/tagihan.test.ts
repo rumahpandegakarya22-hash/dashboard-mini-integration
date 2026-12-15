@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { Client } from '@libsql/client';
 import { dbUji } from './db-uji';
 import { AkuntansiError, dalamTransaksi, saldoAkun } from './posting';
-import { saldoTagihan, terbitTagihan, terimaPembayaran, voidKwitansi, voidTagihan, type TagihanBaru } from './tagihan';
+import { daftarKwitansi, saldoTagihan, terbitTagihan, terimaPembayaran, voidKwitansi, voidTagihan, type TagihanBaru } from './tagihan';
 
 export async function siapTagihan(): Promise<Client> {
   const db = await dbUji();
@@ -125,4 +125,14 @@ test('denda lunas menutup sanksi, void membukanya lagi', async () => {
   assert.equal(await dibayar(), '2026-12-10');
   await voidKwitansi(db, { ...batal, transaksiId: 'b1' });
   assert.equal(await dibayar(), null);
+});
+
+test('nomor kwitansi berurut per tagihan dan tidak dipakai ulang setelah dibatalkan', async () => {
+  const { db, id } = await siapBayar();
+  await bayar(db, id, 'b1', 1_000_000);
+  await bayar(db, id, 'b2', 500_000);
+  assert.deepEqual((await daftarKwitansi(db)).map((k) => [k.transaksiId, k.nomor]), [['b1', 'INV-1-K1'], ['b2', 'INV-1-K2']]);
+  await voidKwitansi(db, { transaksiId: 'b1', alasan: 'salah', oleh: 'u', hariIni: '2026-12-14' });
+  await bayar(db, id, 'b3', 700_000);
+  assert.deepEqual((await daftarKwitansi(db)).map((k) => [k.transaksiId, k.nomor]), [['b2', 'INV-1-K2'], ['b3', 'INV-1-K3']]);
 });

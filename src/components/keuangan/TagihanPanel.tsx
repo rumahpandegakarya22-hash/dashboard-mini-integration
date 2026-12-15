@@ -10,7 +10,7 @@ import { minta } from './KeuanganPanel';
 
 export interface DataTagihan {
   tagihan: { id: number; nomor: string; idPenghuni: string; nama: string; noKamar: string; jenis: string; periodeAkhir: string | null; total: number; dibayar: number; sisa: number; voidPada: string | null }[];
-  kwitansi: { transaksiId: string; tagihanId: number; nominal: number; tanggal: string; jenis: string }[];
+  kwitansi: { transaksiId: string; tagihanId: number; nominal: number; tanggal: string; jenis: string; nomor: string | null }[];
   penghuni: { id: string; label: string; kamar: string; periodeBerikutnya: string | null }[];
   akunKas: { kode: number; nama: string }[];
   booking: { noBooking: string; nama: string; kamar: string; deposit: number }[];
@@ -76,7 +76,7 @@ export default function TagihanPanel({ bukti }: { bukti?: boolean }) {
                     {status(t)}
                     {data.kwitansi.filter((k) => k.tagihanId === t.id).map((k) => (
                       <div key={k.transaksiId} className="muted">
-                        {k.jenis === 'potong_dp' ? 'DP' : k.jenis === 'deposit_potong' ? 'Deposit' : 'Bayar'} {rupiah(k.nominal)}, {fmtTanggal(k.tanggal)}{' '}
+                        {k.jenis === 'potong_dp' ? 'DP' : k.jenis === 'deposit_potong' ? 'Deposit' : `Kwitansi ${k.nomor}`} {rupiah(k.nominal)}, {fmtTanggal(k.tanggal)}{' '}
                         {k.jenis !== 'deposit_potong' && (
                           <button type="button" className="btn tabel secondary" onClick={() => void batalkan({ aksi: 'void_kwitansi', transaksiId: k.transaksiId })}>Batalkan bayar</button>
                         )}

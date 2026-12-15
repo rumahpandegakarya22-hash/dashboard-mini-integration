@@ -8,7 +8,7 @@ import { kirimInvoice, kirimKwitansi } from '@/lib/invoice';
 import { previewPembayaranSewa } from '@/lib/modules/handlers/pembayaran-sewa-preview';
 import { balasanGalat, jagaPenghuni, TANGGAL } from '@/lib/akuntansi/http';
 import { AkuntansiError, dalamTransaksi } from '@/lib/akuntansi/posting';
-import { saldoTagihan, terbitTagihan, terimaPembayaran, voidKwitansi, voidTagihan } from '@/lib/akuntansi/tagihan';
+import { daftarKwitansi, saldoTagihan, terbitTagihan, terimaPembayaran, voidKwitansi, voidTagihan } from '@/lib/akuntansi/tagihan';
 import { catatDp, periodeBerikutnya, terbitSewa, type RawDp, type RawSewa } from '@/lib/akuntansi/terbit-sewa';
 import { kembalikanDepositBaru, terimaDepositBaru } from '@/lib/akuntansi/titipan';
 
@@ -44,8 +44,7 @@ export async function GET() {
     const [semua, kamar, kwitansi, tenants, akunKas, booking, pengembalian, dpBebas] = await Promise.all([
       saldoTagihan(db),
       q('SELECT id_penghuni, nama, no_kamar FROM occupancy_history'),
-      q(`SELECT a.transaksi_id, a.tagihan_id, a.nominal, t.tanggal, t.jenis FROM akt_alokasi a JOIN akt_transaksi t ON t.id = a.transaksi_id
-         WHERE NOT EXISTS (SELECT 1 FROM akt_transaksi r WHERE r.membalik_id = a.transaksi_id) ORDER BY t.tanggal`),
+      daftarKwitansi(db),
       getActiveTenants(),
       q('SELECT kode, nama FROM akt_akun WHERE kas_bank = 1 AND aktif = 1 ORDER BY kode'),
       q("SELECT no_booking, nama_penyewa, kamar_no, deposit FROM booking WHERE status_booking IN ('Konfirmasi', 'Check-in') ORDER BY kamar_no"),
@@ -60,7 +59,7 @@ export async function GET() {
       // Tagihan terbuka dulu; yang sudah selesai cukup 50 terakhir.
       tagihan: [...semua.filter((t) => t.sisa > 0 && !t.voidPada), ...semua.filter((t) => t.sisa === 0 || t.voidPada).reverse().slice(0, 50)]
         .map((t) => ({ ...t, nama: String(orang.get(t.idPenghuni)?.nama ?? t.idPenghuni), noKamar: String(orang.get(t.idPenghuni)?.no_kamar ?? '-') })),
-      kwitansi: kwitansi.map((r) => ({ transaksiId: String(r.transaksi_id), tagihanId: Number(r.tagihan_id), nominal: Number(r.nominal), tanggal: String(r.tanggal), jenis: String(r.jenis) })),
+      kwitansi,
       penghuni,
       akunKas: akunKas.map((r) => ({ kode: Number(r.kode), nama: String(r.nama) })),
       booking: booking.map((r) => ({ noBooking: String(r.no_booking), nama: String(r.nama_penyewa ?? ''), kamar: String(r.kamar_no ?? ''), deposit: Number(r.deposit ?? 0) })),
