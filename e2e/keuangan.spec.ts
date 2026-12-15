@@ -194,6 +194,16 @@ test('tagihan ditolak untuk peran lain', async ({ request }) => {
 /* Jalur buku lama tidak punya nota pembelian. */
 const bukuLama = process.env.E2E_BUKU_BARU === '';
 
+test('menu Keuangan baru tidak aktif selama BUKU_BARU kosong', async ({ page, request }) => {
+  test.skip(!bukuLama);
+  await bukaSebagai(page, 'owner');
+  await expect(page.getByRole('link', { name: 'Keuangan', exact: true })).toHaveCount(0);
+  await page.goto('/ops/keuangan');
+  await expect(page.getByText('Menu Keuangan baru belum diaktifkan.')).toBeVisible();
+  const r = await request.get('/api/ops/keuangan/buku?lihat=neraca&sampai=2026-12-31', hdr('owner'));
+  expect(r.status()).toBe(409);
+});
+
 test('nota pembelian di Inventory dilengkapi di Keuangan, pemakaian tanpa work order', async ({ page, request }) => {
   test.skip(bukuLama);
   await page.context().addCookies([{ name: 'dev_role', value: 'owner', url: 'http://localhost:3100' }]);

@@ -12,7 +12,14 @@ export const metadata = { title: 'Keuangan' };
 export default async function KeuanganPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getSessionUser();
   const tagihan = bukuBaru();
-  if (!user || !(isFinance(user.role) || (tagihan && isAdmin(user.role)))) {
+  if (!tagihan) {
+    return (
+      <div className="card">
+        <p className="muted">Menu Keuangan baru belum diaktifkan.</p>
+      </div>
+    );
+  }
+  if (!user || !(isFinance(user.role) || isAdmin(user.role))) {
     return (
       <div className="card">
         <p className="muted">Tidak punya akses ke halaman ini.</p>

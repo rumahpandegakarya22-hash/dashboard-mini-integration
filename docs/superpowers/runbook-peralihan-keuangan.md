@@ -110,7 +110,8 @@ Bila selisih tidak nol, **berhenti**, jangan nyalakan `BUKU_BARU`, kirim keluara
    turso db shell <nama-database-aktif> "INSERT OR REPLACE INTO app_config (key, value, updated_by) VALUES ('inventory_mulai', '2027-01-01', 'peralihan')"
    ```
 
-2. Deploy kode ini (Vercel). Deploy Teman Rara dari branch `feat/baca-buku-baru` setelah Anda memeriksanya (belum di-merge).
+2. Deploy kode ini (Vercel). Selama `BUKU_BARU` kosong, menu Keuangan baru tersembunyi dan API-nya menjawab 409, jadi kode boleh di-merge dan di-deploy lebih dulu tanpa efek. Migrasi 004 tetap harus sudah jalan sebelum `BUKU_BARU=1`.
+   Teman Rara: merge `feat/baca-buku-baru` dan deploy **pada hari peralihan**, bukan lebih awal. Aturan pengingatnya berubah di kedua mode (berdasarkan sewa lunas yang berakhir, tanpa nominal), jadi pengingat yang sedang berjalan ikut berubah begitu kodenya naik.
 3. Setel `BUKU_BARU=1` di **Vercel (Ops) dan Cloudflare (Teman Rara) bersamaan**, lalu deploy ulang keduanya. Ops menyala duluan tanpa Teman Rara tidak merusak data, tetapi status tagihan di Teman Rara baru ikut buku baru setelah variabelnya disetel.
 4. Setelah variabel aktif, menu lama (pembayaran sewa, pendapatan non-sewa, aktivitas finansial, pengeluaran) hilang dan alamatnya diarahkan ke menu Keuangan.
 

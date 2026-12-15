@@ -49,7 +49,8 @@ export function buildSections(modules: NavModule[], f: NavFlags): NavSection[] {
     const items = (g?.ids ?? []).map((id) => byId.get(id)).filter((m): m is NavModule => !!m).map(modul);
     if (label === 'Administrasi' && f.canKelola) items.push({ href: NAV_PENGHUNI.href, label: NAV_PENGHUNI.label, icon: NAV_PENGHUNI.icon });
     if (label === 'Administrasi' && f.canTagihan) items.push({ href: NAV_TAGIHAN.href, label: NAV_TAGIHAN.label, icon: NAV_TAGIHAN.icon });
-    if (label === 'Keuangan' && (f.canFinance || f.canPenerimaan)) items.unshift({ ...NAV_KEUANGAN });
+    // tanpaRiwayat = buku baru menyala; sebelum itu menu Keuangan baru tidak ditampilkan.
+    if (label === 'Keuangan' && f.tanpaRiwayat && (f.canFinance || f.canPenerimaan)) items.unshift({ ...NAV_KEUANGAN });
     return { key: label, label, items };
   };
 

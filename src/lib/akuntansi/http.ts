@@ -9,6 +9,7 @@ export async function jagaKeuangan(): Promise<SessionUser | NextResponse> {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Belum login.' }, { status: 401 });
   if (!isFinance(user.role)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
+  if (!bukuBaru()) return NextResponse.json({ error: 'Menu keuangan baru belum diaktifkan.' }, { status: 409 });
   return user;
 }
 
