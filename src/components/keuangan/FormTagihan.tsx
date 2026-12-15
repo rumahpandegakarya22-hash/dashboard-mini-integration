@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { CircleAlert, LoaderCircle, Save } from 'lucide-react';
 import { GlassDateField } from '@/components/ui/GlassCalendar';
 import { rupiah } from '@/lib/akuntansi/jenis';
@@ -219,8 +219,14 @@ function Isi({ kejadian, data, onSelesai }: { kejadian: string; data: DataTagiha
           </button>
           {hitungan && (
             <>
-              <div className="banner info"><span>{hitungan.rincian.map((r) => `${r.label}: ${r.value}`).join(' · ')}</span></div>
-              <label><input type="checkbox" checked={langsung} onChange={(e) => setLangsung(e.target.checked)} /> Langsung dibayar</label>
+              <dl className="card" style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '6px 16px', margin: 0 }}>
+                {hitungan.rincian.map((r) => (
+                  <Fragment key={r.label}><dt className="muted">{r.label}</dt><dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{r.value}</dd></Fragment>
+                ))}
+              </dl>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44 }}>
+                <input type="checkbox" style={{ width: 20, height: 20, minHeight: 0, flex: 'none' }} checked={langsung} onChange={(e) => setLangsung(e.target.checked)} /> Langsung dibayar
+              </label>
               {langsung && <Isian id="tgh-bayar" label="Uang diterima" uang value={v('bayar') || berpemisah(hitungan.total)} onChange={isi('bayar')} />}
             </>
           )}
