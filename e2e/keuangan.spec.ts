@@ -161,7 +161,8 @@ test('admin menerbitkan sewa lalu mencicil sampai lunas', async ({ page }) => {
   await page.getByLabel('Penghuni').selectOption((await pilihan.getAttribute('value'))!);
   await page.getByLabel('Lama sewa').selectOption('1');
   await page.getByRole('button', { name: 'Hitung' }).click();
-  await expect(page.getByText('Grand Total: Rp1.500.000')).toBeVisible();
+  await expect(page.locator('dl.card dt', { hasText: 'Grand Total' })).toBeVisible();
+  await expect(page.locator('dl.card dd').last()).toHaveText('Rp1.500.000');
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   const baris = page.getByRole('row').filter({ hasText: 'INV/99/TDU' });
   await expect(baris).toContainText('Belum lunas');
@@ -225,7 +226,7 @@ test('nota pembelian di Inventory dilengkapi di Keuangan, pemakaian tanpa work o
   });
   expect(pakai.status()).toBe(200);
   const hari = hariIniIso();
-  const { transaksi } = await (await request.get(`${URL_API}?dari=${hari}&sampai=${hari}`, hdr('owner'))).json();
+  const { transaksi } = await (await request.get(`/api/ops/keuangan/buku?lihat=jurnal&dari=${hari}&sampai=${hari}`, hdr('owner'))).json();
   const nominal = (jenis: string) => transaksi.filter((t: { jenis: string }) => t.jenis === jenis)
     .map((t: { baris: { debit: number }[] }) => t.baris.reduce((n, b) => n + b.debit, 0));
   expect(nominal('lengkapi_beli')).toEqual([100_000]);
