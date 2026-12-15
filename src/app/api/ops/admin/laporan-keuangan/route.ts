@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { bilaSudahDiganti } from '@/lib/modules/sudah-diganti';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { getPenerimaLaporan } from '@/lib/app-config';
@@ -21,6 +22,7 @@ async function requireAccess() {
 }
 
 export async function GET() {
+  { const mati = bilaSudahDiganti(); if (mati) return mati; }
   const gate = await requireAccess();
   if (gate.error) return gate.error;
 
@@ -30,6 +32,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  { const mati = bilaSudahDiganti(); if (mati) return mati; }
   const gate = await requireAccess();
   if (gate.error) return gate.error;
 

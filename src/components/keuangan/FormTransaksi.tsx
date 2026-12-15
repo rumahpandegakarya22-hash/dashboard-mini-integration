@@ -7,6 +7,7 @@ import Lampiran from './Lampiran';
 import type { Akun } from '@/lib/akuntansi/akun';
 import { ringkasan, skemaTransaksi, type InputTransaksi } from '@/lib/akuntansi/jenis';
 import { hariIniIso } from '@/lib/format-tanggal';
+import { DIVISI_NOTA } from '@/lib/akuntansi/nota-beban';
 import { minta } from './KeuanganPanel';
 
 type Jenis = InputTransaksi['jenis'];
@@ -18,6 +19,9 @@ const KEJADIAN: Record<Arah, [Jenis, string][]> = {
   pindah: [['pindah_kas', 'Pindah antar kas atau bank']]
 };
 const ARAH: [Arah, string][] = [['keluar', 'Uang keluar'], ['masuk', 'Uang masuk'], ['pindah', 'Pindah kas']];
+
+/** Biaya dari joblist Finance: membuka form beban yang sudah terisi dan menutup WO-nya saat disimpan. */
+export interface DariWo { woId: number; tanggal?: string; nominal?: number; keterangan?: string }
 
 export interface IsiAwal { kunci: string; input: InputTransaksi; tanggal: string; keterangan: string; lampiranId: string }
 
@@ -47,16 +51,17 @@ function susunInput(jenis: Jenis, f: Record<string, string>) {
   return r.success ? r.data : null;
 }
 
-export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan, onIsiAwalTerpakai }: {
-  akun: Akun[]; owner: boolean; isiAwal?: IsiAwal | null; onTersimpan: () => unknown; onIsiAwalTerpakai: () => void;
+export default function FormTransaksi({ akun, owner, isiAwal, dariWo, onTersimpan, onIsiAwalTerpakai }: {
+  akun: Akun[]; owner: boolean; isiAwal?: IsiAwal | null; dariWo?: DariWo | null; onTersimpan: () => unknown; onIsiAwalTerpakai: () => void;
 }) {
+  const [woId, setWoId] = useState(dariWo?.woId ?? 0);
   const jenisAwal = isiAwal?.input.jenis;
-  const arahAwal = jenisAwal ? ARAH.find(([a]) => KEJADIAN[a].some(([j]) => j === jenisAwal))?.[0] : undefined;
+  const arahAwal = jenisAwal ? ARAH.find(([a]) => KEJADIAN[a].some(([j]) => j === jenisAwal))?.[0] : dariWo ? 'keluar' : undefined;
   const [arah, setArah] = useState<Arah | ''>(arahAwal ?? '');
-  const [jenis, setJenis] = useState<Jenis | ''>(jenisAwal ?? '');
-  const [f, setF] = useState<Record<string, string>>(() => keField(isiAwal?.input));
-  const [tanggal, setTanggal] = useState(() => isiAwal?.tanggal ?? hariIniIso());
-  const [keterangan, setKeterangan] = useState(isiAwal?.keterangan ?? '');
+  const [jenis, setJenis] = useState<Jenis | ''>(jenisAwal ?? (dariWo ? 'beban' : ''));
+  const [f, setF] = useState<Record<string, string>>(() => (dariWo ? { divisi: 'Maintenance', nominal: dariWo.nominal ? berpemisah(String(dariWo.nominal)) : '' } : keField(isiAwal?.input)));
+  const [tanggal, setTanggal] = useState(() => isiAwal?.tanggal ?? dariWo?.tanggal ?? hariIniIso());
+  const [keterangan, setKeterangan] = useState(isiAwal?.keterangan ?? dariWo?.keterangan ?? '');
   const [lampiranId, setLampiranId] = useState(isiAwal?.lampiranId ?? '');
   const [id, setId] = useState(() => crypto.randomUUID());
   const [kirim, setKirim] = useState(false);
@@ -75,13 +80,13 @@ export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan, onIsi
     if (!input) return;
     setKirim(true); setGalat(''); setPesan('');
     try {
-      await minta('/api/ops/keuangan/transaksi', {
+      const hasil = await minta<{ nota?: string; peringatan?: string }>('/api/ops/keuangan/transaksi', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, tanggal, keterangan, lampiranId, input, tetapSimpan })
+        body: JSON.stringify({ id, tanggal, keterangan, lampiranId, input, tetapSimpan, ...(input.jenis === 'beban' ? { divisi: f.divisi, ...(woId ? { woId } : {}) } : {}) })
       });
-      setPesan(`Tersimpan. ${ringkasan(input, nama)}`);
-      setF({}); setKeterangan(''); setLampiranId(''); setJenis(''); setArah(''); setTanggal(hariIniIso());
+      setPesan(`Tersimpan. ${ringkasan(input, nama)}${hasil.nota ? ` Nomor nota ${hasil.nota}.` : ''}${hasil.peringatan ? ` ${hasil.peringatan}` : ''}`);
+      setF({}); setKeterangan(''); setLampiranId(''); setJenis(''); setArah(''); setTanggal(hariIniIso()); setWoId(0);
       onIsiAwalTerpakai();
       setId(crypto.randomUUID());
       await onTersimpan();
@@ -163,6 +168,15 @@ export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan, onIsi
             </>
           )}
           {jenis === 'beban' && pilihAkun('akun', 'Jenis beban', kelompok('Beban', [5007]))}
+          {jenis === 'beban' && (
+            <div className="field">
+              <label htmlFor="trx-divisi">Divisi pengeluar biaya <span className="req">*</span></label>
+              <select id="trx-divisi" value={f.divisi ?? ''} onChange={(e) => ubah('divisi', e.target.value)}>
+                <option value="">Pilih…</option>
+                {DIVISI_NOTA.map((d) => <option key={d} value={d}>{d === 'Operasional' ? 'Operasional (biaya umum)' : d}</option>)}
+              </select>
+            </div>
+          )}
           {jenis === 'beban' && pilihAkun('sumber', 'Sumber dana', kas, [['belum_dibayar', 'Belum dibayar (jadi utang)'], ['pribadi', 'Uang pribadi pemilik']])}
           {jenis === 'bayar_utang' && pilihAkun('akun', 'Utang yang dibayar', kelompok('Liabilitas', [2004, 2005, 2009, 2501]))}
           {jenis === 'pendapatan_lain' && pilihAkun('akun', 'Jenis pendapatan', kelompok('Pendapatan', [4001, 4005, 4901]))}
@@ -186,7 +200,7 @@ export default function FormTransaksi({ akun, owner, isiAwal, onTersimpan, onIsi
           </div>
           <Lampiran id="trx-lampiran" value={lampiranId} onChange={setLampiranId} disabled={kirim} />
           {input && <div className="banner info"><span>{ringkasan(input, nama)}</span></div>}
-          <button type="submit" className="btn" disabled={!input || !lampiranId || !keterangan.trim() || !tanggal || kirim} style={{ alignSelf: 'flex-start' }}>
+          <button type="submit" className="btn" disabled={!input || (jenis === 'beban' && !f.divisi) || !lampiranId || !keterangan.trim() || !tanggal || kirim} style={{ alignSelf: 'flex-start' }}>
             {kirim ? <LoaderCircle size={16} className="spin" /> : <Save size={16} />} Simpan
           </button>
         </>

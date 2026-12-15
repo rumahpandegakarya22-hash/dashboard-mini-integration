@@ -3,6 +3,7 @@ import { FileBarChart } from 'lucide-react';
 import { getAuthState } from '@/lib/core/auth';
 import { guardOps } from '@/lib/core/routing';
 import LaporanKeuanganPanel from '@/components/LaporanKeuanganPanel';
+import { bukuBaru } from '@/lib/laporan/sumber';
 import LaporanBulananPanel from '@/components/LaporanBulananPanel';
 import EmailTujuanLaporanPanel from '@/components/EmailTujuanLaporanPanel';
 
@@ -26,7 +27,7 @@ export default async function LaporanKeuanganPage() {
         </div>
       </header>
       {role === 'owner' && <div style={{ marginBottom: 24 }}><EmailTujuanLaporanPanel /></div>}
-      <LaporanKeuanganPanel />
+      {!bukuBaru() && <LaporanKeuanganPanel />}
       <div style={{ marginTop: 24 }}><LaporanBulananPanel /></div>
     </>
   );

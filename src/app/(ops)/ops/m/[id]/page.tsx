@@ -1,9 +1,11 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ChevronLeft, ShieldAlert, Hourglass } from 'lucide-react';
 import { getSessionUser } from '@/lib/core/auth';
 import { canAccess } from '@/lib/core/roles';
 import { MODULES } from '@/lib/modules/registry';
+import { modulLama } from '@/lib/modules/modul-lama';
+import { bacaWoId } from '@/lib/akuntansi/dari-wo';
 import { isEditable } from '@/lib/modules/edit';
 import { MEREK } from '@/config/merek';
 import { punyaPanel, panelFirst } from '@/lib/modules/panel';
@@ -30,6 +32,11 @@ export default async function ModulePage({
   );
   const user = await getSessionUser();
   if (!user) return null; // (app)/layout sudah redirect
+
+  if (modulLama(id)) {
+    const wo = bacaWoId(sp);
+    redirect(wo ? `/ops/keuangan?woId=${wo}` : '/ops/keuangan');
+  }
 
   const mod = MODULES.find((m) => m.id === id);
   if (!mod) notFound();

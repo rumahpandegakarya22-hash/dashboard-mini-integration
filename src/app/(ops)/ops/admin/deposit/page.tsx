@@ -2,6 +2,7 @@ import { Wallet } from 'lucide-react';
 import { getSessionUser } from '@/lib/core/auth';
 import DepositSettingPanel from '@/components/DepositSettingPanel';
 import DepositTransaksiPanel from '@/components/DepositTransaksiPanel';
+import { bukuBaru } from '@/lib/laporan/sumber';
 
 export const metadata = { title: 'Setting Deposit' };
 
@@ -24,7 +25,7 @@ export default async function DepositPage() {
         </div>
       </header>
       <DepositSettingPanel />
-      <DepositTransaksiPanel />
+      {!bukuBaru() && <DepositTransaksiPanel />}
     </>
   );
 }

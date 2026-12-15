@@ -17,6 +17,8 @@ const kirim = (request: APIRequestContext, peran: string, input: object, ubah: o
 const bukaSebagai = async (page: import('@playwright/test').Page, peran: string) => {
   await page.context().addCookies([{ name: 'dev_role', value: peran, url: 'http://localhost:3100' }]);
   await page.goto('/ops/keuangan');
+  // Banner mode tanpa kunci Clerk kadang terbuka dan menutupi tombol.
+  await page.addStyleTag({ content: '#clerk-components { display: none !important; }' });
 };
 
 test.describe.configure({ mode: 'serial' });
@@ -46,6 +48,7 @@ test('catat beban lewat layar', async ({ page }) => {
   await page.getByRole('button', { name: 'Uang keluar' }).click();
   await page.getByLabel('Kejadian').selectOption('beban');
   await page.getByLabel('Jenis beban').selectOption({ label: 'Beban Listrik' });
+  await page.getByLabel('Divisi pengeluar biaya').selectOption('Admin');
   await page.getByLabel('Sumber dana').selectOption({ label: 'Bank Operasional' });
   await page.getByLabel(/^Nominal/).fill('500000');
   await expect(page.getByLabel(/^Nominal/)).toHaveValue('500.000');
@@ -67,6 +70,7 @@ test('batalkan dan isi ulang', async ({ page }) => {
   await expect(page.getByLabel(/^Nominal/)).toHaveValue('500.000');
   await expect(page.getByLabel('Keterangan')).toHaveValue('Token listrik uji');
   await page.getByLabel(/^Nominal/).fill('400000');
+  await page.getByLabel('Divisi pengeluar biaya').selectOption('Admin');
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Tersimpan' })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'Rp400.000' })).toBeVisible();
@@ -281,3 +285,63 @@ test('tab laporan: lima laporan tampil dan PDF-nya jadi', async ({ page, request
   expect((await request.get(`/api/ops/admin/laporan-keuangan/pdf?periode=${periode}&jenis=CALK`, hdr('sales'))).status()).toBe(403);
 });
 
+
+test('beban dari joblist Finance menutup WO dan memberi nomor nota', async ({ page }) => {
+  test.skip(bukuLama);
+  const db = createClient({ url: `file:${path.join(process.cwd(), 'e2e/.tmp/uji.db').split(path.sep).join('/')}` });
+  const ins = await db.execute({
+    sql: `INSERT INTO work_orders (tanggal_input, petugas, divisi_asal, lokasi_item, kategori, deskripsi, prioritas, tujuan_divisi, status, nominal)
+          VALUES (?, 'u', 'Maintenance', 'A1', 'Perbaikan', 'Ganti keran', 'Sedang', 'Finance', 'Pending', 150000)`,
+    args: [hariIniIso()]
+  });
+  const woId = Number(ins.lastInsertRowid);
+  await page.context().addCookies([{ name: 'dev_role', value: 'finance', url: 'http://localhost:3100' }]);
+  await page.goto(`/ops/m/aktivitas-finansial?woId=${woId}&tanggal=${hariIniIso()}&nominal=150000`);
+  await expect(page).toHaveURL(/\/ops\/keuangan\?woId=\d+$/, { timeout: 20_000 });
+  await expect(page.getByLabel('Divisi pengeluar biaya')).toHaveValue('Maintenance');
+  await expect(page.getByLabel(/^Nominal/)).toHaveValue('150.000');
+  await expect(page.getByLabel('Keterangan')).toHaveValue('Ganti keran — A1');
+  await page.getByLabel('Jenis beban').selectOption({ label: 'Beban Listrik' });
+  await page.getByLabel('Sumber dana').selectOption({ label: 'Bank Operasional' });
+  await page.locator('input[type=file]').setInputFiles({ name: 'nota.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: /Nomor nota NOTA-\d{4}-Maintenance-\d{3}/ })).toBeVisible();
+  expect(String((await db.execute({ sql: 'SELECT status FROM work_orders WHERE id = ?', args: [woId] })).rows[0].status)).toBe('Complete');
+  const nota = (await db.execute("SELECT id_dokumen, link_drive FROM dokumen WHERE id_dokumen LIKE 'NOTA-%-Maintenance-%'")).rows;
+  expect(nota.length).toBeGreaterThan(0);
+  expect(String(nota[0].link_drive)).toMatch(/^\/api\/ops\/berkas\/r2_/);
+  db.close();
+});
+
+test('beban tanpa divisi ditolak server', async ({ request }) => {
+  test.skip(bukuLama);
+  const res = await kirim(request, 'finance', { jenis: 'beban', akun: 5002, sumber: 1002, nominal: 777 });
+  expect(res.status()).toBe(400);
+});
+
+test('modul pencatatan lama mati: 410 di server, hilang dari menu, halaman dialihkan', async ({ page, request }) => {
+  test.skip(bukuLama);
+  for (const id of ['pembayaran-sewa', 'pendapatan-non-sewa', 'aktivitas-finansial', 'pengeluaran']) {
+    const res = await request.post(`/api/ops/submit/${id}`, { ...hdr('finance'), data: { requestId: randomUUID(), values: {} } });
+    expect(res.status(), id).toBe(410);
+  }
+  expect((await request.get('/api/ops/admin/riwayat-pembayaran', hdr('finance'))).status()).toBe(410);
+  expect((await request.get('/api/ops/admin/laporan-keuangan', hdr('finance'))).status()).toBe(410);
+  expect((await request.post('/api/ops/admin/deposit', { ...hdr('finance'), data: { aksi: 'terima', noBooking: 'X', nominal: 1, akunKas: 1002 } })).status()).toBe(410);
+  await page.context().addCookies([{ name: 'dev_role', value: 'finance', url: 'http://localhost:3100' }]);
+  await page.goto('/ops');
+  await expect(page.getByRole('link', { name: 'Riwayat Pembayaran' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Pencatatan Pengeluaran' })).toHaveCount(0);
+  // Handshake Clerk mode dev kadang menahan satu navigasi; ulangi sekali.
+  for (let i = 0; i < 2; i++) {
+    await page.goto('/ops/m/pengeluaran');
+    if (await page.waitForURL(/\/ops\/keuangan$/, { timeout: 15_000 }).then(() => true, () => false)) break;
+  }
+  await expect(page).toHaveURL(/\/ops\/keuangan$/);
+});
+
+test('modul pencatatan lama tetap jalan saat buku lama', async ({ request }) => {
+  test.skip(!bukuLama);
+  const res = await request.post('/api/ops/submit/pengeluaran', { ...hdr('finance'), data: { requestId: randomUUID(), values: {} } });
+  expect(res.status()).not.toBe(410);
+});

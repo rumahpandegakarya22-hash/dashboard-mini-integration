@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
-import { canAccess } from '@/lib/core/roles';
+import { canAccess, isAdmin, isFinance } from '@/lib/core/roles';
 import { turso } from '@/lib/core/turso';
 import { writeAudit } from '@/lib/core/audit';
 import { getPenghuniByIds, labelPenghuni, urlBerkas } from '@/lib/teman-rara';
@@ -35,7 +35,7 @@ const LIMIT = 50;
 async function gate() {
   const user = await getSessionUser();
   if (!user) return { error: NextResponse.json({ error: 'Belum login.' }, { status: 401 }) };
-  if (!canAccess(user.role, 'pembayaran-sewa')) {
+  if (!(bukuBaru() ? isAdmin(user.role) || isFinance(user.role) : canAccess(user.role, 'pembayaran-sewa'))) {
     return { error: NextResponse.json({ error: 'Divisi kamu tidak menangani pembayaran.' }, { status: 403 }) };
   }
   return { user };

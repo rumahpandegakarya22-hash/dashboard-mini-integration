@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { rupiah } from '@/lib/akuntansi/jenis';
 import { fmtTanggal, hariIniIso } from '@/lib/format-tanggal';
+import VerifikasiBuktiPanel from '../VerifikasiBuktiPanel';
 import FormTagihan, { Bayar } from './FormTagihan';
 import { minta } from './KeuanganPanel';
 
@@ -22,7 +23,7 @@ export const kirimTagihan = <T,>(body: object) =>
 
 const status = (t: DataTagihan['tagihan'][number]) => (t.voidPada ? 'Dibatalkan' : t.sisa === 0 ? 'Lunas' : t.dibayar > 0 ? 'Cicilan' : 'Belum lunas');
 
-export default function TagihanPanel() {
+export default function TagihanPanel({ bukti }: { bukti?: boolean }) {
   const [data, setData] = useState<DataTagihan | null>(null);
   const [galat, setGalat] = useState('');
   const [dibayar, setDibayar] = useState<number | null>(null);
@@ -56,6 +57,7 @@ export default function TagihanPanel() {
       <FormTagihan data={data} onTersimpan={muat} />
       {galat && <div className="banner error" role="alert"><CircleAlert size={16} /> <span>{galat}</span></div>}
       {pilihan && <Bayar key={pilihan.id} tagihan={pilihan} data={data} tanggalAwal={hariIniIso()} onSelesai={async () => { setDibayar(null); await muat(); }} />}
+      {bukti && <VerifikasiBuktiPanel />}
       <section className="card">
         <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 12 }}>Tagihan</h2>
         <div className="table-scroll" role="region" aria-label="Daftar tagihan" tabIndex={0}>

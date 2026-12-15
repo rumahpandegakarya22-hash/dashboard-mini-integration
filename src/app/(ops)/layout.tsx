@@ -4,6 +4,7 @@ import { guardOps } from '@/lib/core/routing';
 import { canAccess, isAdmin, isFinance, canUseInventory, canUsePreForm, ROLE_LABEL } from '@/lib/core/roles';
 import { bukuBaru } from '@/lib/laporan/sumber';
 import { MODULES } from '@/lib/modules/registry';
+import { modulLama } from '@/lib/modules/modul-lama';
 import AppShell from '@/components/AppShell';
 import { bolehBukaStatusKamar, bolehLihatPengingat } from '@/lib/pengingat/tagihan';
 import { bolehLihatKri } from '@/lib/kri/akses';
@@ -23,7 +24,7 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
   if (gate !== true) redirect(gate);
 
   const user = s.user!;
-  const visible = MODULES.filter((m) => canAccess(user.role, m.id)).map((m) => ({ id: m.id, title: m.title }));
+  const visible = MODULES.filter((m) => canAccess(user.role, m.id) && !modulLama(m.id)).map((m) => ({ id: m.id, title: m.title }));
 
   return (
     <div data-app="ops">
@@ -33,6 +34,7 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
         canPenerimaan={bukuBaru() && isAdmin(user.role)}
         canLandingPage={bolehBukaLandingAdmin({ ops: user.role })}
         canRiwayatBayar={user.role === 'owner' || user.role === 'admin' || user.role === 'finance' || user.role === 'sales'}
+        tanpaRiwayat={bukuBaru()}
         canInspeksi={user.role === 'owner' || user.role === 'admin' || user.role === 'operasional'}
         canKamar={bolehBukaStatusKamar(user.role)}
         canTagihan={bolehLihatPengingat(user.role)}

@@ -5,6 +5,7 @@ import { writeAudit } from '@/lib/core/audit';
 import { nowWib } from '@/lib/core/validate';
 import { GalatAturan } from '@/lib/poin/db';
 import * as D from '@/lib/deposit';
+import { bilaSudahDiganti } from '@/lib/modules/sudah-diganti';
 import { turso } from '@/lib/core/turso';
 
 function canAccess(role: string) {
@@ -31,6 +32,8 @@ export async function POST(req: Request) {
     enabled?: boolean; nominal?: number; aksi?: string; noBooking?: string; id?: number; akunKas?: number; alasan?: string;
   };
   if (body.aksi) {
+    const mati = bilaSudahDiganti();
+    if (mati) return mati;
     const tanggal = nowWib().slice(0, 10);
     try {
       if (body.aksi === 'terima') await D.terimaDeposit({ noBooking: String(body.noBooking), nominal: Number(body.nominal), akunKas: Number(body.akunKas), tanggal });

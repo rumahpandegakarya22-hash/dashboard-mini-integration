@@ -8,7 +8,7 @@ import { hariIniIso } from '@/lib/format-tanggal';
 import AkunPanel from './AkunPanel';
 import BukuPanel from './BukuPanel';
 import DaftarTransaksi from './DaftarTransaksi';
-import FormTransaksi, { type IsiAwal } from './FormTransaksi';
+import FormTransaksi, { type DariWo, type IsiAwal } from './FormTransaksi';
 import LaporanPanel from './LaporanPanel';
 import PembelianPanel from './PembelianPanel';
 import TagihanPanel from './TagihanPanel';
@@ -25,7 +25,7 @@ const TAB = [['transaksi', 'Transaksi'], ['tagihan', 'Tagihan'], ['pembelian', '
 type Tab = (typeof TAB)[number][0];
 
 /** `buku` = Owner/Finance; `tagihan` = buku baru aktif. Admin hanya melihat Tagihan. */
-export default function KeuanganPanel({ owner, buku, tagihan }: { owner: boolean; buku: boolean; tagihan: boolean }) {
+export default function KeuanganPanel({ owner, buku, tagihan, dariWo, bukti }: { owner: boolean; buku: boolean; tagihan: boolean; dariWo?: DariWo | null; bukti?: boolean }) {
   const daftarTab = TAB.filter(([k]) => (k === 'tagihan' ? tagihan : k === 'pembelian' || k === 'tutup' || k === 'laporan' ? buku && tagihan : buku));
   const [tab, setTab] = useState<Tab>(buku ? 'transaksi' : 'tagihan');
   const [bulan, setBulan] = useState(() => hariIniIso().slice(0, 7));
@@ -73,11 +73,11 @@ export default function KeuanganPanel({ owner, buku, tagihan }: { owner: boolean
         ))}
       </div>
 
-      {tab === 'tagihan' && <TagihanPanel />}
+      {tab === 'tagihan' && <TagihanPanel bukti={bukti} />}
       {tab === 'pembelian' && <PembelianPanel onBerubah={muat} />}
       {data && tab === 'transaksi' && (
         <>
-          <FormTransaksi key={ulang?.kunci ?? 'baru'} akun={data.akun} owner={owner} isiAwal={ulang} onTersimpan={muat} onIsiAwalTerpakai={() => { terpakai.current = true; }} />
+          <FormTransaksi key={ulang?.kunci ?? 'baru'} akun={data.akun} owner={owner} isiAwal={ulang} dariWo={dariWo} onTersimpan={muat} onIsiAwalTerpakai={() => { terpakai.current = true; }} />
           {pilihBulan}
           <DaftarTransaksi
             transaksi={data.transaksi}

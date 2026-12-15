@@ -2,6 +2,7 @@ import { getSessionUser } from '@/lib/core/auth';
 import { canAccess, isAdmin, isFinance, canUsePreForm, ROLE_LABEL, ASAL_PENGAJUAN } from '@/lib/core/roles';
 import { bukuBaru } from '@/lib/laporan/sumber';
 import { MODULES } from '@/lib/modules/registry';
+import { modulLama } from '@/lib/modules/modul-lama';
 import { getJoblist, getPengajuan, joblistDivisi } from '@/lib/joblist';
 import PengajuanSaya from '@/components/PengajuanSaya';
 import HomeGreeting from '@/components/HomeGreeting';
@@ -22,7 +23,7 @@ export default async function HomePage() {
   const user = await getSessionUser();
   if (!user) return null; // (app)/layout sudah redirect
 
-  const visible = MODULES.filter((m) => canAccess(user.role, m.id)).map((m) => ({ id: m.id, title: m.title }));
+  const visible = MODULES.filter((m) => canAccess(user.role, m.id) && !modulLama(m.id)).map((m) => ({ id: m.id, title: m.title }));
 
   // Joblist WO divisi user (owner: tugasnya sendiri + pantauan prioritas tinggi). Gagal baca DB tidak
   // boleh merobohkan home — form input tetap harus bisa dipakai di lapangan.
@@ -93,6 +94,7 @@ export default async function HomePage() {
         canPenerimaan={bukuBaru() && isAdmin(user.role)}
         canLandingPage={bolehBukaLandingAdmin({ ops: user.role })}
         canRiwayatBayar={user.role === 'owner' || user.role === 'admin' || user.role === 'finance' || user.role === 'sales'}
+        tanpaRiwayat={bukuBaru()}
         canInspeksi={user.role === 'owner' || user.role === 'admin' || user.role === 'operasional'}
         canKamar={bolehBukaStatusKamar(user.role)}
         canTagihan={bolehLihatPengingat(user.role)}

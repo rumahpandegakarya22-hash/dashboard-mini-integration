@@ -27,6 +27,8 @@ export interface NavFlags {
   canFinance?: boolean;
   canPenerimaan?: boolean;
   canRiwayatBayar?: boolean;
+  /** Buku baru aktif: riwayat pembayaran lama tidak ditampilkan. */
+  tanpaRiwayat?: boolean;
   canInspeksi?: boolean;
   canKamar?: boolean;
   canTagihan?: boolean;
@@ -83,7 +85,7 @@ export function buildSections(modules: NavModule[], f: NavFlags): NavSection[] {
     {
       key: 'laporan',
       label: 'Laporan',
-      items: f.canRiwayatBayar ? [NAV_RIWAYAT_BAYAR, NAV_LAPORAN_KEUANGAN].map(({ href, label, icon }) => ({ href, label, icon })) : []
+      items: f.canRiwayatBayar ? (f.tanpaRiwayat ? [NAV_LAPORAN_KEUANGAN] : [NAV_RIWAYAT_BAYAR, NAV_LAPORAN_KEUANGAN]).map(({ href, label, icon }) => ({ href, label, icon })) : []
     },
     ...SETELAH_ADMIN.map(grup),
     {
