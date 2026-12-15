@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { bilaSudahDiganti } from '@/lib/modules/sudah-diganti';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { writeAudit } from '@/lib/core/audit';
@@ -24,6 +25,7 @@ async function requireAccess() {
 
 /** Daftar semua penghuni (aktif + alumni) dari occupancy_history. */
 export async function GET(req: NextRequest) {
+  { const mati = bilaSudahDiganti(); if (mati) return mati; }
   const gate = await requireAccess();
   if (gate.error) return gate.error;
 
@@ -151,6 +153,7 @@ export async function GET(req: NextRequest) {
 
 /** Koreksi: invoice lama di-void (+ jurnal dibalik), invoice baru bernomor -K<n> dibuat dan dikirim (REVISI). */
 export async function PATCH(req: NextRequest) {
+  { const mati = bilaSudahDiganti(); if (mati) return mati; }
   const gate = await requireAccess();
   if (gate.error) return gate.error;
   const user = gate.user!;
@@ -206,6 +209,7 @@ export async function PATCH(req: NextRequest) {
 
 /** Void: invoice dibatalkan, payment Cancelled, semua baris jurnalnya dibalik. Tidak ada pengganti. */
 export async function POST(req: NextRequest) {
+  { const mati = bilaSudahDiganti(); if (mati) return mati; }
   const gate = await requireAccess();
   if (gate.error) return gate.error;
   const user = gate.user!;

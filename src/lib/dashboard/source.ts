@@ -28,6 +28,12 @@ import { cached, TTL } from '@/lib/core/cache';
 import { computeAll, type DbRow, type DbTables } from './compute';
 import { loadTargets } from './targets-db';
 import { SHEET_MAP } from './sheet-map';
+import { bukuBaru } from '@/lib/laporan/sumber';
+import { coaBentukLama, jurnalBentukLama, paymentBentukLama } from '@/lib/laporan/bentuk-lama';
+
+const DARI_BUKU_BARU: Record<string, (db: ReturnType<typeof turso>) => Promise<DbRow[]>> = {
+  coa: coaBentukLama, jurnal_transaksi: jurnalBentukLama, payment: paymentBentukLama
+};
 
 /** Daftar tabel yang dibaca dashboard — verbatim dari server/turso.js. */
 const TABLES = [
@@ -84,7 +90,7 @@ export async function readAllTables(): Promise<{ tables: DbTables; gagal: string
   const hasil = await Promise.all(
     TABLES.map(async (t): Promise<[string, DbRow[]]> => {
       try {
-        const rows = await readTable(t);
+        const rows = bukuBaru() && DARI_BUKU_BARU[t] ? await DARI_BUKU_BARU[t](turso()) : await readTable(t);
         // Payment yang di-void/dikoreksi tidak ikut hitungan dashboard.
         return [t, t === 'payment' ? rows.filter((r) => r.status !== 'Cancelled') : rows];
       } catch (e: any) {

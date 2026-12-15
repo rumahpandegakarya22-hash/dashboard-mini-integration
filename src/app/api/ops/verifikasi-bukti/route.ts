@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
-import { canAccess } from '@/lib/core/roles';
+import { canAccess, isAdmin, isFinance } from '@/lib/core/roles';
 import { turso } from '@/lib/core/turso';
 import { writeAudit } from '@/lib/core/audit';
 import { getPenghuniByIds, labelPenghuni, urlBerkas } from '@/lib/teman-rara';
@@ -8,6 +8,11 @@ import { barisJurnalDp, barisJurnalSewa, kodeAkunKas } from '@/lib/jurnal';
 import { fmtTanggal } from '@/lib/format-tanggal';
 import { MEREK } from '@/config/merek';
 import { fiturMati } from '@/lib/core/fitur';
+import { bayarDariBukti } from '@/lib/akuntansi/bukti';
+import { balasanGalat } from '@/lib/akuntansi/http';
+import { bukuBaru } from '@/lib/laporan/sumber';
+import { kirimKwitansi } from '@/lib/invoice';
+import { hariIniIso } from '@/lib/format-tanggal';
 
 /**
  * Verifikasi bukti bayar yang diunggah penghuni lewat aplikasi Teman Rara.
@@ -16,6 +21,8 @@ import { fiturMati } from '@/lib/core/fitur';
  * punya mekanisme pengisinya — bukti menumpuk tanpa pernah ditandai. Migrasi
  * 004 menambah pasangannya untuk penolakan, sehingga bukti yang salah tidak
  * menggantung selamanya di antrean.
+ *
+ * Buku baru (BUKU_BARU): bukti sah = pembayaran tagihan invoice-nya, lihat lib/akuntansi/bukti.
  *
  * PENTING: endpoint ini TIDAK mencatat pembayaran. Memverifikasi bukti hanya
  * berarti "berkasnya sah dan sudah dicek", bukan "uangnya masuk". Pencatatan
@@ -28,7 +35,7 @@ const LIMIT = 50;
 async function gate() {
   const user = await getSessionUser();
   if (!user) return { error: NextResponse.json({ error: 'Belum login.' }, { status: 401 }) };
-  if (!canAccess(user.role, 'pembayaran-sewa')) {
+  if (!(bukuBaru() ? isAdmin(user.role) || isFinance(user.role) : canAccess(user.role, 'pembayaran-sewa'))) {
     return { error: NextResponse.json({ error: 'Divisi kamu tidak menangani pembayaran.' }, { status: 403 }) };
   }
   return { user };
@@ -46,6 +53,7 @@ export async function GET(req: NextRequest) {
             p.verified_at, p.verified_by, p.rejected_at, p.rejected_by, p.rejected_reason,
             s.no_inv AS sewa_no_inv, s.grand_total AS sewa_total, s.periode_awal, s.periode_akhir,
             d.no_inv AS dp_no_inv, d.grand_total AS dp_total
+            ${bukuBaru() ? ', (SELECT t.sisa FROM akt_tagihan_saldo t WHERE t.invoice_sewa_id = p.invoice_sewa_id AND t.void_pada IS NULL) AS sisa' : ''}
      FROM tr_payment_proof p
      LEFT JOIN invoice_sewa s ON s.id = p.invoice_sewa_id
      LEFT JOIN invoice_dp   d ON d.id = p.invoice_dp_id
@@ -70,6 +78,7 @@ export async function GET(req: NextRequest) {
       invoice: sewa ? String(r.sewa_no_inv) : r.dp_no_inv != null ? String(r.dp_no_inv) : null,
       jenisInvoice: sewa ? 'Sewa' : r.dp_no_inv != null ? 'DP' : null,
       nominalInvoice: Number((sewa ? r.sewa_total : r.dp_total) ?? 0),
+      sisa: r.sisa == null ? null : Number(r.sisa),
       periode: sewa && r.periode_awal ? `${fmtTanggal(r.periode_awal)} s/d ${fmtTanggal(r.periode_akhir)}` : null,
       status: r.verified_at ? 'Terverifikasi' : r.rejected_at ? 'Ditolak' : 'Menunggu',
       diprosesOleh: r.verified_by ? String(r.verified_by) : r.rejected_by ? String(r.rejected_by) : null,
@@ -82,7 +91,10 @@ export async function GET(req: NextRequest) {
     };
   });
 
-  return NextResponse.json({ ok: true, data });
+  const akunKas = bukuBaru()
+    ? (await turso().execute('SELECT nama FROM akt_akun WHERE kas_bank = 1 AND aktif = 1 ORDER BY kode')).rows.map((r) => String(r.nama))
+    : null;
+  return NextResponse.json({ ok: true, data, akunKas });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -121,6 +133,20 @@ export async function PATCH(req: NextRequest) {
   });
   if (sebelum.rows.length === 0) return NextResponse.json({ error: 'Bukti tidak ditemukan.' }, { status: 404 });
 
+  // Buku baru: pembayaran dicatat dulu, supaya isian yang salah membiarkan bukti tetap di antrean.
+  let peringatan: string | undefined;
+  if (aksi === 'verifikasi' && bukuBaru()) {
+    try {
+      const r = await bayarDariBukti(db, {
+        idBukti: id, akun: String(body.akunKasBank ?? '').trim(), oleh: user.username, hariIni: hariIniIso(),
+        nominal: Number(body.nominal) > 0 ? Math.round(Number(body.nominal)) : undefined
+      });
+      peringatan = r.noInv ? `${r.pesan} ${(await kirimKwitansi(r.noInv, r.transaksiId!)).pesan}` : r.pesan;
+    } catch (e) {
+      return balasanGalat(e);
+    }
+  }
+
   const sekarang = new Date().toISOString();
   // Verifikasi dan penolakan saling meniadakan — satu bukti tidak boleh
   // menyandang dua keputusan sekaligus.
@@ -147,8 +173,7 @@ export async function PATCH(req: NextRequest) {
      — bukti unggahan penghuni tidak menyebutkannya, dan menebak berarti salah
      akun di pembukuan. Kalau tidak dipilih, payment tetap tercatat dan admin
      diberi peringatan. */
-  let peringatan: string | undefined;
-  if (aksi === 'verifikasi') peringatan = await catatPembayaran(id, user.username, String(body.akunKasBank ?? '').trim());
+  if (aksi === 'verifikasi' && !bukuBaru()) peringatan = await catatPembayaran(id, user.username, String(body.akunKasBank ?? '').trim());
 
   await writeAudit({
     requestId: `bukti-${id}-${Date.now()}`,

@@ -53,22 +53,22 @@ async function ensureMaterialColumns(): Promise<void> {
   _materialSchemaReady = true;
 }
 
+export const ALAT_DDL = `CREATE TABLE IF NOT EXISTS alat_inventaris (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nama TEXT NOT NULL,
+  kategori TEXT NOT NULL DEFAULT '',
+  kondisi TEXT NOT NULL DEFAULT 'Baru',
+  jumlah INTEGER NOT NULL DEFAULT 1,
+  catatan TEXT,
+  created_at INTEGER DEFAULT (unixepoch()),
+  updated_at INTEGER DEFAULT (unixepoch())
+)`;
+
 let _alatSchemaReady = false;
 async function ensureAlatTable(): Promise<void> {
   if (_alatSchemaReady) return;
   const c = getInventoryClient();
-  await c.execute(
-    `CREATE TABLE IF NOT EXISTS alat_inventaris (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nama TEXT NOT NULL,
-      kategori TEXT NOT NULL DEFAULT '',
-      kondisi TEXT NOT NULL DEFAULT 'Baru',
-      jumlah INTEGER NOT NULL DEFAULT 1,
-      catatan TEXT,
-      created_at INTEGER DEFAULT (unixepoch()),
-      updated_at INTEGER DEFAULT (unixepoch())
-    )`
-  );
+  await c.execute(ALAT_DDL);
   _alatSchemaReady = true;
 }
 

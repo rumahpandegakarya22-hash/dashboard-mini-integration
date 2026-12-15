@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@libsql/client';
 import { migrasi } from '../src/lib/db/migrasi';
+import { skemaInventoryUji } from '../src/lib/inventory-uji';
 
 export const DB_UJI = path.join(process.cwd(), 'e2e/.tmp/uji.db');
 
@@ -15,6 +16,18 @@ async function main() {
   for (let i = 1; i <= 3; i++) {
     await db.execute({ sql: "INSERT INTO kamar (id_kamar, no_kamar, tipe_kamar, harga_bulan, status) VALUES (?, ?, 'Standar', 1500000, 'Kosong')", args: [`R${i}`, i] });
   }
+  // Penghuni uji: trigger check-in mengisi occupancy_history dan active_tenant.
+  await db.execute("INSERT INTO kamar (id_kamar, no_kamar, tipe_kamar, harga_bulan, status) VALUES ('KTD-99', 99, 'Standar', 1500000, 'Terisi')");
+  await db.execute("INSERT INTO booking (no_booking, nama_penyewa, kamar_no, tgl_masuk, status_booking) VALUES ('UJI-99', 'Penghuni Tagihan', 99, date('now'), 'Check-in')");
+  await db.execute("INSERT INTO app_config (key, value) VALUES ('inventory_mulai', '2026-01-01')");
+  await db.execute('UPDATE kamar SET harga_2bulan = 2900000, harga_3bulan = 4300000, harga_6bulan = 8400000, harga_9bulan = 12300000, harga_tahun = 16000000');
   db.close();
+
+  const berkasInv = path.join(path.dirname(DB_UJI), 'inv.db');
+  fs.rmSync(berkasInv, { force: true });
+  const inv = createClient({ url: `file:${berkasInv}` });
+  await skemaInventoryUji(inv);
+  await inv.execute("INSERT INTO materials (id, name, unit) VALUES (1, 'Sabun Uji', 'botol')");
+  inv.close();
 }
 main();

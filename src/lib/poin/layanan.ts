@@ -3,6 +3,8 @@
    diberlakukan oleh `sinkron`, yang dipanggil setiap daftar dibuka dan sebelum setiap aksi. */
 
 import { tautanR2 } from '../url-berkas';
+import { terbitTagihan, voidTagihanTx } from '../akuntansi/tagihan';
+import { bukuBaru } from '../laporan/sumber';
 import type { Client, InValue, Transaction } from '@libsql/client';
 import { z } from 'zod';
 import { bacaAturan, GalatAturan } from './db';
@@ -128,12 +130,27 @@ async function tinjauan(db: Pembaca, idPenghuni: string, { parameter, tangga }: 
 /** Jatuh tempo dihitung sejak sanksi dibuat, bukan sejak masa keberatan habis: denda tidak lahir sudah terlambat. */
 const jatuhTempo = (denda: number, kini: string, hari: number) => (denda > 0 ? tambahJam(kini, hari * 24).slice(0, 10) : null);
 
-function sisipSanksi(tx: Transaction, idPenghuni: string, id: number, s: RencanaSanksi, status: string, tempo: string | null) {
-  return tx.execute({
+async function sisipSanksi(tx: Transaction, idPenghuni: string, id: number, s: RencanaSanksi, status: string, tempo: string | null, kini: string) {
+  const r = await tx.execute({
     sql: `INSERT OR IGNORE INTO sanksi_penghuni (id_penghuni, pelanggaran_id, jenis, ambang, nama, denda, jatuh_tempo, status)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [idPenghuni, id, s.jenis, s.ambang, s.nama, s.denda, tempo, status],
   });
+  if (!bukuBaru() || !r.rowsAffected || s.denda <= 0 || status === 'dibatalkan') return;
+  const o = await tx.execute({ sql: 'SELECT no_kamar FROM occupancy_history WHERE id_penghuni = ?', args: [idPenghuni] });
+  await terbitTagihan(tx, {
+    nomor: `DND-${r.lastInsertRowid}`, idPenghuni, noKamar: String(o.rows[0]?.no_kamar ?? '-'), jenis: 'denda',
+    sewa: 0, denda: s.denda, tanggal: kini.slice(0, 10), oleh: 'sistem',
+  });
+}
+
+async function batalkanTagihanDenda(tx: Transaction, sanksiId: number, alasan: string, oleh: string, kini: string) {
+  if (!bukuBaru()) return;
+  const r = await tx.execute({ sql: 'SELECT tagihan_id, dibayar FROM akt_tagihan_saldo WHERE nomor = ? AND void_pada IS NULL', args: [`DND-${sanksiId}`] });
+  const t = r.rows[0];
+  if (!t) return;
+  if (Number(t.dibayar) > 0) throw new GalatAturan('Denda catatan ini sudah dibayar; koreksi pembayarannya dulu.');
+  await voidTagihanTx(tx, { tagihanId: Number(t.tagihan_id), alasan, oleh, hariIni: kini.slice(0, 10) });
 }
 
 async function berlakukan(ctx: Konteks, id: number, waktu: string, oleh: string): Promise<void> {
@@ -150,7 +167,7 @@ async function berlakukan(ctx: Konteks, id: number, waktu: string, oleh: string)
             WHERE id = ? AND status = 'dicatat' AND void_pada IS NULL`,
       args: [waktu, oleh, waktu, JSON.stringify(aturan.tangga), id],
     });
-    for (const s of buat) await sisipSanksi(tx, c.idPenghuni, id, s, 'belum_dilaksanakan', jatuhTempo(s.denda, ctx.kini, aturan.parameter.hariBayarDenda));
+    for (const s of buat) await sisipSanksi(tx, c.idPenghuni, id, s, 'belum_dilaksanakan', jatuhTempo(s.denda, ctx.kini, aturan.parameter.hariBayarDenda), ctx.kini);
     await tx.execute({
       sql: `INSERT INTO audit_log (ts, request_id, username, role, module_id, action, target, row_ref, new_data, status)
             VALUES (?, ?, ?, ?, 'pelanggaran-peraturan', 'UPDATE', 'Turso → pelanggaran berlaku', ?, ?, 'sukses')`,
@@ -286,6 +303,8 @@ export async function batalkanCatatan(id: number, alasan: string, oleh: string, 
     const bayar = await tx.execute({ sql: 'SELECT 1 FROM sanksi_penghuni WHERE pelanggaran_id = ? AND (dibayar_pada IS NOT NULL OR jurnal_id IS NOT NULL)', args: [id] });
     if (bayar.rows.length) throw new GalatAturan('Denda catatan ini sudah dibayar; koreksi pembayarannya dulu.');
     await tx.execute({ sql: 'UPDATE pelanggaran_peraturan SET void_pada = ?, void_oleh = ?, void_alasan = ? WHERE id = ?', args: [ctx.kini, oleh, alasan.trim().slice(0, 500), id] });
+    const sanksi = await tx.execute({ sql: "SELECT id FROM sanksi_penghuni WHERE pelanggaran_id = ? AND status <> 'selesai'", args: [id] });
+    for (const x of sanksi.rows) await batalkanTagihanDenda(tx, Number(x.id), alasan, oleh, ctx.kini);
     await tx.execute({ sql: `UPDATE sanksi_penghuni SET status = 'dibatalkan' WHERE pelanggaran_id = ? AND status <> 'selesai'`, args: [id] });
   });
 }
@@ -319,6 +338,7 @@ export async function tutupTinjauan(x: KeputusanTinjauan, ctx: Konteks): Promise
       if (x.batalkan) {
         const bayar = await tx.execute({ sql: 'SELECT 1 FROM sanksi_penghuni WHERE id = ? AND (dibayar_pada IS NOT NULL OR jurnal_id IS NOT NULL)', args: [x.id] });
         if (bayar.rows.length) throw new GalatAturan('Denda sudah dibayar; koreksi pembayarannya dulu.');
+        await batalkanTagihanDenda(tx, x.id, 'Sanksi dibatalkan saat tinjauan', 'owner', ctx.kini);
       }
       await tx.execute({ sql: `UPDATE sanksi_penghuni SET ${x.batalkan ? "status = 'dibatalkan'" : 'dipertahankan = 1'} WHERE id = ?`, args: [x.id] });
       return;
@@ -326,7 +346,7 @@ export async function tutupTinjauan(x: KeputusanTinjauan, ctx: Konteks): Promise
     // Hanya yang memang terhitung kurang yang bisa dibuat; nama dan nominal tidak diambil dari permintaan.
     const s = h.kurang.find((k) => k.id === x.id && k.jenis === x.sanksiJenis && k.ambang === x.ambang);
     if (!s) throw new GalatAturan('Sanksi ini tidak lagi tercatat kurang. Muat ulang halaman.');
-    await sisipSanksi(tx, idPenghuni, x.id, s, x.buat ? 'belum_dilaksanakan' : 'dibatalkan', x.buat ? jatuhTempo(s.denda, ctx.kini, aturan.parameter.hariBayarDenda) : null);
+    await sisipSanksi(tx, idPenghuni, x.id, s, x.buat ? 'belum_dilaksanakan' : 'dibatalkan', x.buat ? jatuhTempo(s.denda, ctx.kini, aturan.parameter.hariBayarDenda) : null, ctx.kini);
   });
 }
 

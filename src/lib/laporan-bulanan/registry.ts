@@ -21,7 +21,11 @@ import { htmlKinerjaOperasional } from './templates/kinerja-operasional';
 import { ambilKinerjaAdmin } from './builders/admin';
 import { htmlKinerjaAdmin } from './templates/kinerja-admin';
 import { buildArusKas, buildLabaRugi, buildNeraca } from '@/lib/laporan/generator';
-import { htmlArusKas, htmlKeuanganLengkap, htmlLabaRugi, htmlNeraca } from '@/lib/laporan/template';
+import { htmlKeuanganLengkap } from '@/lib/laporan/template';
+import { htmlLaporanKeuangan, KHUSUS_KEUANGAN, type JenisKeuangan } from '@/lib/laporan/render';
+import { buildPerubahanEkuitas } from '@/lib/laporan/ekuitas';
+import { buildCalk } from '@/lib/laporan/calk';
+import { bukuBaru } from '@/lib/laporan/sumber';
 import { MEREK } from '@/config/merek';
 
 export interface LaporanDef {
@@ -29,6 +33,8 @@ export interface LaporanDef {
   keluarga: 'keuangan' | 'kerja' | 'kinerja' | 'owner';
   judul: string;
   ownerOnly?: boolean;
+  // Hanya Owner dan Finance.
+  keuanganSaja?: boolean;
   // Tidak tampil di panel laporan bulanan (laporan keuangan sudah punya panel sendiri), tetap ikut cron dan email.
   tersembunyi?: boolean;
   // Ikut dilampirkan di email bulanan.
@@ -41,8 +47,9 @@ export interface LaporanDef {
 
 const ROLE_DIIZINKAN = new Set(['owner', 'admin', 'finance', 'sales']);
 
-export function boleh(role: string, def: Pick<LaporanDef, 'ownerOnly'>): boolean {
+export function boleh(role: string, def: Pick<LaporanDef, 'ownerOnly' | 'keuanganSaja'>): boolean {
   if (!ROLE_DIIZINKAN.has(role)) return false;
+  if (def.keuanganSaja && role !== 'owner' && role !== 'finance') return false;
   return def.ownerOnly ? role === 'owner' : true;
 }
 
@@ -59,17 +66,14 @@ function laporanKerja(divisi: DivisiPekerjaan): LaporanDef {
 }
 
 // Id = jenis di riwayat laporan keuangan lama ('Cashflow' | 'LabaRugi' | 'Neraca'), nama berkas juga format lama.
-function laporanKeuangan(jenis: 'Cashflow' | 'LabaRugi' | 'Neraca', judul: string): LaporanDef {
+function laporanKeuangan(jenis: JenisKeuangan, judul: string): LaporanDef {
   return {
     id: jenis,
     keluarga: 'keuangan',
     judul,
     tersembunyi: true,
-    async render(periode, _dibuat, oleh = 'Sistem') {
-      if (jenis === 'LabaRugi') return htmlLabaRugi(await buildLabaRugi(periode.dari, periode.sampai), periode.kode, oleh);
-      if (jenis === 'Cashflow') return htmlArusKas(await buildArusKas(periode.dari, periode.sampai), periode.kode, oleh);
-      return htmlNeraca(await buildNeraca(periode.sampai), periode.kode, oleh);
-    },
+    keuanganSaja: KHUSUS_KEUANGAN.has(jenis),
+    render: (periode, _dibuat, oleh = 'Sistem') => htmlLaporanKeuangan(jenis, periode, oleh),
     namaFile: periode => `${periode.kode.slice(5, 7)}${periode.kode.slice(2, 4)}-${jenis}-${MEREK.nama}.pdf`,
   };
 }
@@ -81,13 +85,17 @@ const laporanKeuanganLengkap: LaporanDef = {
   judul: 'Laporan Keuangan Lengkap',
   tersembunyi: true,
   tanpaEmail: true,
+  keuanganSaja: bukuBaru(),
   async render(periode, _dibuat, oleh = 'Sistem') {
     const [ak, lr, neraca] = await Promise.all([
       buildArusKas(periode.dari, periode.sampai),
       buildLabaRugi(periode.dari, periode.sampai),
       buildNeraca(periode.sampai),
     ]);
-    return htmlKeuanganLengkap(ak, lr, neraca, periode.kode, oleh);
+    const tambahan = bukuBaru()
+      ? { ekuitas: await buildPerubahanEkuitas(periode.dari, periode.sampai), calk: await buildCalk(periode.sampai) }
+      : undefined;
+    return htmlKeuanganLengkap(ak, lr, neraca, periode.kode, oleh, tambahan);
   },
   namaFile: periode => `${periode.kode.slice(5, 7)}${periode.kode.slice(2, 4)}-Lengkap-${MEREK.nama}.pdf`,
 };
@@ -165,6 +173,7 @@ const DAFTAR: LaporanDef[] = [
   laporanKeuangan('Cashflow', 'Laporan Arus Kas'),
   laporanKeuangan('LabaRugi', 'Laporan Laba Rugi'),
   laporanKeuangan('Neraca', 'Laporan Neraca'),
+  ...(bukuBaru() ? [laporanKeuangan('Ekuitas', 'Laporan Perubahan Ekuitas'), laporanKeuangan('CALK', 'Catatan atas Laporan Keuangan')] : []),
   laporanKeuanganLengkap,
 ];
 

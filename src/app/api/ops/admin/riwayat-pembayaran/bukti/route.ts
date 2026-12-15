@@ -1,4 +1,5 @@
 import { tautanR2 } from '@/lib/url-berkas';
+import { bilaSudahDiganti } from '@/lib/modules/sudah-diganti';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
@@ -32,6 +33,7 @@ const judulBukti = (jenis: string, idPenghuni: string, nama: string, tanggal: st
 
 /** Tautkan berkas bukti (hasil unggah ke Drive atau link Drive yang ditempel) ke satu invoice. */
 export async function POST(req: NextRequest) {
+  { const mati = bilaSudahDiganti(); if (mati) return mati; }
   const g = await gate();
   if (g.error) return g.error;
   const user = g.user!;
@@ -74,6 +76,7 @@ export async function POST(req: NextRequest) {
 
 /** Lepas tautan bukti yang salah (hanya baris di tabel dokumen; berkas di Drive tidak dihapus). */
 export async function DELETE(req: NextRequest) {
+  { const mati = bilaSudahDiganti(); if (mati) return mati; }
   const g = await gate();
   if (g.error) return g.error;
   const user = g.user!;

@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   DIVISION_GROUPS, NAV_TEMAN_RARA, NAV_PENGATURAN, NAV_PENGHUNI, NAV_RIWAYAT_BAYAR, NAV_LAPORAN_KEUANGAN,
-  NAV_CHECKIN, NAV_CHECKOUT, NAV_STATUS_KAMAR, NAV_TAGIHAN, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO, moduleIcon
+  NAV_CHECKIN, NAV_CHECKOUT, NAV_STATUS_KAMAR, NAV_TAGIHAN, NAV_RISIKO_PERAWATAN, NAV_DRAFT_INFO, NAV_KEUANGAN, moduleIcon
 } from './module-icons';
 
 export interface NavModule {
@@ -25,7 +25,10 @@ export interface NavFlags {
   isOwner: boolean;
   canKelola?: boolean;
   canFinance?: boolean;
+  canPenerimaan?: boolean;
   canRiwayatBayar?: boolean;
+  /** Buku baru aktif: riwayat pembayaran lama tidak ditampilkan. */
+  tanpaRiwayat?: boolean;
   canInspeksi?: boolean;
   canKamar?: boolean;
   canTagihan?: boolean;
@@ -46,6 +49,8 @@ export function buildSections(modules: NavModule[], f: NavFlags): NavSection[] {
     const items = (g?.ids ?? []).map((id) => byId.get(id)).filter((m): m is NavModule => !!m).map(modul);
     if (label === 'Administrasi' && f.canKelola) items.push({ href: NAV_PENGHUNI.href, label: NAV_PENGHUNI.label, icon: NAV_PENGHUNI.icon });
     if (label === 'Administrasi' && f.canTagihan) items.push({ href: NAV_TAGIHAN.href, label: NAV_TAGIHAN.label, icon: NAV_TAGIHAN.icon });
+    // tanpaRiwayat = buku baru menyala; sebelum itu menu Keuangan baru tidak ditampilkan.
+    if (label === 'Keuangan' && f.tanpaRiwayat && (f.canFinance || f.canPenerimaan)) items.unshift({ ...NAV_KEUANGAN });
     return { key: label, label, items };
   };
 
@@ -81,7 +86,7 @@ export function buildSections(modules: NavModule[], f: NavFlags): NavSection[] {
     {
       key: 'laporan',
       label: 'Laporan',
-      items: f.canRiwayatBayar ? [NAV_RIWAYAT_BAYAR, NAV_LAPORAN_KEUANGAN].map(({ href, label, icon }) => ({ href, label, icon })) : []
+      items: f.canRiwayatBayar ? (f.tanpaRiwayat ? [NAV_LAPORAN_KEUANGAN] : [NAV_RIWAYAT_BAYAR, NAV_LAPORAN_KEUANGAN]).map(({ href, label, icon }) => ({ href, label, icon })) : []
     },
     ...SETELAH_ADMIN.map(grup),
     {

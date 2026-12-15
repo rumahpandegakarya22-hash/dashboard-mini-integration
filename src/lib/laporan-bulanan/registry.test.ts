@@ -259,3 +259,8 @@ test('htmlKeuanganLengkap: urutan Arus Kas, Laba Rugi, Neraca; tiga halaman dipi
   assert.ok(html.indexOf('Laporan Arus Kas') < html.indexOf('Laporan Laba Rugi'));
   assert.ok(html.indexOf('Laporan Laba Rugi') < html.indexOf('Neraca'));
 });
+
+test('buku lama: tanpa Ekuitas dan CALK', () => {
+  assert.equal(cariLaporan('Ekuitas'), undefined);
+  assert.equal(cariLaporan('CALK'), undefined);
+});

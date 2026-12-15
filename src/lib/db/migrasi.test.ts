@@ -32,7 +32,7 @@ test('database lama yang sudah berisi tabel hanya mencatat baseline', async () =
   const a = await migrasi(db);
   assert.match(a[0], /dicatat/);
   // baseline hanya dicatat; migrasi sesudahnya tetap berjalan
-  assert.deepEqual(await tabel(db), ['kamar', 'log_akses_berkas', 'log_hak_data', 'schema_migrations', 'work_orders']);
+  assert.deepEqual(await tabel(db), ['akt_akun', 'akt_alokasi', 'akt_jurnal', 'akt_periode_tutup', 'akt_rekonsiliasi', 'akt_tagihan', 'akt_transaksi', 'kamar', 'log_akses_berkas', 'log_hak_data', 'schema_migrations', 'work_orders']);
 });
 
 test('seed awal bisa dijalankan setelah baseline dan aman diulang', async () => {
@@ -51,4 +51,11 @@ test('awalan ID pembeli menggantikan KTD di trigger', async () => {
   const sql = (await db.execute("SELECT group_concat(sql, ' ') s FROM sqlite_master WHERE type='trigger'")).rows[0].s as string;
   assert.ok(sql.includes("'XYZ-'"));
   assert.ok(!sql.includes('KTD-'));
+});
+
+test('skema akuntansi: 51 akun, akun sistem tidak bisa dihapus', async () => {
+  const db = createClient({ url: ':memory:' });
+  await migrasi(db);
+  assert.equal(Number((await db.execute('SELECT count(*) c FROM akt_akun')).rows[0].c), 51);
+  await assert.rejects(db.execute('DELETE FROM akt_akun WHERE kode = 2004'), /terpakai/);
 });

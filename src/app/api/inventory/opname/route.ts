@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { listOpnames, getOpname, createOpname, saveOpname } from '@/lib/inventory-admin';
 import { requireInventoryAuth, requireOwner, isResponse } from '@/lib/inventory-api-guard';
+import { sinkronBilaAktif } from '@/lib/akuntansi/sinkron';
 
 export async function GET(req: Request) {
   const a = await requireInventoryAuth();
@@ -46,6 +47,7 @@ export async function POST(req: Request) {
         finalize: action === 'FINALIZE',
         by: a.user.username
       });
+      if (action === 'FINALIZE') await sinkronBilaAktif(a.user.username);
       return NextResponse.json({ success: true, ...res });
     }
 

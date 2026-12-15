@@ -1,5 +1,8 @@
 /** Tunggakan saat checkout: sewa lewat jatuh tempo (tenggang 7 hari, lewat itu prorata) + denda pelanggaran belum dibayar. */
+import type { Client } from '@libsql/client';
 import { turso } from './core/turso';
+import { saldoTagihan } from './akuntansi/tagihan';
+import { bukuBaru } from './laporan/sumber';
 import { AKUN_DEPOSIT, dendaTerbuka } from './deposit';
 
 export const HARI_TENGGANG = 7;
@@ -12,6 +15,8 @@ export interface Tunggakan {
   sewa: number;
   denda: number;
   total: number;
+  /** Buku baru: sewa hari lewat periode yang belum ditagih; sudah termasuk `sewa`. */
+  prorata?: number;
 }
 
 /** Lewat tenggang, seluruh hari sejak jatuh tempo ditagih (tarif bulanan / 30). */
@@ -20,8 +25,30 @@ export function sewaTertunggak(lunasSampai: string, tanggalCheckout: string, tar
   return hari > HARI_TENGGANG ? { hari, sewa: Math.round((tarifBulanan * hari) / 30) } : { hari: 0, sewa: 0 };
 }
 
+export async function hitungTunggakanBaru(db: Client, idPenghuni: string, tanggalCheckout: string): Promise<Tunggakan> {
+  const terbuka = await saldoTagihan(db, { idPenghuni, terbuka: true });
+  const jumlah = (denda: boolean) => terbuka.filter((t) => (t.jenis === 'denda') === denda).reduce((n, t) => n + t.sisa, 0);
+  const inv = (await db.execute({
+    sql: `SELECT periode_akhir, COALESCE(harga_sewa, 0) + COALESCE(tambahan_listrik, 0) AS tarif FROM invoice_sewa
+          WHERE id_penghuni = ? AND void_pada IS NULL AND periode_akhir IS NOT NULL ORDER BY periode_akhir DESC, id DESC LIMIT 1`,
+    args: [idPenghuni]
+  })).rows[0];
+  const tarif = Number(inv?.tarif ?? 0);
+  const lunasSampai = inv ? String(inv.periode_akhir) : null;
+  const sewaTerhitung = lunasSampai !== null && tarif > 0;
+  const sudah = await db.execute({
+    sql: "SELECT 1 FROM akt_tagihan WHERE id_penghuni = ? AND void_pada IS NULL AND nomor LIKE 'PRORATA-%'",
+    args: [idPenghuni]
+  });
+  const lewat = sewaTerhitung && !sudah.rows.length ? sewaTertunggak(lunasSampai, tanggalCheckout, tarif) : { hari: 0, sewa: 0 };
+  const sewa = jumlah(false) + lewat.sewa;
+  const denda = jumlah(true);
+  return { sewaTerhitung, lunasSampai, hari: lewat.hari, sewa, denda, total: sewa + denda, prorata: lewat.sewa };
+}
+
 export async function hitungTunggakan(idPenghuni: string, tanggalCheckout: string): Promise<Tunggakan> {
   const db = turso();
+  if (bukuBaru()) return hitungTunggakanBaru(db, idPenghuni, tanggalCheckout);
   const bayar = await db.execute({
     sql: `SELECT p.periode_akhir, COALESCE(i.harga_sewa, 0) + COALESCE(i.tambahan_listrik, 0) AS tarif
           FROM payment p JOIN invoice_sewa i ON i.id = p.invoice_sewa_id

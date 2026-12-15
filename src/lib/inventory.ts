@@ -158,7 +158,7 @@ export async function postUsage(p: {
  * Catat pembelian: 1 pembelian = 1 batch (dasar HPP per unit) + mutasi PURCHASE.
  * Port dari branch PURCHASE `POST /api/transactions` app lama.
  */
-export async function postPurchase(p: {
+export async function beliBatch(tx: Exec, p: {
   materialId: number;
   quantity: number;
   totalPrice: number;
@@ -181,50 +181,54 @@ export async function postPurchase(p: {
   const now = Math.floor(Date.now() / 1000);
   const pricePerUnit = totalPrice / quantity;
 
+  const mat = await tx.execute({
+    sql: 'SELECT name, unit, current_stock FROM materials WHERE id = ?',
+    args: [materialId]
+  });
+  if (mat.rows.length === 0) throw new Error('Bahan baku tidak ditemukan.');
+  const material = mat.rows[0] as any;
+  const newStock = Number(material.current_stock) + quantity;
+
+  const batchRs = await tx.execute({
+    sql: `INSERT INTO purchase_batches
+            (material_id, user_id, purchase_date, quantity, remaining_qty, total_price, price_per_unit, notes, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    args: [materialId, userId, purchaseAt, quantity, quantity, totalPrice, pricePerUnit, notes || null, now]
+  });
+  const batchId = Number((batchRs.rows[0] as any).id);
+
+  const ins = await tx.execute({
+    sql: `INSERT INTO inventory_transactions
+            (material_id, user_id, type, quantity, batch_id, unit_price, total_cost, notes, created_at)
+          VALUES (?, ?, 'PURCHASE', ?, ?, ?, ?, ?, ?) RETURNING id`,
+    args: [materialId, userId, quantity, batchId, pricePerUnit, totalPrice, notes || null, purchaseAt]
+  });
+  const transactionId = Number((ins.rows[0] as any).id);
+
+  await tx.execute({
+    sql: 'UPDATE materials SET current_stock = ? WHERE id = ?',
+    args: [newStock, materialId]
+  });
+
+  await tx.execute({
+    sql: 'INSERT INTO activity_logs (user_id, action, target_data, created_at) VALUES (?, ?, ?, ?)',
+    args: [
+      userId,
+      `Mencatat pembelian bahan: ${material.name} (+${quantity} ${material.unit}) @ Rp${Math.round(pricePerUnit).toLocaleString('id-ID')}/unit`,
+      `transaction_${transactionId}`,
+      now
+    ]
+  });
+  return { newStock, batchId, transactionId };
+}
+
+export async function postPurchase(p: Parameters<typeof beliBatch>[1]): Promise<{ newStock: number; batchId: number; transactionId: number }> {
   const tx = await getInventoryClient().transaction('write');
   try {
-    const mat = await tx.execute({
-      sql: 'SELECT name, unit, current_stock FROM materials WHERE id = ?',
-      args: [materialId]
-    });
-    if (mat.rows.length === 0) throw new Error('Bahan baku tidak ditemukan.');
-    const material = mat.rows[0] as any;
-    const newStock = Number(material.current_stock) + quantity;
-
-    const batchRs = await tx.execute({
-      sql: `INSERT INTO purchase_batches
-              (material_id, user_id, purchase_date, quantity, remaining_qty, total_price, price_per_unit, notes, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-      args: [materialId, userId, purchaseAt, quantity, quantity, totalPrice, pricePerUnit, notes || null, now]
-    });
-    const batchId = Number((batchRs.rows[0] as any).id);
-
-    const ins = await tx.execute({
-      sql: `INSERT INTO inventory_transactions
-              (material_id, user_id, type, quantity, batch_id, unit_price, total_cost, notes, created_at)
-            VALUES (?, ?, 'PURCHASE', ?, ?, ?, ?, ?, ?) RETURNING id`,
-      args: [materialId, userId, quantity, batchId, pricePerUnit, totalPrice, notes || null, purchaseAt]
-    });
-    const transactionId = Number((ins.rows[0] as any).id);
-
-    await tx.execute({
-      sql: 'UPDATE materials SET current_stock = ? WHERE id = ?',
-      args: [newStock, materialId]
-    });
-
-    await tx.execute({
-      sql: 'INSERT INTO activity_logs (user_id, action, target_data, created_at) VALUES (?, ?, ?, ?)',
-      args: [
-        userId,
-        `Mencatat pembelian bahan: ${material.name} (+${quantity} ${material.unit}) @ Rp${Math.round(pricePerUnit).toLocaleString('id-ID')}/unit`,
-        `transaction_${transactionId}`,
-        now
-      ]
-    });
-
+    const hasil = await beliBatch(tx, p);
     await tx.commit();
     invalidateInventoryCache();
-    return { newStock, batchId, transactionId };
+    return hasil;
   } catch (e) {
     await tx.rollback().catch(() => {});
     throw e;

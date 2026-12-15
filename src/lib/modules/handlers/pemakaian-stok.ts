@@ -1,6 +1,8 @@
 import { postUsage } from '../../inventory';
 import { turso } from '../../core/turso';
 import { required } from '../../core/validate';
+import { sinkronBilaAktif } from '../../akuntansi/sinkron';
+import { bukuBaru } from '../../laporan/sumber';
 import type { SubmitHandler } from '../types';
 
 /**
@@ -8,8 +10,8 @@ import type { SubmitHandler } from '../types';
  * yang diambil dari stok. Stok berkurang langsung di DB Inventory (instance terpisah),
  * batch FIFO otomatis — lihat lib/inventory.ts.
  *
- * Tanpa jurnal otomatis: biayanya masuk joblist Admin dulu, sama seperti biaya
- * maintenance, supaya Admin yang memutuskan pencatatan pengeluarannya.
+ * Buku lama: biayanya masuk joblist Admin dulu supaya Admin yang mencatat pengeluarannya.
+ * Buku baru: langsung dijurnal dari database Inventory, tanpa joblist (kalau tidak, tercatat dua kali).
  */
 
 /**
@@ -62,8 +64,9 @@ function makePemakaianStokHandler(divisi: 'Cleaning' | 'Maintenance'): SubmitHan
     const notes = `${ctx.user.username} (${divisi})${catatan ? ` — ${catatan}` : ''}`;
     const res = await postUsage({ materialId, quantity: jumlah, notes });
 
+    await sinkronBilaAktif(ctx.user.username);
     const warning =
-      res.totalCost != null
+      res.totalCost != null && !bukuBaru()
         ? await biayaKeJoblistAdmin({
             petugas: ctx.user.username,
             divisi,

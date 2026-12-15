@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { modulLama } from '@/lib/modules/modul-lama';
+import { bilaSudahDiganti } from '@/lib/modules/sudah-diganti';
 import { getSessionUser } from '@/lib/core/auth';
 import { canAccess } from '@/lib/core/roles';
 import { MODULES } from '@/lib/modules/registry';
@@ -9,6 +11,7 @@ import { rateLimitOk } from '@/lib/core/redis';
 // berkali-kali saat user masih mengubah isian form. Beda dgn /api/submit/[moduleId] yang menulis data.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ moduleId: string }> }) {
   const { moduleId } = await params;
+  { const mati = bilaSudahDiganti(modulLama(moduleId)); if (mati) return mati; }
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Belum login.' }, { status: 401 });
   if (!(await rateLimitOk(`preview:${user.id}`, 30, 60))) {

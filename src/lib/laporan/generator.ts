@@ -1,5 +1,6 @@
 import { turso } from '@/lib/core/turso';
 import { pastikanPenyusutanTerkini } from '@/lib/laporan/penyusutan';
+import { barisLaporan, bukuBaru, type AkunBaru } from '@/lib/laporan/sumber';
 
 /* =========================================================================
    Mesin laporan PSAK — meniru arsitektur spreadsheet referensi:
@@ -36,8 +37,35 @@ interface AkunSaldo {
   saldoSampai: number;  // saldo kumulatif s/d sampai (searah saldo normal)
 }
 
+async function neracaSaldoBaru(dari: string, sampai: string): Promise<AkunSaldo[]> {
+  const res = await turso().execute({
+    sql: `
+      SELECT a.kode, a.nama, a.kelompok, a.kas_bank, a.induk_kode, a.arus_kas, a.saldo_normal,
+        COALESCE(SUM(CASE WHEN t.tanggal >= ? THEN j.debit - j.kredit END), 0) AS periode,
+        COALESCE(SUM(j.debit - j.kredit), 0) AS sampai
+      FROM akt_akun a
+      LEFT JOIN (akt_jurnal j JOIN akt_transaksi t ON t.id = j.transaksi_id AND t.tanggal <= ?) ON j.akun_kode = a.kode
+      GROUP BY a.kode
+    `,
+    args: [dari, sampai],
+  });
+  return res.rows.map((r) => {
+    const { kode, grup, tipe } = barisLaporan(r as unknown as AkunBaru);
+    const arah = r.saldo_normal === 'Debit' ? 1 : -1;
+    return {
+      kode, grup, tipe,
+      nama: String(r.nama),
+      saldoNormal: String(r.saldo_normal),
+      kategoriArusKas: String(r.arus_kas),
+      netPeriode: arah * Number(r.periode),
+      saldoSampai: arah * Number(r.sampai),
+    };
+  });
+}
+
 async function neracaSaldo(dari: string, sampai: string): Promise<AkunSaldo[]> {
   await pastikanPenyusutanTerkini();
+  if (bukuBaru()) return neracaSaldoBaru(dari, sampai);
   const res = await turso().execute({
     sql: `
       SELECT c.kode, c.nama_akun, c.tipe_akun, c.saldo_normal, c.kategori_arus_kas, c.grup_laporan,
@@ -107,7 +135,16 @@ export async function buildLabaRugi(dari: string, sampai: string): Promise<Lapor
   const penyFurniture = sumKode(a, 6103, F);
   const penyPeralatan = sumKode(a, 6104, F);
   const bunga = sumGrup(a, 'Beban Bunga', F);
-  const totalNonOp = penyBangunan + penyElektronik + penyFurniture + penyPeralatan + bunga;
+  // Buku baru hanya punya satu akun beban penyusutan.
+  const penyusutan = bukuBaru()
+    ? [{ label: 'Beban Penyusutan', nilai: sumGrup(a, 'Beban Penyusutan', F) }]
+    : [
+      { label: 'Penyusutan Bangunan', nilai: penyBangunan },
+      { label: 'Penyusutan Elektronik', nilai: penyElektronik },
+      { label: 'Penyusutan Furniture', nilai: penyFurniture },
+      { label: 'Penyusutan Peralatan Operasional', nilai: penyPeralatan },
+    ];
+  const totalNonOp = penyusutan.reduce((s, x) => s + x.nilai, 0) + bunga;
   const labaBersih = labaOperasional - totalNonOp;
 
   return {
@@ -130,14 +167,12 @@ export async function buildLabaRugi(dari: string, sampai: string): Promise<Lapor
       { label: 'Iuran Lingkungan', nilai: iuran },
       { label: 'Pemasaran', nilai: pemasaran },
       { label: 'Beban Pajak', nilai: bebanPajak },
-      { label: 'Beban Bahan & Perlengkapan', nilai: bahan },
+      // Buku baru: baris ini juga menampung beban tambahan buatan pengguna.
+      { label: bukuBaru() ? 'Beban Perlengkapan & Lainnya' : 'Beban Bahan & Perlengkapan', nilai: bahan },
       { label: 'Total Beban Operasional', nilai: totalOperasional, bold: true },
       { label: 'Laba Operasional', nilai: labaOperasional, bold: true },
       { label: 'BEBAN NON-OPERASIONAL', nilai: null, seksi: true },
-      { label: 'Penyusutan Bangunan', nilai: penyBangunan },
-      { label: 'Penyusutan Elektronik', nilai: penyElektronik },
-      { label: 'Penyusutan Furniture', nilai: penyFurniture },
-      { label: 'Penyusutan Peralatan Operasional', nilai: penyPeralatan },
+      ...penyusutan,
       { label: 'Bunga Pinjaman', nilai: bunga },
       { label: 'Total Beban Non-Operasional', nilai: totalNonOp, bold: true },
       { label: 'LABA BERSIH', nilai: labaBersih, bold: true },
@@ -147,9 +182,10 @@ export async function buildLabaRugi(dari: string, sampai: string): Promise<Lapor
 
 /* =======================  ARUS KAS  ======================= */
 
-/** Arus kas per baris: hanya transaksi yang menyentuh akun Kas & Bank.
- *  Klasifikasi berdasar akun lawan (grup / kategori arus kas). */
-export async function buildArusKas(dari: string, sampai: string): Promise<LaporanTable> {
+/** Satu pergerakan kas menurut akun lawannya. `masuk` = kas bertambah. */
+interface GerakKas { nominal: number; masuk: boolean; grup: string; kategori: string; kode: number }
+
+async function kasLama(dari: string, sampai: string): Promise<{ saldoAwal: number; gerak: GerakKas[] }> {
   const db = turso();
 
   // Saldo kas awal = saldo Kas & Bank sebelum periode (< dari).
@@ -178,35 +214,81 @@ export async function buildArusKas(dari: string, sampai: string): Promise<Lapora
     args: [dari, sampai],
   });
 
+  const gerak = res.rows.map((r): GerakKas => {
+    const masuk = String(r[1] ?? '') === 'Kas & Bank';
+    // akun lawan = sisi yang BUKAN kas
+    return {
+      nominal: Number(r[0] ?? 0),
+      masuk,
+      grup: String((masuk ? r[3] : r[1]) ?? ''),
+      kategori: String((masuk ? r[4] : r[2]) ?? ''),
+      kode: Number((masuk ? r[6] : r[5]) ?? 0),
+    };
+  });
+  return { saldoAwal, gerak };
+}
+
+async function kasBaru(dari: string, sampai: string): Promise<{ saldoAwal: number; gerak: GerakKas[] }> {
+  const db = turso();
+  const awal = await db.execute({
+    sql: `SELECT COALESCE(SUM(j.debit - j.kredit), 0) AS s FROM akt_jurnal j
+          JOIN akt_transaksi t ON t.id = j.transaksi_id JOIN akt_akun a ON a.kode = j.akun_kode
+          WHERE a.kas_bank = 1 AND t.tanggal < ?`,
+    args: [dari],
+  });
+  // Baris bukan-kas dari transaksi yang menyentuh kas. Pindah antar kas tidak punya baris seperti itu.
+  const res = await db.execute({
+    sql: `SELECT j.debit, j.kredit, t.membalik_id, a.kode, a.kelompok, a.kas_bank, a.induk_kode, a.arus_kas
+          FROM akt_jurnal j JOIN akt_transaksi t ON t.id = j.transaksi_id JOIN akt_akun a ON a.kode = j.akun_kode
+          WHERE t.tanggal BETWEEN ? AND ? AND a.kas_bank = 0
+            AND EXISTS (SELECT 1 FROM akt_jurnal k JOIN akt_akun ka ON ka.kode = k.akun_kode WHERE k.transaksi_id = t.id AND ka.kas_bank = 1)`,
+    args: [dari, sampai],
+  });
+  const gerak = res.rows.map((r): GerakKas => {
+    const { kode, grup } = barisLaporan(r as unknown as AkunBaru);
+    const balik = r.membalik_id != null;
+    const nominal = Number(r.debit) + Number(r.kredit);
+    return {
+      // Pembalikan mengurangi baris semula, bukan dihitung sebagai arus baru ke arah sebaliknya.
+      nominal: balik ? -nominal : nominal,
+      masuk: (Number(r.kredit) > 0) !== balik,
+      // Penjualan aset masuk aktivitas investasi walau akunnya pendapatan.
+      grup: Number(r.kode) === 4007 ? '' : grup,
+      kategori: String(r.arus_kas),
+      kode,
+    };
+  });
+  return { saldoAwal: Number(awal.rows[0].s), gerak };
+}
+
+/** Arus kas per baris: hanya transaksi yang menyentuh akun Kas & Bank.
+ *  Klasifikasi berdasar akun lawan (grup / kategori arus kas). */
+export async function buildArusKas(dari: string, sampai: string): Promise<LaporanTable> {
+  const { saldoAwal, gerak } = await (bukuBaru() ? kasBaru : kasLama)(dari, sampai);
+
   let sewaIn = 0, tambahanIn = 0, bungaOut = 0, opsLainOut = 0, titipanNet = 0;
   let jualAset = 0, beliAset = 0, setorModal = 0, priveOut = 0;
 
-  // Deposit penghuni (2104) & hutang pajak (2106) = uang titipan, bukan pendapatan: dipisah dari penerimaan tambahan.
-  const KODE_TITIPAN = new Set([2104, 2106]);
+  // Deposit penghuni & hutang pajak = uang titipan, bukan pendapatan: dipisah dari penerimaan tambahan.
+  // Di buku baru DP masuk 2004 (penerimaan sewa); titipan hanya deposit jaminan (2005) dan pajak (2006).
+  const KODE_TITIPAN = new Set(bukuBaru() ? [2005, 2006] : [2104, 2106]);
   const RENT_GRUPS = new Set(['Pendapatan Sewa', 'Pendapatan Dimuka', 'Piutang Sewa']);
 
-  for (const r of res.rows) {
-    const nominal = Number(r[0] ?? 0);
-    const kasDebit = String(r[1] ?? '') === 'Kas & Bank'; // kas bertambah (inflow)
-    // akun lawan = sisi yang BUKAN kas
-    const lawanGrup = kasDebit ? String(r[3] ?? '') : String(r[1] ?? '');
-    const lawanKat = kasDebit ? (r[4] != null ? String(r[4]) : '') : (r[2] != null ? String(r[2]) : '');
-
-    const kodeLawan = Number(kasDebit ? r[6] ?? 0 : r[5] ?? 0);
-    if (KODE_TITIPAN.has(kodeLawan)) {
-      titipanNet += kasDebit ? nominal : -nominal;
-    } else if (kasDebit) {
+  for (const { nominal, masuk, grup, kategori, kode } of gerak) {
+    if (KODE_TITIPAN.has(kode)) {
+      titipanNet += masuk ? nominal : -nominal;
+    } else if (masuk) {
       // inflow
-      if (RENT_GRUPS.has(lawanGrup)) sewaIn += nominal;
-      else if (lawanGrup === 'Pendapatan Tambahan') tambahanIn += nominal;
-      else if (lawanKat === 'Investasi') jualAset += nominal;
-      else if (lawanKat === 'Pendanaan') setorModal += nominal;
+      if (RENT_GRUPS.has(grup)) sewaIn += nominal;
+      else if (grup === 'Pendapatan Tambahan') tambahanIn += nominal;
+      else if (kategori === 'Investasi') jualAset += nominal;
+      else if (kategori === 'Pendanaan') setorModal += nominal;
       else tambahanIn += nominal; // inflow operasional lain
     } else {
       // outflow
-      if (lawanGrup === 'Beban Bunga') bungaOut += nominal;
-      else if (lawanKat === 'Investasi') beliAset += nominal;
-      else if (lawanKat === 'Pendanaan') priveOut += nominal;
+      if (grup === 'Beban Bunga') bungaOut += nominal;
+      else if (kategori === 'Investasi') beliAset += nominal;
+      else if (kategori === 'Pendanaan') priveOut += nominal;
       else opsLainOut += nominal; // beban operasional / HPP / dll
     }
   }
@@ -259,7 +341,8 @@ export async function buildNeraca(sampai: string): Promise<NeracaTable> {
   const piutang = sumGrup(a, 'Piutang Sewa', S);
   const perlengkapan = sumGrup(a, 'Perlengkapan', S);
   const bebanDimuka = sumGrup(a, 'Beban Dibayar Dimuka', S);
-  const totalLancar = kas + piutang + perlengkapan + bebanDimuka;
+  const lancarLain = sumGrup(a, 'Aset Lancar Lain', S);
+  const totalLancar = kas + piutang + perlengkapan + bebanDimuka + lancarLain;
 
   const tanah = sumGrup(a, 'Tanah', S);
   const bangunan = sumGrup(a, 'Bangunan', S);
@@ -273,7 +356,8 @@ export async function buildNeraca(sampai: string): Promise<NeracaTable> {
   const akumFurniture = -sumGrup(a, 'Akum Furniture', S);
   const akumPeralatan = -sumGrup(a, 'Akum Peralatan', S);
   const totalTetap = tanah + bangunan + peralatan + furniture + elektronik
-    + akumBangunan + akumElektronik + akumFurniture + akumPeralatan;
+    + akumBangunan + akumElektronik + akumFurniture + akumPeralatan + sumGrup(a, 'Aset Tetap Lain', S);
+  const tetapLain = sumGrup(a, 'Aset Tetap Lain', S);
   const totalAset = totalLancar + totalTetap;
 
   // Kewajiban
@@ -306,6 +390,7 @@ export async function buildNeraca(sampai: string): Promise<NeracaTable> {
         { label: 'Piutang Sewa', nilai: piutang },
         { label: 'Perlengkapan', nilai: perlengkapan },
         { label: 'Beban Dibayar Dimuka', nilai: bebanDimuka },
+        ...(lancarLain ? [{ label: 'Aset Lancar Lain', nilai: lancarLain }] : []),
         { label: 'Total Aset Lancar', nilai: totalLancar, bold: true },
         { label: 'ASET TETAP', nilai: null, seksi: true },
         { label: 'Tanah', nilai: tanah },
@@ -317,6 +402,7 @@ export async function buildNeraca(sampai: string): Promise<NeracaTable> {
         { label: 'Akum. Penyusutan Elektronik', nilai: akumElektronik },
         { label: 'Akum. Penyusutan Furniture', nilai: akumFurniture },
         { label: 'Akum. Penyusutan Peralatan Ops', nilai: akumPeralatan },
+        ...(tetapLain ? [{ label: 'Aset Tetap Lain', nilai: tetapLain }] : []),
         { label: 'Total Aset Tetap', nilai: totalTetap, bold: true },
         { label: 'TOTAL ASET', nilai: totalAset, bold: true },
       ],

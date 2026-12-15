@@ -23,6 +23,8 @@ import { loadKpi, type KpiData } from '../kpi';
 import { loadTargets } from '../targets-db';
 import { pastikanPenyusutanTerkini } from '@/lib/laporan/penyusutan';
 import { loadBebanDimuka } from '../beban-dimuka-db';
+import { bukuBaru } from '@/lib/laporan/sumber';
+import { transaksiBentukLama } from '@/lib/laporan/bentuk-lama';
 import type { ItemBebanDimuka } from '../beban-dimuka';
 import { targetBawaan, type TargetMap } from '../targets';
 
@@ -158,7 +160,7 @@ async function loadTursoTempo(): Promise<Tempo | null> {
               MAX(inv.periode_akhir) AS max_akhir
        FROM active_tenant at
        LEFT JOIN invoice_sewa inv ON inv.id_penghuni = at.id_penghuni
-                                 AND inv.periode_akhir IS NOT NULL AND inv.void_pada IS NULL
+                                 AND inv.periode_akhir IS NOT NULL AND inv.void_pada IS NULL${bukuBaru() ? ' AND inv.tanggal_pembayaran IS NOT NULL' : ''}
        GROUP BY at.id_penghuni, at.nama_lengkap, at.no_hp`
     );
     if (!rs.rows.length) return null;
@@ -215,10 +217,12 @@ async function loadTransaksi(): Promise<TransaksiRow[]> {
 
     const [incRows, expRows] = await Promise.all([
       db.execute(`SELECT tanggal, nama_transaksi, jumlah, keterangan FROM income_non_rent ORDER BY tanggal DESC`),
-      db.execute({
-        sql: `SELECT tanggal, keterangan, nominal FROM jurnal_transaksi WHERE keterangan NOT LIKE 'Pengakuan%' AND keterangan NOT LIKE 'Amortisasi bln-%' ORDER BY tanggal DESC LIMIT 500`,
-        args: []
-      })
+      bukuBaru()
+        ? transaksiBentukLama(db).then((rows) => ({ rows }))
+        : db.execute({
+            sql: `SELECT tanggal, keterangan, nominal FROM jurnal_transaksi WHERE keterangan NOT LIKE 'Pengakuan%' AND keterangan NOT LIKE 'Amortisasi bln-%' ORDER BY tanggal DESC LIMIT 500`,
+            args: []
+          })
     ]);
 
     const income: TransaksiRow[] = incRows.rows.map((r: any) => ({
@@ -229,12 +233,12 @@ async function loadTransaksi(): Promise<TransaksiRow[]> {
       keterangan: String(r.keterangan ?? '')
     }));
 
-    const expense: TransaksiRow[] = expRows.rows.map((r: any) => {
+    const expense: TransaksiRow[] = (expRows.rows as any[]).map((r: any) => {
       const ket = String(r.keterangan ?? '');
       return {
         tanggal: String(r.tanggal ?? ''),
         namaTx: ket,
-        jenisTx: /^(terima sewa|diskon sewa|pelunasan|pemasukan)/i.test(ket) ? 'Pendapatan' : 'Pengeluaran',
+        jenisTx: ('pendapatan' in r ? r.pendapatan : /^(terima sewa|diskon sewa|pelunasan|pemasukan)/i.test(ket)) ? 'Pendapatan' : 'Pengeluaran',
         jumlah: `Rp${Math.round(Number(r.nominal) || 0).toLocaleString('id-ID')}`,
         keterangan: ket
       };

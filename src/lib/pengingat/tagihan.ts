@@ -21,6 +21,8 @@ export interface BarisTagihan {
   jatuhTempo: string;
   /** Lama sewa invoice terakhir, dipakai untuk periode berikutnya. */
   bulan: number;
+  /** Sisa periode berikutnya yang sudah ditagih dan dicicil (buku baru). */
+  sisa?: number;
 }
 
 export interface Tagihan extends BarisTagihan {
@@ -77,6 +79,7 @@ export function susunDraft(t: Tagihan, rekening: Rekening): string {
     `🚪 Kamar : ${t.noKamar}${t.tipe ? ` (${t.tipe})` : ''}`,
     `📅 Jatuh tempo : ${awal}`,
     `🗓️ Periode sewa berikutnya : ${awal} s.d. ${formatTanggal(tambahBulan(t.jatuhTempo, t.bulan), false)}`,
+    ...(t.sisa ? [`💳 Sisa tagihan : Rp ${t.sisa.toLocaleString('id-ID')}`] : []),
     '',
     'Pembayaran dapat melalui:',
     barisRekening(rekening),

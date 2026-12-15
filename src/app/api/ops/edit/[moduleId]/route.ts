@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { modulLama } from '@/lib/modules/modul-lama';
+import { bilaSudahDiganti } from '@/lib/modules/sudah-diganti';
 import { getSessionUser } from '@/lib/core/auth';
 import { canAccess } from '@/lib/core/roles';
 import { listEntries, saveEntry, isEditable, isKoreksi, isVoidable, voidEntry } from '@/lib/modules/edit';
@@ -24,6 +26,7 @@ async function guard(moduleId: string) {
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ moduleId: string }> }) {
   const { moduleId } = await params;
+  { const mati = bilaSudahDiganti(modulLama(moduleId)); if (mati) return mati; }
   const g = await guard(moduleId);
   if (g.err) return g.err;
   try {
@@ -36,6 +39,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ mod
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ moduleId: string }> }) {
   const { moduleId } = await params;
+  { const mati = bilaSudahDiganti(modulLama(moduleId)); if (mati) return mati; }
   const g = await guard(moduleId);
   if (g.err) return g.err;
 

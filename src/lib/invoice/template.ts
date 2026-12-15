@@ -163,14 +163,14 @@ function blokVoid(alasan?: string): string {
   return `<div class="watermark" style="left:0;right:0;top:95mm;width:auto;opacity:1;text-align:center;transform:rotate(-20deg);font:700 26mm Arial,sans-serif;letter-spacing:2mm;color:rgba(200,30,30,.22);z-index:2;">DIBATALKAN</div>`;
 }
 
-function layout(o: { noInv: string; tanggal: string; kepada: string; items: string; note: string; rekap: string; voidAlasan?: string }): string {
+function layout(o: { noInv: string; tanggal: string; kepada: string; items: string; note: string; rekap: string; voidAlasan?: string; cap?: string; judul?: string }): string {
   return `<!DOCTYPE html>
 <html lang="id">
 <head><meta charset="UTF-8"><title>${esc(o.noInv)}</title><style>${gaya()}</style></head>
 <body>
   <div class="halaman">
     ${blokWatermark()}
-    ${blokVoid(o.voidAlasan)}
+    ${blokVoid(o.voidAlasan)}${o.cap ?? ''}
 
     <div class="kepala">
       <div>
@@ -181,7 +181,7 @@ function layout(o: { noInv: string; tanggal: string; kepada: string; items: stri
         <div class="telepon">${esc(TELEPON)}</div>
       </div>
       <div class="kanan">
-        <div class="serif judul">INVOICE</div>
+        <div class="serif judul">${o.judul ?? 'INVOICE'}</div>
         <div class="meta nilai">${esc(o.tanggal)}<br>${esc(o.noInv)}</div>
         <div class="serif label">Kepada:</div>
         ${o.kepada}
@@ -238,7 +238,11 @@ function blokRekap(subtotal: number | null, pajak: number | null, diskon: number
   );
 }
 
-export function renderInvoiceSewa(inv: InvoiceSewa, voidAlasan?: string): string {
+const capStatus = (teks: string) =>
+  `<div class="watermark" style="left:0;right:0;top:95mm;width:auto;opacity:1;text-align:center;transform:rotate(-20deg);font:700 22mm Arial,sans-serif;letter-spacing:2mm;color:rgba(200,120,30,.22);z-index:2;">${teks}</div>`;
+
+export function renderInvoiceSewa(inv: InvoiceSewa, voidAlasan?: string, bayar?: { dibayar: number; sisa: number }): string {
+  const belum = voidAlasan === undefined && !!bayar && bayar.sisa > 0;
   const bulan = Number(inv.jumlah_bulan) || 0;
 
   // Tiga baris ini SELALU tampil walau nilainya 0, mengikuti bentuk tetap desain.
@@ -250,9 +254,11 @@ export function renderInvoiceSewa(inv: InvoiceSewa, voidAlasan?: string): string
 
   const note =
     `Pembayaran sewa kamar nomor <span class="nilai">${esc(inv.no_kamar)}</span> untuk periode ` +
-    `<span class="nilai">${esc(tanggalId(inv.periode_awal))}</span> s.d. <span class="nilai">${esc(tanggalId(inv.periode_akhir))}</span>`;
+    `<span class="nilai">${esc(tanggalId(inv.periode_awal))}</span> s.d. <span class="nilai">${esc(tanggalId(inv.periode_akhir))}</span>` +
+    (belum ? `<br>Sudah dibayar <span class="nilai">${rp(bayar.dibayar)}</span>, sisa <span class="nilai">${rp(bayar.sisa)}</span>` : '');
 
   return layout({
+    cap: belum ? capStatus(bayar.dibayar > 0 ? 'CICILAN' : 'BELUM LUNAS') : '',
     noInv: inv.no_inv,
     tanggal: tanggalId(inv.tanggal_pembayaran),
     kepada: blokKepada(inv.nama, [`Nomor Kamar: ${inv.no_kamar}`]),
@@ -260,6 +266,18 @@ export function renderInvoiceSewa(inv: InvoiceSewa, voidAlasan?: string): string
     note,
     rekap: blokRekap(inv.subtotal, inv.pajak, inv.diskon, inv.grand_total),
     voidAlasan
+  });
+}
+
+export function renderKwitansi(inv: InvoiceSewa, k: { nomor: string; nominal: number; tanggal: string; sisa: number }): string {
+  return layout({
+    judul: 'KWITANSI',
+    noInv: k.nomor,
+    tanggal: tanggalId(k.tanggal),
+    kepada: blokKepada(inv.nama, [`Nomor Kamar: ${inv.no_kamar}`]),
+    items: barisItem({ nama: `Pembayaran invoice ${inv.no_inv}`, hargaUnit: rp(k.nominal), jumlah: '1', total: rp(k.nominal) }),
+    note: k.sisa > 0 ? `Sisa tagihan <span class="nilai">${rp(k.sisa)}</span>` : 'Tagihan sudah lunas',
+    rekap: blokRekap(k.nominal, 0, 0, k.nominal)
   });
 }
 

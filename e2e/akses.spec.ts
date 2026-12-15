@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { canAccess, ROLES, type Role } from '../src/lib/core/roles';
 import { MODULES } from '../src/lib/modules/registry';
+import { MODUL_LAMA } from '../src/lib/modules/modul-lama';
 import { bolehBukaBerkas } from '../src/lib/core/akses-berkas';
 
 const OPS: Role[] = ROLES.filter((r) => r !== 'pengawas');
@@ -10,6 +11,8 @@ test.describe('modul Ops per peran (halaman)', () => {
   for (const peran of OPS) {
     test(peran, async ({ request }) => {
       for (const m of MODULES) {
+        // Buku baru: modul lama dialihkan ke menu Keuangan (diuji di keuangan.spec).
+        if (process.env.E2E_BUKU_BARU !== '' && MODUL_LAMA.includes(m.id)) continue;
         const res = await request.get(`/ops/m/${m.id}`, hdr(peran));
         expect(res.status(), `${peran} ${m.id}`).toBe(200);
         const ditolak = (await res.text()).includes('Tidak punya akses');

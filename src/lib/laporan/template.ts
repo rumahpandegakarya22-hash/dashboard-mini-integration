@@ -155,14 +155,34 @@ export function htmlNeraca(report: NeracaTable, periode: string, by: string): st
   return halaman('Laporan Posisi Keuangan (Neraca)', periode, isiNeraca(report), by);
 }
 
+export function htmlPerubahanEkuitas(report: LaporanTable, periode: string, by: string): string {
+  return halaman('Laporan Perubahan Ekuitas', periode, tabelBaris(report), by);
+}
+
+const escHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+function isiCalk(calk: { kebijakan: string; rincian: LaporanTable[] }): string {
+  const rincian = calk.rincian.map((r) => `<h3>${escHtml(r.judul)}</h3>${tabelBaris({ ...r, baris: r.baris.map((b) => ({ ...b, label: escHtml(b.label) })) })}`).join('');
+  return `<h3>Kebijakan akuntansi</h3><p style="font-size:9.5pt;white-space:pre-wrap">${escHtml(calk.kebijakan)}</p>${rincian}`;
+}
+
+export function htmlCalk(calk: { kebijakan: string; rincian: LaporanTable[] }, periode: string, by: string): string {
+  return halaman('Catatan atas Laporan Keuangan', periode, isiCalk(calk), by);
+}
+
 /** Arus Kas + Laba Rugi + Neraca dalam satu file, satu laporan per halaman. */
 export function htmlKeuanganLengkap(
   ak: LaporanTable, lr: LaporanTable, neraca: NeracaTable, periode: string, by: string,
+  tambahan?: { ekuitas: LaporanTable; calk: { kebijakan: string; rincian: LaporanTable[] } },
 ): string {
   const sambung = '<div style="page-break-after:always"></div>';
   return dokumen([
     blokHalaman('Laporan Arus Kas', periode, tabelBaris(ak), by),
     blokHalaman('Laporan Laba Rugi', periode, tabelBaris(lr), by),
     blokHalaman('Laporan Posisi Keuangan (Neraca)', periode, isiNeraca(neraca), by),
+    ...(tambahan ? [
+      blokHalaman('Laporan Perubahan Ekuitas', periode, tabelBaris(tambahan.ekuitas), by),
+      blokHalaman('Catatan atas Laporan Keuangan', periode, isiCalk(tambahan.calk), by),
+    ] : []),
   ].join(sambung));
 }
