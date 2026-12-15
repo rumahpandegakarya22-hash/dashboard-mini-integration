@@ -17,6 +17,7 @@ export default function DaftarTransaksi({ transaksi, akun, owner, onBatal }: {
 }) {
   const [galat, setGalat] = useState('');
   const [sibuk, setSibuk] = useState('');
+  const [tampil, setTampil] = useState(50);
 
   async function batalkan(t: TransaksiBuku, isi: Omit<IsiAwal, 'kunci'> | null) {
     const alasan = window.prompt('Alasan pembatalan?')?.trim();
@@ -51,7 +52,7 @@ export default function DaftarTransaksi({ transaksi, akun, owner, onBatal }: {
           <thead><tr><th>Tanggal</th><th>Keterangan</th><th>Nominal</th><th>Sumber dana</th><th>Lampiran</th><th>Aksi</th></tr></thead>
           <tbody>
             {transaksi.length === 0 && <tr><td colSpan={6} className="muted">Belum ada transaksi.</td></tr>}
-            {[...transaksi].reverse().map((t) => {
+            {[...transaksi].reverse().slice(0, tampil).map((t) => {
               const input = t.dibatalkan || t.membalikId || (t.jenis === 'saldo_awal' && !owner) ? null : inputDariBaris(t.jenis, t.baris.map((b) => ({ akun: b.akun, debit: b.debit, kredit: b.kredit })));
               return (
                 <tr key={t.id}>
@@ -78,6 +79,11 @@ export default function DaftarTransaksi({ transaksi, akun, owner, onBatal }: {
           </tbody>
         </table>
       </div>
+      {transaksi.length > tampil && (
+        <button type="button" className="btn secondary" style={{ display: 'block', margin: '14px auto 0' }} onClick={() => setTampil((n) => n + 50)}>
+          Tampilkan 50 berikutnya ({transaksi.length - tampil} lagi)
+        </button>
+      )}
     </section>
   );
 }

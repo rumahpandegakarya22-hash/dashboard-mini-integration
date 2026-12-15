@@ -35,3 +35,14 @@ test('jurnal umum memuat baris dan tanda dibatalkan', async () => {
   assert.deepEqual(j.map((t) => [t.id, t.dibatalkan, t.membalikId]), [['listrik', true, null], ['laundry', false, null], ['BALIK-listrik', false, 'listrik']]);
   assert.deepEqual(j[0].baris, [{ akun: 5001, nama: 'Beban Listrik', debit: 300, kredit: 0 }, { akun: 1002, nama: 'Bank Operasional', debit: 0, kredit: 300 }]);
 });
+
+test('jurnal umum: halaman memotong per transaksi dan filter menyembunyikan jurnal otomatis', async () => {
+  const db = await siap();
+  await db.execute("INSERT INTO akt_transaksi (id, tanggal, jenis, keterangan, lampiran_id, dibuat_oleh, sumber) VALUES ('susut-1', '2026-12-03', 'susut', 'Penyusutan', NULL, 'sistem', 'sistem')");
+  await db.execute("INSERT INTO akt_jurnal (transaksi_id, akun_kode, debit, kredit) VALUES ('susut-1', 5007, 10, 0), ('susut-1', 1594, 0, 10)");
+  assert.deepEqual((await jurnalUmum(db, { ...desember, batas: 2, mulai: 0 })).map((t) => t.id), ['listrik', 'laundry']);
+  assert.deepEqual((await jurnalUmum(db, { ...desember, batas: 2, mulai: 2 })).map((t) => t.id), ['susut-1']);
+  const manual = await jurnalUmum(db, { ...desember, tanpaOtomatis: true });
+  assert.deepEqual(manual.map((t) => t.id), ['listrik', 'laundry']);
+  assert.equal(manual[0].baris.length, 2);
+});

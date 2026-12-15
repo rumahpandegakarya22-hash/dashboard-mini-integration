@@ -10,7 +10,7 @@ import { minta } from './KeuanganPanel';
 
 type Lihat = 'jurnal' | 'besar' | 'neraca';
 type Data =
-  | { lihat: 'jurnal'; transaksi: TransaksiBuku[] }
+  | { lihat: 'jurnal'; transaksi: TransaksiBuku[]; adaLagi: boolean }
   | ({ lihat: 'besar' } & Awaited<ReturnType<typeof bukuBesar>>)
   | ({ lihat: 'neraca' } & Awaited<ReturnType<typeof neracaSaldo>>);
 
@@ -21,16 +21,31 @@ export default function BukuPanel({ akun, dari, sampai }: { akun: Akun[]; dari: 
   const [kode, setKode] = useState('');
   const [data, setData] = useState<Data | null>(null);
   const [galat, setGalat] = useState('');
+  const [otomatis, setOtomatis] = useState(true);
+  const [lagi, setLagi] = useState(false);
 
   useEffect(() => {
     let batal = false;
     setData(null); setGalat('');
     if (lihat === 'besar' && !kode) return;
-    minta<object>(`/api/ops/keuangan/buku?lihat=${lihat}&dari=${dari}&sampai=${sampai}&akun=${kode}`)
+    minta<object>(`/api/ops/keuangan/buku?lihat=${lihat}&dari=${dari}&sampai=${sampai}&akun=${kode}&otomatis=${otomatis ? 1 : 0}`)
       .then((r) => { if (!batal) setData({ ...r, lihat } as Data); })
       .catch((e: Error) => { if (!batal) setGalat(e.message); });
     return () => { batal = true; };
-  }, [lihat, kode, dari, sampai]);
+  }, [lihat, kode, dari, sampai, otomatis]);
+
+  async function muatLagi() {
+    if (data?.lihat !== 'jurnal' || lagi) return;
+    setLagi(true); setGalat('');
+    try {
+      const r = await minta<{ transaksi: TransaksiBuku[]; adaLagi: boolean }>(`/api/ops/keuangan/buku?lihat=jurnal&dari=${dari}&sampai=${sampai}&otomatis=${otomatis ? 1 : 0}&mulai=${data.transaksi.length}`);
+      setData({ lihat: 'jurnal', transaksi: [...data.transaksi, ...r.transaksi], adaLagi: r.adaLagi });
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : 'Gagal memuat.');
+    } finally {
+      setLagi(false);
+    }
+  }
 
   return (
     <section className="card form-col">
@@ -39,6 +54,13 @@ export default function BukuPanel({ akun, dari, sampai }: { akun: Akun[]; dari: 
           <button key={k} type="button" aria-pressed={lihat === k} onClick={() => setLihat(k)}>{label}</button>
         ))}
       </div>
+
+      {lihat === 'jurnal' && (
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44 }}>
+          <input type="checkbox" style={{ width: 20, height: 20, minHeight: 0, flex: 'none' }} checked={otomatis} onChange={(e) => setOtomatis(e.target.checked)} />
+          Tampilkan jurnal otomatis (pengakuan pendapatan, penyusutan, pemakaian stok)
+        </label>
+      )}
 
       {lihat === 'besar' && (
         <div className="field">
@@ -92,6 +114,11 @@ export default function BukuPanel({ akun, dari, sampai }: { akun: Akun[]; dari: 
             )}
           </table>
         </div>
+      )}
+      {data?.lihat === 'jurnal' && data.adaLagi && (
+        <button type="button" className="btn secondary" style={{ alignSelf: 'center' }} disabled={lagi} onClick={() => void muatLagi()}>
+          {lagi ? 'Memuat…' : 'Muat 50 transaksi berikutnya'}
+        </button>
       )}
     </section>
   );

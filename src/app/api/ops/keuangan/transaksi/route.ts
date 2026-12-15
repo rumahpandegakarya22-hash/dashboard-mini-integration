@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
   if (!TANGGAL.test(dari) || !TANGGAL.test(sampai)) return NextResponse.json({ error: 'Rentang tanggal tidak valid.' }, { status: 400 });
   try {
     const db = turso();
-    return NextResponse.json({ transaksi: await jurnalUmum(db, { dari, sampai }), akun: await listAkun(db) });
+    return NextResponse.json({ transaksi: await jurnalUmum(db, { dari, sampai, tanpaOtomatis: true }), akun: await listAkun(db) });
   } catch (e) {
     return balasanGalat(e);
   }
