@@ -23,7 +23,9 @@ export async function dumpSql(client: Client, nama: string): Promise<{ sql: stri
   for (const r of schema.rows) if (r.type === 'table') out.push(`${String(r.sql).trim()};`);
   let baris = 0;
   for (const { name } of tabelRows) {
-    const res = await client.execute(`SELECT * FROM "${name}"`);
+    // Kolom hitungan (GENERATED) tidak boleh di-INSERT; kalau ikut, backup gagal dipulihkan.
+    const kolom = await client.execute({ sql: 'SELECT name FROM pragma_table_xinfo(?) WHERE hidden = 0', args: [String(name)] });
+    const res = await client.execute(`SELECT ${kolom.rows.map((k) => `"${k.name}"`).join(', ')} FROM "${name}"`);
     if (!res.rows.length) continue;
     const cols = res.columns.map((c) => `"${c}"`).join(', ');
     for (const row of res.rows) {

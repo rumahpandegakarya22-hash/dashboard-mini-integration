@@ -1,11 +1,11 @@
 /* Bukti bayar unggahan penghuni → pembayaran tagihan invoice-nya (buku baru). */
 import type { Client } from '@libsql/client';
 import { AkuntansiError } from './posting';
-import { terimaPembayaran } from './tagihan';
+import { terimaPembayaran, type Cicil } from './tagihan';
 
 export async function bayarDariBukti(
   db: Client,
-  p: { idBukti: string; akun: string; nominal?: number; oleh: string; hariIni: string }
+  p: { idBukti: string; akun: string; nominal?: number; jadwal?: Cicil[]; oleh: string; hariIni: string }
 ): Promise<{ pesan: string; noInv?: string; transaksiId?: string }> {
   const b = (await db.execute({
     sql: `SELECT p.invoice_dp_id, p.file_url, date(p.created_at) AS tanggal, t.tagihan_id, t.nomor, t.sisa
@@ -28,7 +28,7 @@ export async function bayarDariBukti(
   const r = await terimaPembayaran(db, {
     id, tagihanId: Number(b.tagihan_id), kas: Number(kas.kode), nominal,
     tanggal: b.tanggal && String(b.tanggal) < p.hariIni ? String(b.tanggal) : p.hariIni,
-    lampiranId: String(b.file_url), oleh: p.oleh, hariIni: p.hariIni
+    lampiranId: String(b.file_url), oleh: p.oleh, hariIni: p.hariIni, jadwal: p.jadwal
   });
   return {
     pesan: `Pembayaran ${b.nomor} tercatat${r.sisa ? `, sisa Rp${r.sisa.toLocaleString('id-ID')}` : ', invoice lunas'}.`,

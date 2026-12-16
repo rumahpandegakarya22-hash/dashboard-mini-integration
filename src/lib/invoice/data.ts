@@ -24,6 +24,13 @@ export type InvoiceSewa = {
   grand_total: number | null;
 };
 
+/** Tagihan di luar sewa (listrik, selisih kamar, lain-lain), dicetak dengan template yang sama. */
+export type InvoiceTagihan = {
+  no_inv: string; id_penghuni: string; nama: string; email: string | null; no_kamar: string;
+  jenis: string; keterangan: string; tanggal: string; periode_awal: string | null; periode_akhir: string | null;
+  subtotal: number; diskon: number; pajak: number; grand_total: number;
+};
+
 export type InvoiceDp = {
   no_inv: string;
   id_penghuni: string | null;
@@ -56,6 +63,21 @@ export async function getInvoiceSewa(noInv: string): Promise<InvoiceSewa | null>
     args: [noInv]
   });
   return (res.rows[0] as unknown as InvoiceSewa) ?? null;
+}
+
+export async function getInvoiceTagihan(nomor: string): Promise<InvoiceTagihan | null> {
+  const res = await turso().execute({
+    sql: `SELECT g.nomor AS no_inv, g.id_penghuni, o.nama, o.no_kamar, g.jenis, COALESCE(g.keterangan, '') AS keterangan,
+                 g.periode_awal, g.periode_akhir, g.bruto AS subtotal, g.diskon, g.pajak, g.total AS grand_total,
+                 COALESCE((SELECT MAX(x.tanggal) FROM akt_alokasi a JOIN akt_transaksi x ON x.id = a.transaksi_id
+                           WHERE a.tagihan_id = g.id), t.tanggal) AS tanggal,
+                 COALESCE((SELECT email FROM active_tenant WHERE id_penghuni = g.id_penghuni),
+                          (SELECT email FROM invoice_sewa WHERE id_penghuni = g.id_penghuni ORDER BY id DESC LIMIT 1)) AS email
+          FROM akt_tagihan g JOIN akt_transaksi t ON t.id = g.transaksi_id
+          JOIN occupancy_history o ON o.id_penghuni = g.id_penghuni WHERE g.nomor = ?`,
+    args: [nomor]
+  });
+  return (res.rows[0] as unknown as InvoiceTagihan) ?? null;
 }
 
 export async function getInvoiceDp(noInv: string): Promise<InvoiceDp | null> {

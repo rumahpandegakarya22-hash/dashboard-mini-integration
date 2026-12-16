@@ -26,7 +26,7 @@ export async function bacaTagihan(db: Client): Promise<BarisTagihan[]> {
       ORDER BY date(periode_akhir) DESC, id DESC LIMIT 1
     )
     LEFT JOIN kamar k ON k.id_kamar = a.kamar_id`);
-  return rs.rows.map((r) => ({
+  const sewa: BarisTagihan[] = rs.rows.map((r) => ({
     idPenghuni: String(r.id_penghuni),
     nama: String(r.nama_lengkap ?? ''),
     panggilan: String(r.nama_panggilan ?? '').trim(),
@@ -37,6 +37,35 @@ export async function bacaTagihan(db: Client): Promise<BarisTagihan[]> {
     bulan: Number(r.jumlah_bulan) > 0 ? Number(r.jumlah_bulan) : 1,
     ...(Number(r.sisa) > 0 ? { sisa: Number(r.sisa) } : {})
   }));
+  if (!bukuBaru()) return sewa;
+
+  // Tagihan yang dicicil punya jatuh temponya sendiri, apa pun jenisnya.
+  const c = await db.execute(`
+    SELECT a.id_penghuni, a.nama_lengkap, a.nama_panggilan, a.no_kamar, a.no_hp, k.tipe_kamar AS tipe,
+           s.nomor, s.sisa, s.jenis, s.periode_akhir, s.jatuh_tempo_cicilan AS jatuh_tempo, s.nominal_cicilan
+    FROM active_tenant a
+    JOIN akt_tagihan_saldo s ON s.id_penghuni = a.id_penghuni
+    LEFT JOIN kamar k ON k.id_kamar = a.kamar_id
+    WHERE s.void_pada IS NULL AND s.sisa > 0 AND date(s.jatuh_tempo_cicilan) IS NOT NULL`);
+  const cicilan: BarisTagihan[] = c.rows.map((r) => ({
+    idPenghuni: String(r.id_penghuni),
+    nama: String(r.nama_lengkap ?? ''),
+    panggilan: String(r.nama_panggilan ?? '').trim(),
+    noKamar: String(r.no_kamar ?? ''),
+    tipe: String(r.tipe ?? ''),
+    noHp: String(r.no_hp ?? ''),
+    jatuhTempo: String(r.jatuh_tempo),
+    bulan: 1,
+    sisa: Number(r.sisa),
+    cicilan: String(r.nomor),
+    ...(Number(r.nominal_cicilan) > 0 ? { nominalCicilan: Number(r.nominal_cicilan) } : {})
+  }));
+  // Periode sewa berikutnya yang sedang dicicil ditagih lewat jadwal cicilannya, bukan sebagai sewa yang habis.
+  const dicicil = c.rows.filter((r) => r.jenis === 'sewa');
+  return [
+    ...sewa.filter((b) => !dicicil.some((r) => String(r.id_penghuni) === b.idPenghuni && String(r.periode_akhir) > b.jatuhTempo)),
+    ...cicilan
+  ];
 }
 
 /** Selalu baca dari DB: cache memori per instance serverless bisa menyajikan rekening lama. */

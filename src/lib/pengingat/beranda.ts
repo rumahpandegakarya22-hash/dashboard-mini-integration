@@ -2,7 +2,7 @@ import type { KartuTagihan } from '@/components/PengingatTagihan';
 import { turso } from '@/lib/core/turso';
 import { fmtTanggal, hariIniIso } from '@/lib/format-tanggal';
 import { bacaRekening, bacaTagihan } from './db';
-import { URUTAN_TAHAP, keterangan, nomorWa, susunDaftar, susunDraft, type Tahap } from './tagihan';
+import { URUTAN_TAHAP, idPengingat, keterangan, nomorWa, susunDaftar, susunDraft, type Tahap } from './tagihan';
 
 /** null = gagal dibaca; beranda tetap tampil. */
 export async function muatKartuTagihan(): Promise<Record<Tahap, KartuTagihan[]> | null> {
@@ -13,7 +13,8 @@ export async function muatKartuTagihan(): Promise<Record<Tahap, KartuTagihan[]> 
       URUTAN_TAHAP.map((tahap) => [
         tahap,
         daftar[tahap].map((t) => ({
-          id: t.idPenghuni,
+          id: idPengingat(t),
+          cicilan: t.cicilan,
           nama: t.nama,
           noKamar: t.noKamar,
           tipe: t.tipe,

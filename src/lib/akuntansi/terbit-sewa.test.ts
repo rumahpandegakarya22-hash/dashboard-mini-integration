@@ -19,15 +19,28 @@ async function siap(): Promise<Client> {
 }
 const invoice = async (db: Client) => (await db.execute('SELECT no_inv, tanggal_pembayaran AS t FROM invoice_sewa ORDER BY id')).rows;
 
-test('terbit tanpa bayar: belum lunas, periode berikutnya maju, tumpang tindih ditolak', async () => {
+const cicil = (id: string) => ({
+  id, kas: 1002, nominal: 400_000, lampiranId: 'f',
+  jadwal: [{ nominal: 400_000, jatuhTempo: '2026-12-10' }, { nominal: 600_000, jatuhTempo: '2027-01-10' }]
+});
+
+test('terbit tanpa pembayaran atau cicilan tanpa jadwal ditolak tanpa menyisakan apa pun', async () => {
+  const db = await siap();
+  await assert.rejects(terbitSewa(db, raw(), P), /bersama pembayaran/);
+  await assert.rejects(terbitSewa(db, raw(), { ...P, bayar: { id: 'b0', kas: 1002, nominal: 400_000, lampiranId: 'f' } }), /jadwal cicilan/);
+  assert.equal((await invoice(db)).length, 0);
+  assert.equal((await saldoTagihan(db)).length, 0);
+});
+
+test('cicilan: belum lunas, periode berikutnya maju, tumpang tindih ditolak', async () => {
   const db = await siap();
   assert.equal(await periodeBerikutnya(db, 'P1'), null);
-  const r = await terbitSewa(db, raw(), P);
-  assert.equal(r.sisa, 1_000_000);
+  const r = await terbitSewa(db, raw(), { ...P, bayar: cicil('c1') });
+  assert.equal(r.sisa, 600_000);
   assert.equal((await invoice(db))[0].t, null);
   assert.equal(await periodeBerikutnya(db, 'P1'), '2027-01-01');
-  await assert.rejects(terbitSewa(db, raw({ noInv: 'INV/2', periodeAwal: '2026-12-15', periodeAkhir: '2027-01-15' }), P), /tumpang tindih/);
-  await terbitSewa(db, raw({ noInv: 'INV/3', periodeAwal: '2027-01-01', periodeAkhir: '2027-02-01' }), P);
+  await assert.rejects(terbitSewa(db, raw({ noInv: 'INV/2', periodeAwal: '2026-12-15', periodeAkhir: '2027-01-15' }), { ...P, bayar: cicil('c2') }), /tumpang tindih/);
+  await terbitSewa(db, raw({ noInv: 'INV/3', periodeAwal: '2027-01-01', periodeAkhir: '2027-02-01' }), { ...P, bayar: cicil('c3') });
 });
 
 test('bayar penuh langsung lunas; bayar di atas total tidak menerbitkan apa pun', async () => {
@@ -44,8 +57,8 @@ test('DP yang dipilih ditautkan lalu dipotong', async () => {
   await catatDp(db, { noInv: 'DP/1', nama: 'Uji', email: '', noKamar: 'A1', tipe: 'A', hargaKamar: 1_000_000, subtotal: 500_000, diskon: 0, pajak: 0, grandTotal: 500_000 },
     { oleh: 'u', tanggal: '2026-12-01', kas: 1002, lampiranId: 'f' });
   assert.equal(await saldoAkun(db, 2004), 500_000);
-  const r = await terbitSewa(db, raw(), { ...P, dp: 'DP/1' });
-  assert.equal(r.sisa, 500_000);
-  assert.equal((await saldoTagihan(db))[0].dibayar, 500_000);
+  const r = await terbitSewa(db, raw(), { ...P, dp: 'DP/1', bayar: { id: 'b1', kas: 1002, nominal: 500_000, lampiranId: 'f' } });
+  assert.equal(r.sisa, 0);
+  assert.equal((await saldoTagihan(db))[0].dibayar, 1_000_000);
   assert.equal(await saldoAkun(db, 2004), 0);
 });

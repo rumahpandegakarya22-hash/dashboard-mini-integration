@@ -77,3 +77,27 @@ test('migrasi: tidak menyemai rekening dan tidak menimpa isi yang ada', async ()
   await db.executeMultiple(fs.readFileSync('db/schema/039_pengingat_tagihan.sql', 'utf8'));
   assert.deepEqual((await bacaRekening(db)).rekening, { bank: 'Bank X', nomor: '123', atasNama: 'Uji' });
 });
+
+test('buku baru: cicilan jadi pengingat sendiri, dan pengingat sewa untuk periode yang dicicil dihilangkan', async () => {
+  const db = await dbUji();
+  await db.execute(`CREATE TABLE akt_tagihan_saldo (nomor TEXT, id_penghuni TEXT, jenis TEXT, periode_akhir TEXT, void_pada TEXT,
+    dibayar INTEGER, sisa INTEGER, jatuh_tempo_cicilan TEXT, nominal_cicilan INTEGER)`);
+  await penghuni(db, 1);
+  await penghuni(db, 2);
+  await invoice(db, 'P1', '2026-11-30');
+  await db.execute(`INSERT INTO akt_tagihan_saldo VALUES
+    ('INV-2', 'P1', 'sewa', '2026-12-30', NULL, 400000, 600000, '2026-12-05', 200000),
+    ('LSTR-1', 'P2', 'tambahan', NULL, NULL, 10000, 40000, '2026-12-07', NULL),
+    ('LUNAS', 'P2', 'tambahan', NULL, NULL, 50000, 0, '2026-12-07', NULL),
+    ('BATAL', 'P2', 'tambahan', NULL, '2026-12-01', 0, 50000, '2026-12-07', NULL)`);
+  process.env.BUKU_BARU = '1';
+  try {
+    const hasil = await bacaTagihan(db);
+    assert.deepEqual(hasil.map((b) => [b.idPenghuni, b.cicilan, b.jatuhTempo, b.sisa, b.nominalCicilan ?? null]).sort(), [
+      ['P1', 'INV-2', '2026-12-05', 600000, 200000],
+      ['P2', 'LSTR-1', '2026-12-07', 40000, null]
+    ]);
+  } finally {
+    delete process.env.BUKU_BARU;
+  }
+});

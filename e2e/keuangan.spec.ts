@@ -163,9 +163,21 @@ test('admin menerbitkan sewa lalu mencicil sampai lunas', async ({ page }) => {
   await page.getByRole('button', { name: 'Hitung' }).click();
   await expect(page.locator('dl.card dt', { hasText: 'Grand Total' })).toBeVisible();
   await expect(page.locator('dl.card dd').last()).toHaveText('Rp1.500.000');
-  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+  // Tagihan hanya dibuat bersama pembayarannya.
+  await expect(page.getByLabel('Pembayaran').locator('option')).toHaveText(['Pilih…', 'Lunas', 'Cicil']);
+  await page.getByLabel('Pembayaran').selectOption('cicil');
+  await page.getByLabel('Uang diterima (cicilan 1)').fill('500000');
+  await expect(page.getByLabel('Nominal cicilan 2')).toHaveValue('1.000.000');
+  await page.getByLabel('Nominal cicilan 2').fill('900000');
+  const terbit = page.getByRole('button', { name: 'Simpan', exact: true });
+  await page.getByLabel('Masuk ke').selectOption({ label: 'Bank Operasional' });
+  await page.locator('#tgh-lampiran').setInputFiles({ name: 'bukti.png', mimeType: 'image/png', buffer: PNG });
+  await expect(terbit).toBeDisabled();
+  await page.getByLabel('Nominal cicilan 2').fill('1000000');
+  await terbit.click();
   const baris = page.getByRole('row').filter({ hasText: 'INV/99/TDU' });
-  await expect(baris).toContainText('Belum lunas');
+  await expect(baris).toContainText('Cicilan berikutnya');
+  await expect(baris).toContainText('Rp1.000.000');
 
   const bayar = async (nominal: string) => {
     await baris.getByRole('button', { name: 'Bayar', exact: true }).click();
@@ -175,15 +187,54 @@ test('admin menerbitkan sewa lalu mencicil sampai lunas', async ({ page }) => {
   };
   const simpan = page.getByRole('button', { name: 'Simpan pembayaran' });
   await bayar('2000000');
-  await expect(page.getByText('Melebihi sisa tagihan Rp1.500.000.')).toBeVisible();
+  await expect(page.getByText('Melebihi sisa tagihan Rp1.000.000.')).toBeVisible();
   await expect(simpan).toBeDisabled();
-  await page.getByLabel('Nominal dibayar').fill('500000');
-  await simpan.click();
-  await expect(baris).toContainText('Cicilan');
-  await expect(baris).toContainText('Rp1.000.000');
   await bayar('1000000');
   await simpan.click();
   await expect(baris).toContainText('Lunas');
+});
+
+test('listrik langsung lunas, dan sewa dicicil sekali simpan dengan jadwal cicilan', async ({ page }) => {
+  test.skip(process.env.E2E_BUKU_BARU === '');
+  await bukaSebagai(page, 'admin');
+  const pilihPenghuni = async () => {
+    const pilihan = page.getByLabel('Penghuni').locator('option', { hasText: 'Penghuni Tagihan' });
+    await page.getByLabel('Penghuni').selectOption((await pilihan.getAttribute('value'))!);
+  };
+  const unggah = async () => {
+    await page.getByLabel('Masuk ke').selectOption({ label: 'Bank Operasional' });
+    await page.locator('#tgh-lampiran').setInputFiles({ name: 'bukti.png', mimeType: 'image/png', buffer: PNG });
+  };
+  const simpan = page.getByRole('button', { name: 'Simpan', exact: true });
+
+  await page.getByLabel('Yang dicatat').selectOption('lain');
+  await pilihPenghuni();
+  await page.getByLabel('Jenis tagihan').selectOption('listrik');
+  await page.getByLabel('Nominal').fill('40000');
+  await page.getByLabel('Keterangan').fill('Listrik lunas');
+  await expect(simpan).toBeDisabled();
+  await page.getByLabel('Pembayaran').selectOption('lunas');
+  await unggah();
+  await simpan.click();
+  await expect(page.getByRole('row').filter({ hasText: 'Listrik lunas' })).toContainText('Lunas');
+
+  await page.getByLabel('Yang dicatat').selectOption('sewa');
+  await pilihPenghuni();
+  await page.getByLabel('Lama sewa').selectOption('1');
+  await page.getByRole('button', { name: 'Hitung' }).click();
+  await expect(page.locator('dl.card dd').last()).toHaveText('Rp1.500.000');
+  await page.getByLabel('Pembayaran').selectOption('cicil');
+  await unggah();
+  await expect(simpan).toBeDisabled();
+  await page.getByLabel('Uang diterima (cicilan 1)').fill('1000000');
+  await page.getByLabel('Jumlah cicilan').selectOption('3');
+  await expect(page.getByLabel('Nominal cicilan 2')).toHaveValue('250.000');
+  await page.getByLabel('Nominal cicilan 2').fill('300000');
+  await expect(page.getByLabel('Nominal cicilan 3')).toHaveValue('200.000');
+  await simpan.click();
+  const baris = page.getByRole('row').filter({ hasText: 'Cicilan berikutnya' }).filter({ hasText: 'Rp1.500.000' });
+  await expect(baris).toContainText('Rp500.000');
+  await expect(baris).toContainText('Rp300.000');
 });
 
 test('tagihan ditolak untuk peran lain', async ({ request }) => {
@@ -193,6 +244,42 @@ test('tagihan ditolak untuk peran lain', async ({ request }) => {
 
 /* Jalur buku lama tidak punya nota pembelian. */
 const bukuLama = process.env.E2E_BUKU_BARU === '';
+
+test('listrik tambahan dan selisih kamar dibayar dengan satu transfer', async ({ page }) => {
+  test.skip(bukuLama);
+  await bukaSebagai(page, 'admin');
+  const terbitkan = async (jenis: string, nominal: string, isi: () => Promise<void>) => {
+    await page.getByLabel('Yang dicatat').selectOption('lain');
+    const pilihan = page.getByLabel('Penghuni').locator('option', { hasText: 'Penghuni Tagihan' });
+    await page.getByLabel('Penghuni').selectOption((await pilihan.getAttribute('value'))!);
+    await page.getByLabel('Jenis tagihan').selectOption(jenis);
+    await page.getByLabel(jenis === 'selisih_kamar' ? 'Total selisih' : 'Nominal').fill(nominal);
+    await isi();
+    await page.getByLabel('Pembayaran').selectOption('cicil');
+    await page.getByLabel('Uang diterima (cicilan 1)').fill('25000');
+    await page.getByLabel('Masuk ke').selectOption({ label: 'Bank Operasional' });
+    await page.locator('#tgh-lampiran').setInputFiles({ name: 'bukti.png', mimeType: 'image/png', buffer: PNG });
+    await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Tersimpan' })).toBeVisible();
+  };
+  await terbitkan('listrik', '75000', async () => { await page.getByLabel('Keterangan').fill('Listrik uji'); });
+  await terbitkan('selisih_kamar', '600000', async () => {
+    await page.getByLabel('Dibagi ke').selectOption('3');
+    await expect(page.getByText('Sekitar Rp200.000 per bulan.')).toBeVisible();
+  });
+  const listrik = page.getByRole('row').filter({ hasText: 'Listrik uji' });
+  const selisih = page.getByRole('row').filter({ hasText: 'Selisih pindah kamar' });
+  await listrik.getByRole('button', { name: 'Bayar', exact: true }).click();
+  await page.getByRole('checkbox', { name: /Selisih pindah kamar/ }).check();
+  await expect(page.getByText('Terima Rp625.000.')).toBeVisible();
+  await page.getByLabel('Masuk ke').selectOption({ label: 'Bank Operasional' });
+  await page.locator('#byr-lampiran').setInputFiles({ name: 'bukti.png', mimeType: 'image/png', buffer: PNG });
+  const axe = await new AxeBuilder({ page }).include('form.card fieldset').analyze();
+  expect(axe.violations).toEqual([]);
+  await page.getByRole('button', { name: 'Simpan pembayaran' }).click();
+  await expect(listrik).toContainText('Lunas');
+  await expect(selisih).toContainText('Lunas');
+});
 
 test('menu Keuangan baru tidak aktif selama BUKU_BARU kosong', async ({ page, request }) => {
   test.skip(!bukuLama);

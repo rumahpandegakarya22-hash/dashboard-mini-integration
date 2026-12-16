@@ -1,7 +1,7 @@
 /* Sewa dan DP dari hitungan Invoice Generator ke invoice_sewa/invoice_dp + buku baru. */
 import type { Client } from '@libsql/client';
 import { AkuntansiError, dalamTransaksi } from './posting';
-import { cekUang, saldoTagihan, terbitTagihan, terimaPembayaran } from './tagihan';
+import { cekJadwal, cekUang, saldoTagihan, terbitTagihan, terimaPembayaran, type Cicil } from './tagihan';
 import { potongDp, terimaDp } from './titipan';
 
 export interface RawSewa {
@@ -22,7 +22,7 @@ export async function periodeBerikutnya(db: Client, idPenghuni: string): Promise
 export async function terbitSewa(
   db: Client,
   raw: RawSewa,
-  p: { idPenghuni: string; oleh: string; tanggal: string; hariIni: string; dp?: string; bayar?: { id: string; kas: number; nominal: number; lampiranId: string } }
+  p: { idPenghuni: string; oleh: string; tanggal: string; hariIni: string; dp?: string; bayar?: { id: string; kas: number; nominal: number; lampiranId: string; jadwal?: Cicil[] } }
 ): Promise<{ tagihanId: number; sisa: number }> {
   const tagihanId = await dalamTransaksi(db, async (tx) => {
     const bentrok = await tx.execute({
@@ -61,6 +61,14 @@ export async function terbitSewa(
       if (!r.rowsAffected) tolak('DP tidak ditemukan atau milik penghuni lain.');
     }
     await potongDp(tx, { tagihanId: id, idPenghuni: p.idPenghuni, tanggal: p.tanggal, oleh: p.oleh });
+    // Aturan pemilik: tagihan hanya terbit bersama pembayarannya (lunas atau cicilan berjadwal), kecuali DP sudah menutupnya.
+    // Diperiksa sesudah DP dipotong dan masih di transaksi ini, jadi yang salah membatalkan penerbitan.
+    const sisa = Number((await tx.execute({ sql: 'SELECT sisa FROM akt_tagihan_saldo WHERE tagihan_id = ?', args: [id] })).rows[0].sisa);
+    if (sisa > 0) {
+      if (!p.bayar) tolak('Isi pembayarannya: tagihan hanya dibuat bersama pembayaran.');
+      else if (p.bayar.jadwal) cekJadwal(p.bayar.jadwal, sisa, p.bayar.nominal, p.tanggal);
+      else if (p.bayar.nominal < sisa) tolak('Pembayaran sebagian harus disertai jadwal cicilan.');
+    }
     return id;
   });
 

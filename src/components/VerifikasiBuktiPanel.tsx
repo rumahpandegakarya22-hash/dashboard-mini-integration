@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import IsianJadwal, { hitungRencana, type Rencana } from '@/components/keuangan/IsianJadwal';
+import { hariIniIso } from '@/lib/format-tanggal';
 import { CircleAlert, FileCheck2, LoaderCircle, Paperclip } from 'lucide-react';
 
 interface Bukti {
@@ -15,6 +17,9 @@ interface Bukti {
   jenisInvoice: string | null;
   nominalInvoice: number;
   sisa: number | null;
+  /** Jatah cicilan berikutnya bila tagihannya berjadwal. */
+  nominalCicilan: number | null;
+  cicilan: { tanggal: string; nominal: number }[];
   periode: string | null;
   status: 'Menunggu' | 'Terverifikasi' | 'Ditolak';
   diprosesOleh: string | null;
@@ -24,7 +29,7 @@ interface Bukti {
 
 const rupiah = (n: number) => `Rp${n.toLocaleString('id-ID')}`;
 
-export default function VerifikasiBuktiPanel() {
+export default function VerifikasiBuktiPanel({ onBerubah }: { onBerubah?: () => void }) {
   const [data, setData] = useState<Bukti[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -42,6 +47,16 @@ export default function VerifikasiBuktiPanel() {
   }, []);
   const [nominal, setNominal] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const [rencana, setRencana] = useState<Record<string, Rencana>>({});
+  const [skema, setSkema] = useState<Record<string, string>>({});
+  const berjadwal = (b: Bukti) => b.nominalCicilan != null;
+  // Tagihan berjadwal yang belum di cicilan terakhir langsung diusulkan 'Cicil'.
+  const pilihan = (b: Bukti) => skema[b.id] ?? (berjadwal(b) && b.nominalCicilan! < b.sisa! ? 'cicil' : 'lunas');
+  const isian = (b: Bukti) => nominal[b.id] ?? (berjadwal(b) ? String(b.nominalCicilan) : '');
+  const sebagian = (b: Bukti) => !!b.sisa && pilihan(b) === 'cicil';
+  const diterima = (b: Bukti) => (sebagian(b) ? Number(isian(b).replace(/\D/g, '')) || 0 : 0);
+  const susun = (b: Bukti) => hitungRencana(rencana[b.id] ?? {}, b.sisa!, diterima(b), hariIniIso());
+  const belumLengkap = (b: Bukti) => sebagian(b) && !(diterima(b) > 0 && diterima(b) < b.sisa! && (berjadwal(b) || susun(b).sah));
 
   async function load(filterSemua = semua) {
     setLoading(true);
@@ -72,7 +87,7 @@ export default function VerifikasiBuktiPanel() {
       const res = await fetch('/api/ops/verifikasi-bukti', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: b.id, aksi, alasan: alasan[b.id] ?? '', akunKasBank: kas[b.id] ?? '', nominal: Number((nominal[b.id] ?? '').replace(/\D/g, '')) || undefined })
+        body: JSON.stringify({ id: b.id, aksi, alasan: alasan[b.id] ?? '', akunKasBank: kas[b.id] ?? '', nominal: diterima(b) || undefined, jadwal: sebagian(b) && !berjadwal(b) ? susun(b).jadwal : undefined })
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Gagal memproses.');
@@ -84,6 +99,7 @@ export default function VerifikasiBuktiPanel() {
             : `Keputusan atas bukti ${b.penghuni} dibatalkan — kembali ke antrean.`
       );
       await load();
+      onBerubah?.();
     } catch (e: any) {
       setError(e.message || 'Gagal memproses.');
     } finally {
@@ -92,9 +108,9 @@ export default function VerifikasiBuktiPanel() {
   }
 
   return (
-    <section aria-label="Verifikasi Bukti Bayar" style={{ marginTop: 28 }}>
+    <section aria-label="Persetujuan Pembayaran" style={{ marginTop: 28 }}>
       <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <FileCheck2 size={16} /> Verifikasi Bukti Bayar
+        <FileCheck2 size={16} /> Persetujuan Pembayaran
         {data && <span className="count-badge">{data.length}</span>}
       </h2>
 
@@ -174,6 +190,18 @@ export default function VerifikasiBuktiPanel() {
                     <span className="receipt-label">Nominal tagihan</span>
                     <span className="receipt-value">{rupiah(b.nominalInvoice)}</span>
                   </div>
+                  {b.cicilan.map((c, i) => (
+                    <div className="receipt-row" key={i}>
+                      <span className="receipt-label">Cicilan {i + 1} · {c.tanggal}</span>
+                      <span className="receipt-value">{rupiah(c.nominal)} · Lunas</span>
+                    </div>
+                  ))}
+                  {b.sisa != null && (
+                    <div className="receipt-row">
+                      <span className="receipt-label">Sisa tagihan</span>
+                      <span className="receipt-value">{b.sisa ? rupiah(b.sisa) : 'Lunas'}</span>
+                    </div>
+                  )}
                   {b.periode && (
                     <div className="receipt-row">
                       <span className="receipt-label">Periode</span>
@@ -235,16 +263,27 @@ export default function VerifikasiBuktiPanel() {
                 </div>
                 {!!b.sisa && (
                   <div className="field" style={{ marginTop: 12 }}>
-                    <label htmlFor={`nominal-${b.id}`}>Nominal diterima</label>
+                    <label htmlFor={`skema-${b.id}`}>Pembayaran</label>
+                    <select id={`skema-${b.id}`} value={pilihan(b)} onChange={(e) => setSkema((p) => ({ ...p, [b.id]: e.target.value }))}>
+                      <option value="lunas">Lunas ({rupiah(b.sisa)})</option>
+                      <option value="cicil">Cicil</option>
+                    </select>
+                  </div>
+                )}
+                {sebagian(b) && (
+                  <div className="field" style={{ marginTop: 12 }}>
+                    <label htmlFor={`nominal-${b.id}`}>Uang diterima</label>
                     <input
                       id={`nominal-${b.id}`}
                       inputMode="numeric"
-                      value={nominal[b.id] ?? ''}
-                      placeholder={rupiah(b.sisa)}
+                      value={isian(b)}
                       onChange={(e) => setNominal((p) => ({ ...p, [b.id]: e.target.value }))}
                     />
-                    <p className="help">Kosongkan bila sama dengan sisa tagihan.</p>
+                    <p className="help">Harus lebih kecil dari sisa {rupiah(b.sisa!)}.</p>
                   </div>
+                )}
+                {sebagian(b) && !berjadwal(b) && diterima(b) > 0 && diterima(b) < b.sisa! && (
+                  <IsianJadwal idp={`jdw-${b.id}`} isian={rencana[b.id] ?? {}} onUbah={(r) => setRencana((p) => ({ ...p, [b.id]: r }))} sisa={b.sisa!} pertama={diterima(b)} tanggal={hariIniIso()} />
                 )}
                 <div className="field" style={{ marginTop: 12 }}>
                   <label htmlFor={`alasan-${b.id}`}>Alasan penolakan</label>
@@ -257,9 +296,9 @@ export default function VerifikasiBuktiPanel() {
                   />
                 </div>
                 <div className="btn-row">
-                  <button type="button" className="btn" disabled={busy === b.id} onClick={() => proses(b, 'verifikasi')}>
+                  <button type="button" className="btn" disabled={busy === b.id || belumLengkap(b)} onClick={() => proses(b, 'verifikasi')}>
                     {busy === b.id && <LoaderCircle size={18} className="spin" />}
-                    Bukti Sah
+                    Setujui Pembayaran
                   </button>
                   <button
                     type="button"

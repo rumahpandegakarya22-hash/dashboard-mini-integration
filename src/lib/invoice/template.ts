@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cssFont } from './pdf';
 import { fmtTanggal } from '../format-tanggal';
-import type { InvoiceDp, InvoiceSewa } from './data';
+import { dicicil } from '../akuntansi/cicilan';
+import type { InvoiceDp, InvoiceSewa, InvoiceTagihan } from './data';
 import { MEREK } from '@/config/merek';
 
 /* ==========================================================================
@@ -147,6 +148,26 @@ function gaya(): string {
   .grand .g-label { font-weight:700; }
   .grand .g-nilai { font-family:'Lora', serif; font-weight:600; }
 
+  table.riwayat { margin-top:3mm; }
+  table.riwayat th { padding:2mm 0; font-size:9pt; }
+  table.riwayat td { padding:1.8mm 0; font-size:9pt; }
+
+  /* Baris item keempat atau tabel rincian: rapatkan supaya tetap satu halaman A4. */
+  .padat { padding-top:10mm; padding-bottom:8mm; }
+  .padat table.item { margin-top:7mm; }
+  .padat table.item td { padding-top:2.4mm; padding-bottom:2.4mm; }
+  .padat table.item th { padding-top:2.4mm; padding-bottom:2.4mm; }
+  .padat table.riwayat { margin-top:2mm; }
+  .padat table.riwayat td, .padat table.riwayat th { padding-top:.7mm; padding-bottom:.7mm; font-size:8.5pt; }
+  .padat .logo { width:18mm; height:18mm; margin-bottom:2mm; }
+  .padat .nama-kost { font-size:18pt; }
+  .padat .label { padding-top:3mm; }
+  .padat .bawah { margin-top:5mm; margin-bottom:3mm; }
+  .padat .rekap td { padding:1mm 0; }
+  .padat .grand { margin-top:2mm; padding:2.6mm 4mm; }
+  .padat .penutup { padding-top:5mm; }
+  .padat .kontak { margin-top:3mm; padding-top:2.5mm; }
+
   .penutup { margin-top:auto; padding-top:16mm; }
   .penutup .t1 { font-size:10.5pt; }
   .penutup .t2 { font-family:'Lora', serif; font-style:italic; font-weight:600; font-size:9.5pt; padding-top:1mm; }
@@ -163,12 +184,12 @@ function blokVoid(alasan?: string): string {
   return `<div class="watermark" style="left:0;right:0;top:95mm;width:auto;opacity:1;text-align:center;transform:rotate(-20deg);font:700 26mm Arial,sans-serif;letter-spacing:2mm;color:rgba(200,30,30,.22);z-index:2;">DIBATALKAN</div>`;
 }
 
-function layout(o: { noInv: string; tanggal: string; kepada: string; items: string; note: string; rekap: string; voidAlasan?: string; cap?: string; judul?: string }): string {
+function layout(o: { noInv: string; tanggal: string; kepada: string; items: string; note: string; rekap: string; voidAlasan?: string; cap?: string; judul?: string; riwayat?: string }): string {
   return `<!DOCTYPE html>
 <html lang="id">
 <head><meta charset="UTF-8"><title>${esc(o.noInv)}</title><style>${gaya()}</style></head>
 <body>
-  <div class="halaman">
+  <div class="halaman${o.riwayat || o.items.split('<tr>').length > 4 ? ' padat' : ''}">
     ${blokWatermark()}
     ${blokVoid(o.voidAlasan)}${o.cap ?? ''}
 
@@ -202,6 +223,7 @@ function layout(o: { noInv: string; tanggal: string; kepada: string; items: stri
         <table>${o.rekap}</table>
       </div>
     </div>
+    ${o.riwayat ?? ''}
 
     <div class="penutup">
       <div class="serif t1">Terima kasih sudah mempercayai ${MEREK.namaLengkap}</div>
@@ -241,8 +263,53 @@ function blokRekap(subtotal: number | null, pajak: number | null, diskon: number
 const capStatus = (teks: string) =>
   `<div class="watermark" style="left:0;right:0;top:95mm;width:auto;opacity:1;text-align:center;transform:rotate(-20deg);font:700 22mm Arial,sans-serif;letter-spacing:2mm;color:rgba(200,120,30,.22);z-index:2;">${teks}</div>`;
 
-export function renderInvoiceSewa(inv: InvoiceSewa, voidAlasan?: string, bayar?: { dibayar: number; sisa: number }): string {
-  const belum = voidAlasan === undefined && !!bayar && bayar.sisa > 0;
+export type Pembayaran = { jenis: string; tanggal: string; nominal: number };
+export type Cicil = { ke: number; nominal: number; jatuhTempo: string };
+export type StatusBayar = { dibayar: number; sisa: number; jatuhTempo?: string | null; riwayat?: Pembayaran[]; jadwal?: Cicil[] };
+
+/** Diisi saat dokumennya kwitansi; kosong berarti invoice. */
+export type Kwitansi = { nomor: string; tanggal: string; ke: number };
+
+const POTONGAN: Record<string, string> = { potong_dp: 'Potong DP', deposit_potong: 'Potong deposit' };
+
+/** Hanya uang yang sudah masuk; cicilan yang belum dibayar cukup terwakili "Sisa tagihan". */
+function blokPembayaran(b: StatusBayar, selalu: boolean): string {
+  const riwayat = b.riwayat ?? [];
+  const cicilan = !!b.jadwal?.length || dicicil(b.sisa, riwayat);
+  if (!riwayat.length || (!cicilan && !selalu)) return '';
+  let ke = 0;
+  const lunas = riwayat.map((r) => barisItem({
+    nama: `${POTONGAN[r.jenis] ?? (cicilan ? `Cicilan ${++ke}` : 'Pembayaran')} · ${tanggalId(r.tanggal)} · Lunas`,
+    hargaUnit: rp(r.nominal), jumlah: '1', total: rp(r.nominal)
+  }));
+  const jumlah = (label: string, n: number) => `<tr><td colspan="3"><b>${label}</b></td><td class="it-total">${rp(n)}</td></tr>`;
+  return `<div class="serif label">Pembayaran</div>
+    <table class="item riwayat"><tr><th>Item</th><th>Harga per Unit</th><th>Jumlah</th><th>Total</th></tr>
+    ${lunas.join('')}${jumlah('Sudah dibayar', b.dibayar)}${jumlah('Sisa tagihan', b.sisa)}</table>`;
+}
+
+/** Cap menurut status bayar. Invoice yang lunas sekali bayar tidak diberi cap. */
+function capBayar(b: StatusBayar | undefined, k?: Kwitansi): string {
+  if (!b) return '';
+  if (k) return capStatus(b.sisa > 0 ? `CICILAN ${k.ke} LUNAS` : 'LUNAS');
+  if (b.sisa > 0) return capStatus(b.dibayar > 0 ? 'CICILAN' : 'BELUM LUNAS');
+  return dicicil(b.sisa, b.riwayat) ? capStatus('LUNAS') : '';
+}
+
+/** Note hanya berisi tujuan pembayaran, periode, dan jatuh tempo berikutnya; angka ada di tabel. */
+function catatan(tujuan: string, awal: string | null, akhir: string | null, b?: StatusBayar, k?: Kwitansi): string {
+  const n = (t: string) => `<span class="nilai">${esc(t)}</span>`;
+  const dari = b?.jadwal?.length ? ` dari ${b.jadwal.length}` : '';
+  return (
+    tujuan +
+    (awal ? ` untuk periode ${n(tanggalId(awal))} s.d. ${n(tanggalId(akhir))}` : '') +
+    (k && b && (b.sisa > 0 || k.ke > 1) ? ` (cicilan ke-${k.ke}${dari})` : '') +
+    (b && b.sisa > 0 && b.dibayar > 0 && b.jatuhTempo ? `<br>Jatuh tempo cicilan berikutnya ${n(tanggalId(b.jatuhTempo))}` : '')
+  );
+}
+
+export function renderInvoiceSewa(inv: InvoiceSewa, voidAlasan?: string, bayar?: StatusBayar, k?: Kwitansi): string {
+  const b = voidAlasan === undefined ? bayar : undefined;
   const bulan = Number(inv.jumlah_bulan) || 0;
 
   // Tiga baris ini SELALU tampil walau nilainya 0, mengikuti bentuk tetap desain.
@@ -252,33 +319,40 @@ export function renderInvoiceSewa(inv: InvoiceSewa, voidAlasan?: string, bayar?:
     barisItem({ nama: 'Denda', hargaUnit: rp(inv.denda), jumlah: String(Number(inv.jumlah_denda) || 0), total: rp(inv.total_denda) })
   ].join('');
 
-  const note =
-    `Pembayaran sewa kamar nomor <span class="nilai">${esc(inv.no_kamar)}</span> untuk periode ` +
-    `<span class="nilai">${esc(tanggalId(inv.periode_awal))}</span> s.d. <span class="nilai">${esc(tanggalId(inv.periode_akhir))}</span>` +
-    (belum ? `<br>Sudah dibayar <span class="nilai">${rp(bayar.dibayar)}</span>, sisa <span class="nilai">${rp(bayar.sisa)}</span>` : '');
-
   return layout({
-    cap: belum ? capStatus(bayar.dibayar > 0 ? 'CICILAN' : 'BELUM LUNAS') : '',
-    noInv: inv.no_inv,
-    tanggal: tanggalId(inv.tanggal_pembayaran),
+    judul: k ? 'KWITANSI' : undefined,
+    cap: capBayar(b, k),
+    riwayat: b ? blokPembayaran(b, !!k) : '',
+    noInv: k?.nomor ?? inv.no_inv,
+    // Selama dicicil tanggal_pembayaran masih kosong: pakai tanggal pembayaran terakhir.
+    tanggal: tanggalId(k?.tanggal ?? inv.tanggal_pembayaran ?? b?.riwayat?.at(-1)?.tanggal ?? null),
     kepada: blokKepada(inv.nama, [`Nomor Kamar: ${inv.no_kamar}`]),
     items,
-    note,
+    note: catatan(`Pembayaran sewa kamar nomor <span class="nilai">${esc(inv.no_kamar)}</span>`, inv.periode_awal, inv.periode_akhir, b, k),
     rekap: blokRekap(inv.subtotal, inv.pajak, inv.diskon, inv.grand_total),
     voidAlasan
   });
 }
 
-export function renderKwitansi(inv: InvoiceSewa, k: { nomor: string; nominal: number; tanggal: string; sisa: number }): string {
+export function renderInvoiceTagihan(inv: InvoiceTagihan, bayar: StatusBayar, k?: Kwitansi): string {
+  const bulan = inv.periode_awal && inv.periode_akhir ? Math.max(1, Math.round((Date.parse(inv.periode_akhir) - Date.parse(inv.periode_awal)) / 2_629_800_000)) : 1;
+  const nama = inv.keterangan || (inv.jenis === 'denda' ? 'Denda' : 'Tagihan lain');
   return layout({
-    judul: 'KWITANSI',
-    noInv: k.nomor,
-    tanggal: tanggalId(k.tanggal),
+    judul: k ? 'KWITANSI' : undefined,
+    cap: capBayar(bayar, k),
+    riwayat: blokPembayaran(bayar, !!k),
+    noInv: k?.nomor ?? inv.no_inv,
+    tanggal: tanggalId(k?.tanggal ?? inv.tanggal),
     kepada: blokKepada(inv.nama, [`Nomor Kamar: ${inv.no_kamar}`]),
-    items: barisItem({ nama: `Pembayaran invoice ${inv.no_inv}`, hargaUnit: rp(k.nominal), jumlah: '1', total: rp(k.nominal) }),
-    note: k.sisa > 0 ? `Sisa tagihan <span class="nilai">${rp(k.sisa)}</span>` : 'Tagihan sudah lunas',
-    rekap: blokRekap(k.nominal, 0, 0, k.nominal)
+    items: barisItem({ nama, hargaUnit: rp(Math.floor(inv.subtotal / bulan)), jumlah: String(bulan), total: rp(inv.subtotal) }),
+    note: catatan(`Pembayaran ${esc(nama.toLowerCase())}, nomor kamar <span class="nilai">${esc(inv.no_kamar)}</span>`, inv.periode_awal, inv.periode_akhir, bayar, k),
+    rekap: blokRekap(inv.subtotal, inv.pajak, inv.diskon, inv.grand_total)
   });
+}
+
+/** Kwitansi = dokumen invoice yang sama, ditambah catatan semua pembayarannya. */
+export function renderKwitansi(inv: InvoiceSewa | InvoiceTagihan, bayar: StatusBayar, k: Kwitansi): string {
+  return 'jumlah_bulan' in inv ? renderInvoiceSewa(inv, undefined, bayar, k) : renderInvoiceTagihan(inv, bayar, k);
 }
 
 export function renderInvoiceDp(inv: InvoiceDp, voidAlasan?: string): string {

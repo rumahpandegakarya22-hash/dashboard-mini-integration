@@ -10,7 +10,7 @@ export interface TagihanBaru {
   /** Wajib untuk sewa. */
   periodeAwal?: string; jumlahBulan?: number;
   sewa: number; listrik?: number; denda?: number; diskon?: number; pajak?: number;
-  invoiceSewaId?: number; tanggal: string; oleh: string;
+  invoiceSewaId?: number; tanggal: string; oleh: string; keterangan?: string;
 }
 
 export interface SaldoTagihan {
@@ -23,15 +23,17 @@ const kurangiHari = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 8
 export async function terbitTagihan(tx: Transaction, t: TagihanBaru): Promise<number> {
   const { sewa, listrik = 0, denda = 0, diskon = 0, pajak = 0 } = t;
   const bruto = sewa + listrik + denda;
-  const bulan = t.jenis === 'sewa' ? t.jumlahBulan ?? 0 : 0;
-  if (t.jenis === 'sewa' && (bulan < 1 || !t.periodeAwal)) throw new AkuntansiError('INVALID', 'Periode sewa wajib.');
+  // Selisih kamar berlaku untuk sisa masa sewa, jadi pendapatannya dibagi per bulan seperti sewa.
+  const berperiode = t.jenis === 'sewa' || t.jenis === 'selisih_kamar';
+  const bulan = berperiode ? t.jumlahBulan ?? 0 : 0;
+  if (berperiode && (bulan < 1 || !t.periodeAwal)) throw new AkuntansiError('INVALID', 'Periode wajib.');
   if (bruto <= 0 || diskon < 0 || diskon > bruto || pajak < 0) throw new AkuntansiError('INVALID', 'Nominal tagihan tidak valid.');
 
   const id = `TAG-${t.nomor}`;
   const periode = bulan > 0;
   const kepala = { oleh: t.oleh, idPenghuni: t.idPenghuni };
   const baru = await tulisTransaksi(tx, {
-    ...kepala, id, tanggal: t.tanggal, jenis: 'tagihan_terbit', keterangan: `Tagihan ${t.nomor} kamar ${t.noKamar}`,
+    ...kepala, id, tanggal: t.tanggal, jenis: 'tagihan_terbit', keterangan: `Tagihan ${t.nomor} kamar ${t.noKamar}${t.keterangan ? ` · ${t.keterangan}` : ''}`,
     baris: [
       { akun: 1003, debit: bruto - diskon + pajak, kredit: 0 },
       { akun: 4901, debit: diskon, kredit: 0 },
@@ -63,9 +65,9 @@ export async function terbitTagihan(tx: Transaction, t: TagihanBaru): Promise<nu
 
   const periodeAkhir = periode ? tambahBulan(t.periodeAwal!, bulan) : null;
   const r = await tx.execute({
-    sql: `INSERT INTO akt_tagihan (nomor, id_penghuni, jenis, periode_awal, periode_akhir, bruto, diskon, pajak, transaksi_id, invoice_sewa_id)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-    args: [t.nomor, t.idPenghuni, t.jenis, t.periodeAwal ?? null, periodeAkhir, bruto, diskon, pajak, id, t.invoiceSewaId ?? null]
+    sql: `INSERT INTO akt_tagihan (nomor, id_penghuni, jenis, periode_awal, periode_akhir, bruto, diskon, pajak, transaksi_id, invoice_sewa_id, keterangan)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    args: [t.nomor, t.idPenghuni, t.jenis, t.periodeAwal ?? null, periodeAkhir, bruto, diskon, pajak, id, t.invoiceSewaId ?? null, t.keterangan ?? null]
   });
   return Number(r.rows[0].id);
 }
@@ -130,35 +132,78 @@ export async function daftarKwitansi(db: Client): Promise<{ transaksiId: string;
   return r.rows.map((x) => ({ transaksiId: String(x.transaksi_id), tagihanId: Number(x.tagihan_id), nominal: Number(x.nominal), tanggal: String(x.tanggal), jenis: String(x.jenis), nomor: x.nomor == null ? null : String(x.nomor) }));
 }
 
-export async function terimaPembayaran(
-  db: Client,
-  p: { id: string; tagihanId: number; kas: number; nominal: number; tanggal: string; lampiranId: string; oleh: string; hariIni: string }
-): Promise<{ sisa: number; sudahAda: boolean }> {
+interface Terima { id: string; kas: number; tanggal: string; lampiranId: string; oleh: string; hariIni: string }
+export type Cicil = { nominal: number; jatuhTempo: string };
+type Bagian = { tagihanId: number; nominal: number; /** Rencana cicilan; diisi sekali, pada pembayaran pertama. Baris pertama = uang yang diterima sekarang. */ jadwal?: Cicil[] };
+
+/** Jumlahnya harus pas dengan yang belum dibayar, dan tanggalnya berurutan. */
+export function cekJadwal(jadwal: Cicil[], sisa: number, diterima: number, tanggal: string): void {
+  if (jadwal.length < 2) tolak('Cicilan minimal dua kali.');
+  if (jadwal.some((j) => !Number.isSafeInteger(j.nominal) || j.nominal <= 0)) tolak('Nominal tiap cicilan harus lebih dari Rp0.');
+  if (jadwal.reduce((n, j) => n + j.nominal, 0) !== sisa) tolak(`Jumlah seluruh cicilan harus Rp${sisa.toLocaleString('id-ID')}.`);
+  if (jadwal[0].nominal !== diterima) tolak('Cicilan pertama harus sama dengan uang yang diterima.');
+  jadwal.slice(1).forEach((j, i) => {
+    const sebelum = i ? jadwal[i].jatuhTempo : tanggal;
+    if (!parseDateISO(j.jatuhTempo) || j.jatuhTempo <= sebelum) tolak('Jatuh tempo cicilan harus berurutan sesudah tanggal bayar.');
+  });
+}
+
+/** Satu transfer untuk satu atau beberapa tagihan penghuni yang sama, misalnya sewa dan listrik tambahan. */
+export async function terimaGabungan(db: Client, p: Terima & { bagian: Bagian[] }): Promise<{ sudahAda: boolean }> {
   if (!parseDateISO(p.tanggal) || p.tanggal > p.hariIni) tolak('Tanggal tidak valid.');
+  if (!p.bagian.length || new Set(p.bagian.map((x) => x.tagihanId)).size !== p.bagian.length) tolak('Daftar tagihan tidak valid.');
   return dalamTransaksi(db, async (tx) => {
-    const lama = await tx.execute({ sql: 'SELECT nominal FROM akt_alokasi WHERE transaksi_id = ? AND tagihan_id = ?', args: [p.id, p.tagihanId] });
-    const t = await ambil(tx, p.tagihanId);
+    const lama = await tx.execute({ sql: 'SELECT tagihan_id, nominal FROM akt_alokasi WHERE transaksi_id = ?', args: [p.id] });
     if (lama.rows.length) {
-      if (Number(lama.rows[0].nominal) !== p.nominal) tolak('Pembayaran ini sudah tersimpan dengan nominal lain.');
-      return { sisa: Number(t.sisa), sudahAda: true };
+      const sama = lama.rows.length === p.bagian.length
+        && p.bagian.every((x) => lama.rows.some((r) => Number(r.tagihan_id) === x.tagihanId && Number(r.nominal) === x.nominal));
+      if (!sama) tolak('Pembayaran ini sudah tersimpan dengan nominal lain.');
+      return { sudahAda: true };
     }
-    if (t.void_pada != null) tolak('Tagihan sudah dibatalkan.');
-    await cekUang(tx, p);
-    if (p.nominal > Number(t.sisa)) tolak('Nominal melebihi sisa tagihan.');
-    const kamar = await tx.execute({ sql: 'SELECT no_kamar FROM occupancy_history WHERE id_penghuni = ?', args: [t.id_penghuni] });
-    const urut = Number((await tx.execute({
-      sql: "SELECT count(*) AS n FROM akt_alokasi x JOIN akt_transaksi xt ON xt.id = x.transaksi_id WHERE x.tagihan_id = ? AND xt.jenis = 'terima_tagihan'",
-      args: [p.tagihanId]
-    })).rows[0].n) + 1;
+    const nama: string[] = [];
+    const kwitansi: string[] = [];
+    let total = 0;
+    let idPenghuni = '';
+    for (const x of p.bagian) {
+      const t = await ambil(tx, x.tagihanId);
+      if (t.void_pada != null) tolak('Tagihan sudah dibatalkan.');
+      if (!Number.isSafeInteger(x.nominal) || x.nominal <= 0) tolak('Nominal harus lebih dari Rp0.');
+      if (x.nominal > Number(t.sisa)) tolak('Nominal melebihi sisa tagihan.');
+      if (idPenghuni && idPenghuni !== String(t.id_penghuni)) tolak('Satu transfer hanya untuk satu penghuni.');
+      idPenghuni = String(t.id_penghuni);
+      total += x.nominal;
+      if (x.jadwal) {
+        const ada = await tx.execute({ sql: 'SELECT 1 FROM akt_jadwal_cicilan WHERE tagihan_id = ?', args: [x.tagihanId] });
+        if (ada.rows.length) tolak('Jadwal cicilan tagihan ini sudah ada.');
+        cekJadwal(x.jadwal, Number(t.sisa), x.nominal, p.tanggal);
+        for (const [i, j] of x.jadwal.entries()) {
+          await tx.execute({ sql: 'INSERT INTO akt_jadwal_cicilan (tagihan_id, ke, nominal, jatuh_tempo) VALUES (?, ?, ?, ?)', args: [x.tagihanId, i + 1, j.nominal, i ? j.jatuhTempo : p.tanggal] });
+        }
+      }
+      const urut = Number((await tx.execute({
+        sql: "SELECT count(*) AS n FROM akt_alokasi x JOIN akt_transaksi xt ON xt.id = x.transaksi_id WHERE x.tagihan_id = ? AND xt.jenis = 'terima_tagihan'",
+        args: [x.tagihanId]
+      })).rows[0].n) + 1;
+      nama.push(`${t.jenis === 'sewa' ? 'sewa' : String(t.jenis).replace('_', ' ')} ${t.nomor}`);
+      kwitansi.push(`${t.nomor}-K${urut}`);
+    }
+    await cekUang(tx, { ...p, nominal: total });
+    const kamar = await tx.execute({ sql: 'SELECT no_kamar FROM occupancy_history WHERE id_penghuni = ?', args: [idPenghuni] });
     const baru = await tulisTransaksi(tx, {
-      id: p.id, tanggal: p.tanggal, jenis: 'terima_tagihan', oleh: p.oleh, lampiranId: p.lampiranId, idPenghuni: String(t.id_penghuni),
-      keterangan: `Terima ${t.jenis === 'sewa' ? 'sewa' : String(t.jenis).replace('_', ' ')} ${t.nomor} kamar ${kamar.rows[0]?.no_kamar ?? '-'} · Kwitansi ${t.nomor}-K${urut}`,
-      baris: [{ akun: p.kas, debit: p.nominal, kredit: 0 }, { akun: 1003, debit: 0, kredit: p.nominal }]
+      id: p.id, tanggal: p.tanggal, jenis: 'terima_tagihan', oleh: p.oleh, lampiranId: p.lampiranId, idPenghuni,
+      keterangan: `Terima ${nama.join(' + ')} kamar ${kamar.rows[0]?.no_kamar ?? '-'} · Kwitansi ${kwitansi.join(', ')}`,
+      baris: [{ akun: p.kas, debit: total, kredit: 0 }, { akun: 1003, debit: 0, kredit: total }]
     });
     if (!baru) tolak('Id transaksi sudah dipakai.');
-    await alokasikan(tx, p.id, p.tagihanId, p.nominal, p.tanggal);
-    return { sisa: Number(t.sisa) - p.nominal, sudahAda: false };
+    for (const x of p.bagian) await alokasikan(tx, p.id, x.tagihanId, x.nominal, p.tanggal);
+    return { sudahAda: false };
   });
+}
+
+export async function terimaPembayaran(db: Client, p: Terima & Bagian): Promise<{ sisa: number; sudahAda: boolean }> {
+  const { sudahAda } = await terimaGabungan(db, { ...p, bagian: [{ tagihanId: p.tagihanId, nominal: p.nominal, jadwal: p.jadwal }] });
+  const r = await db.execute({ sql: 'SELECT sisa FROM akt_tagihan_saldo WHERE tagihan_id = ?', args: [p.tagihanId] });
+  return { sisa: Number(r.rows[0].sisa), sudahAda };
 }
 
 /** Kwitansi hasil salinan tidak punya baris sendiri: jurnal riwayatnya (LAMA-*) dicari lewat grup_id invoice di tabel lama. */

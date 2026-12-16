@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
             p.verified_at, p.verified_by, p.rejected_at, p.rejected_by, p.rejected_reason,
             s.no_inv AS sewa_no_inv, s.grand_total AS sewa_total, s.periode_awal, s.periode_akhir,
             d.no_inv AS dp_no_inv, d.grand_total AS dp_total
-            ${bukuBaru() ? ', (SELECT t.sisa FROM akt_tagihan_saldo t WHERE t.invoice_sewa_id = p.invoice_sewa_id AND t.void_pada IS NULL) AS sisa' : ''}
+            ${bukuBaru() ? ', (SELECT t.sisa FROM akt_tagihan_saldo t WHERE t.invoice_sewa_id = p.invoice_sewa_id AND t.void_pada IS NULL) AS sisa, (SELECT t.nominal_cicilan FROM akt_tagihan_saldo t WHERE t.invoice_sewa_id = p.invoice_sewa_id AND t.void_pada IS NULL) AS nominal_cicilan' : ''}
      FROM tr_payment_proof p
      LEFT JOIN invoice_sewa s ON s.id = p.invoice_sewa_id
      LEFT JOIN invoice_dp   d ON d.id = p.invoice_dp_id
@@ -63,6 +63,12 @@ export async function GET(req: NextRequest) {
   );
 
   const penghuni = await getPenghuniByIds(res.rows.map((r) => String(r.id_penghuni)));
+
+  // Cicilan yang sudah masuk per invoice, supaya pemeriksa melihat posisinya.
+  const cicilan = bukuBaru()
+    ? (await turso().execute(`SELECT invoice_sewa_id, tanggal, nominal FROM akt_cicilan
+        WHERE jenis = 'terima_tagihan' AND invoice_sewa_id IS NOT NULL ORDER BY id`)).rows
+    : [];
 
   const data = res.rows.map((r) => {
     const idp = String(r.id_penghuni);
@@ -79,6 +85,9 @@ export async function GET(req: NextRequest) {
       jenisInvoice: sewa ? 'Sewa' : r.dp_no_inv != null ? 'DP' : null,
       nominalInvoice: Number((sewa ? r.sewa_total : r.dp_total) ?? 0),
       sisa: r.sisa == null ? null : Number(r.sisa),
+      nominalCicilan: r.nominal_cicilan == null ? null : Number(r.nominal_cicilan),
+      cicilan: cicilan.filter((c) => sewa && c.invoice_sewa_id === r.invoice_sewa_id)
+        .map((c) => ({ tanggal: fmtTanggal(c.tanggal), nominal: Number(c.nominal) })),
       periode: sewa && r.periode_awal ? `${fmtTanggal(r.periode_awal)} s/d ${fmtTanggal(r.periode_akhir)}` : null,
       status: r.verified_at ? 'Terverifikasi' : r.rejected_at ? 'Ditolak' : 'Menunggu',
       diprosesOleh: r.verified_by ? String(r.verified_by) : r.rejected_by ? String(r.rejected_by) : null,
@@ -139,7 +148,9 @@ export async function PATCH(req: NextRequest) {
     try {
       const r = await bayarDariBukti(db, {
         idBukti: id, akun: String(body.akunKasBank ?? '').trim(), oleh: user.username, hariIni: hariIniIso(),
-        nominal: Number(body.nominal) > 0 ? Math.round(Number(body.nominal)) : undefined
+        nominal: Number(body.nominal) > 0 ? Math.round(Number(body.nominal)) : undefined,
+        // Isinya diperiksa cekJadwal di dalam transaksi pembayaran.
+        jadwal: Array.isArray(body.jadwal) ? body.jadwal.slice(0, 36).map((j: { nominal?: unknown; jatuhTempo?: unknown }) => ({ nominal: Number(j?.nominal), jatuhTempo: String(j?.jatuhTempo ?? '') })) : undefined
       });
       peringatan = r.noInv ? `${r.pesan} ${(await kirimKwitansi(r.noInv, r.transaksiId!)).pesan}` : r.pesan;
     } catch (e) {

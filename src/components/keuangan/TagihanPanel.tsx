@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { rupiah } from '@/lib/akuntansi/jenis';
+import { dicicil } from '@/lib/akuntansi/cicilan';
 import { fmtTanggal, hariIniIso } from '@/lib/format-tanggal';
 import VerifikasiBuktiPanel from '../VerifikasiBuktiPanel';
 import FormTagihan, { Bayar } from './FormTagihan';
 import { minta } from './KeuanganPanel';
 
 export interface DataTagihan {
-  tagihan: { id: number; nomor: string; idPenghuni: string; nama: string; noKamar: string; jenis: string; periodeAkhir: string | null; total: number; dibayar: number; sisa: number; voidPada: string | null }[];
+  tagihan: { id: number; nomor: string; idPenghuni: string; nama: string; noKamar: string; jenis: string; periodeAkhir: string | null; total: number; dibayar: number; sisa: number; voidPada: string | null; keterangan: string; jatuhTempo: string; nominalCicilan: number; jadwal: { ke: number; nominal: number; jatuhTempo: string }[] }[];
   kwitansi: { transaksiId: string; tagihanId: number; nominal: number; tanggal: string; jenis: string; nomor: string | null }[];
   penghuni: { id: string; label: string; kamar: string; periodeBerikutnya: string | null }[];
   akunKas: { kode: number; nama: string }[];
@@ -57,7 +58,7 @@ export default function TagihanPanel({ bukti }: { bukti?: boolean }) {
       <FormTagihan data={data} onTersimpan={muat} />
       {galat && <div className="banner error" role="alert"><CircleAlert size={16} /> <span>{galat}</span></div>}
       {pilihan && <Bayar key={pilihan.id} tagihan={pilihan} data={data} tanggalAwal={hariIniIso()} onSelesai={async () => { setDibayar(null); await muat(); }} />}
-      {bukti && <VerifikasiBuktiPanel />}
+      {bukti && <VerifikasiBuktiPanel onBerubah={muat} />}
       <section className="card">
         <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 12 }}>Tagihan</h2>
         <div className="table-scroll" role="region" aria-label="Daftar tagihan" tabIndex={0}>
@@ -67,15 +68,17 @@ export default function TagihanPanel({ bukti }: { bukti?: boolean }) {
               {data.tagihan.length === 0 && <tr><td colSpan={7} className="muted">Belum ada tagihan.</td></tr>}
               {data.tagihan.map((t) => (
                 <tr key={t.id}>
-                  <td>{t.nomor}</td>
+                  <td>{t.nomor}{t.keterangan && <div className="muted">{t.keterangan}</div>}</td>
                   <td>{t.nama} ({t.noKamar})</td>
                   <td>{t.periodeAkhir ? fmtTanggal(t.periodeAkhir) : '—'}</td>
                   <td>{rupiah(t.total)}</td>
                   <td>{rupiah(t.voidPada ? 0 : t.sisa)}</td>
                   <td>
                     {status(t)}
-                    {data.kwitansi.filter((k) => k.tagihanId === t.id).map((k) => (
+                    {t.jatuhTempo && !t.voidPada && <div className="muted">Cicilan berikutnya {fmtTanggal(t.jatuhTempo)}{t.nominalCicilan > 0 && ` · ${rupiah(t.nominalCicilan)}`}</div>}
+                    {data.kwitansi.filter((k) => k.tagihanId === t.id).map((k, _, semua) => (
                       <div key={k.transaksiId} className="muted">
+                        {k.jenis === 'terima_tagihan' && dicicil(t.sisa, semua) && `Cicilan ${semua.filter((x) => x.jenis === 'terima_tagihan').indexOf(k) + 1} lunas · `}
                         {k.jenis === 'potong_dp' ? 'DP' : k.jenis === 'deposit_potong' ? 'Deposit' : `Kwitansi ${k.nomor}`} {rupiah(k.nominal)}, {fmtTanggal(k.tanggal)}{' '}
                         {k.jenis !== 'deposit_potong' && (
                           <button type="button" className="btn tabel secondary" onClick={() => void batalkan({ aksi: 'void_kwitansi', transaksiId: k.transaksiId })}>Batalkan bayar</button>

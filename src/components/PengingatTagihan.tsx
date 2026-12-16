@@ -11,6 +11,8 @@ export interface KartuTagihan {
   noKamar: string;
   tipe: string;
   jatuhTempo: string;
+  /** Nomor invoice bila yang jatuh tempo adalah cicilan. */
+  cicilan?: string;
   keterangan: string;
   /** Format 62…; '' bila nomor tidak valid. */
   nomor: string;
@@ -70,7 +72,7 @@ export default function PengingatTagihan({ daftar }: { daftar: Record<Tahap, Kar
                   <div className="tagihan-info">
                     <strong>{k.nama}</strong>
                     <span>Kamar {k.noKamar}{k.tipe && ` · ${k.tipe}`}</span>
-                    <span>Jatuh tempo {k.jatuhTempo} · <b>{k.keterangan}</b></span>
+                    <span>{k.cicilan ? `Cicilan ${k.cicilan} jatuh tempo` : 'Jatuh tempo'} {k.jatuhTempo} · <b>{k.keterangan}</b></span>
                   </div>
                   {k.draft && k.nomor ? (
                     <a

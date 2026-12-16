@@ -1,14 +1,17 @@
 import { kirimEmail } from '../core/email';
 import { getCcInvoice } from '../app-config';
 import { arsipkanInvoice } from './arsip';
-import { getInvoiceDp, getInvoiceSewa } from './data';
+import { getInvoiceDp, getInvoiceSewa, getInvoiceTagihan } from './data';
 import { htmlKePdf } from './pdf';
-import { renderInvoiceDp, renderInvoiceSewa, renderKwitansi, tanggalId } from './template';
+import { renderInvoiceDp, renderInvoiceSewa, renderInvoiceTagihan, renderKwitansi, tanggalId, type StatusBayar } from './template';
 import { turso } from '../core/turso';
 import { bukuBaru } from '../laporan/sumber';
 import { MEREK } from '@/config/merek';
 
 export type HasilKirimInvoice = { terkirim: boolean; email?: string; pesan: string };
+
+/** Aturan pemilik: dokumen baru keluar kalau sudah ada pembayaran; sebelum itu tagihan hanya tercatat. */
+const BELUM_DIBAYAR: HasilKirimInvoice = { terkirim: false, pesan: 'Belum ada pembayaran, jadi invoice belum dikirim.' };
 
 /**
  * Ambil invoice dari Turso → render HTML → ubah jadi PDF → kirim sebagai
@@ -34,6 +37,7 @@ export async function kirimInvoice(
 
     const alasanBatal = opts.batal?.alasan ?? undefined;
     const saldo = jenis === 'Sewa' && bukuBaru() ? await saldoInvoice(noInv) : undefined;
+    if (saldo?.dibayar === 0 && !opts.batal) return BELUM_DIBAYAR;
     const html = jenis === 'Sewa' ? renderInvoiceSewa(inv as any, alasanBatal, saldo) : renderInvoiceDp(inv as any, alasanBatal);
     const pdf = await htmlKePdf(html);
     // Format: NoInv-IdPenghuni-NamaLengkap.pdf (karakter tidak sah diganti '-')
@@ -70,26 +74,59 @@ export async function kirimInvoice(
   }
 }
 
-async function saldoInvoice(noInv: string): Promise<{ dibayar: number; sisa: number } | undefined> {
-  const r = (await turso().execute({ sql: 'SELECT dibayar, sisa FROM akt_tagihan_saldo WHERE nomor = ?', args: [noInv] })).rows[0];
-  return r ? { dibayar: Number(r.dibayar), sisa: Number(r.sisa) } : undefined;
+async function saldoInvoice(noInv: string): Promise<StatusBayar | undefined> {
+  const db = turso();
+  const r = (await db.execute({ sql: 'SELECT tagihan_id, dibayar, sisa, jatuh_tempo_cicilan AS jt FROM akt_tagihan_saldo WHERE nomor = ?', args: [noInv] })).rows[0];
+  if (!r) return undefined;
+  const c = await db.execute({ sql: 'SELECT jenis, tanggal, nominal FROM akt_cicilan WHERE nomor = ? ORDER BY id', args: [noInv] });
+  const j = await db.execute({ sql: 'SELECT ke, nominal, jatuh_tempo FROM akt_jadwal_cicilan WHERE tagihan_id = ? ORDER BY ke', args: [r.tagihan_id] });
+  return {
+    dibayar: Number(r.dibayar), sisa: Number(r.sisa), jatuhTempo: r.jt == null ? null : String(r.jt),
+    riwayat: c.rows.map((x) => ({ jenis: String(x.jenis), tanggal: String(x.tanggal), nominal: Number(x.nominal) })),
+    jadwal: j.rows.map((x) => ({ ke: Number(x.ke), nominal: Number(x.nominal), jatuhTempo: String(x.jatuh_tempo) }))
+  };
 }
 
-/** Kwitansi satu cicilan. Sama seperti kirimInvoice: tidak pernah melempar. */
+/** Invoice listrik, selisih kamar, dan tagihan lain. Tidak pernah melempar, sama seperti kirimInvoice. */
+export async function kirimInvoiceTagihan(nomor: string): Promise<HasilKirimInvoice> {
+  try {
+    const inv = await getInvoiceTagihan(nomor);
+    const saldo = await saldoInvoice(nomor);
+    if (!inv || !saldo) return { terkirim: false, pesan: `Invoice ${nomor} tidak ditemukan — tidak dikirim.` };
+    if (saldo.dibayar === 0) return BELUM_DIBAYAR;
+    if (!inv.email) return { terkirim: false, pesan: `Email penghuni ${inv.nama} kosong di database — invoice tidak dikirim.` };
+    const pdf = await htmlKePdf(renderInvoiceTagihan(inv, saldo));
+    await kirimEmail({
+      to: inv.email,
+      subject: `Invoice ${MEREK.namaLengkap} — ${nomor}`,
+      html: badanEmail(inv.nama, inv.periode_awal, inv.periode_akhir, false, undefined, saldo.sisa),
+      lampiran: [{ namaFile: `${nomor.replace(/[/\\:*?"<>|]+/g, '-')}.pdf`, mime: 'application/pdf', isi: pdf }],
+      cc: await getCcInvoice()
+    });
+    return { terkirim: true, email: inv.email, pesan: `Invoice ${nomor} terkirim ke ${inv.email}.` };
+  } catch (e) {
+    console.error('[invoice] gagal kirim:', e);
+    return { terkirim: false, pesan: 'Gagal mengirim invoice; tagihan tetap tercatat.' };
+  }
+}
+
+/** Kwitansi satu pembayaran; sekaligus dokumen lunas bila ini yang terakhir. Tidak pernah melempar. */
 export async function kirimKwitansi(noInv: string, transaksiId: string): Promise<HasilKirimInvoice> {
   try {
-    const inv = await getInvoiceSewa(noInv);
+    const inv = (await getInvoiceSewa(noInv)) ?? (await getInvoiceTagihan(noInv));
+    const saldo = await saldoInvoice(noInv);
     const r = (await turso().execute({
-      sql: `SELECT a.nominal, t.tanggal, s.sisa,
-                   (SELECT COUNT(*) FROM akt_alokasi x WHERE x.tagihan_id = a.tagihan_id AND x.id <= a.id) AS ke
-            FROM akt_alokasi a JOIN akt_transaksi t ON t.id = a.transaksi_id JOIN akt_tagihan_saldo s ON s.tagihan_id = a.tagihan_id
-            WHERE a.transaksi_id = ? AND s.nomor = ?`,
+      sql: `SELECT t.tanggal,
+                   (SELECT COUNT(*) FROM akt_alokasi x JOIN akt_transaksi xt ON xt.id = x.transaksi_id
+                    WHERE x.tagihan_id = a.tagihan_id AND xt.jenis = 'terima_tagihan' AND x.id <= a.id) AS ke
+            FROM akt_alokasi a JOIN akt_transaksi t ON t.id = a.transaksi_id JOIN akt_tagihan g ON g.id = a.tagihan_id
+            WHERE a.transaksi_id = ? AND g.nomor = ?`,
       args: [transaksiId, noInv]
     })).rows[0];
-    if (!inv || !r) return { terkirim: false, pesan: 'Kwitansi tidak dikirim: invoice tidak ditemukan.' };
+    if (!inv || !saldo || !r) return { terkirim: false, pesan: 'Kwitansi tidak dikirim: invoice tidak ditemukan.' };
     if (!inv.email) return { terkirim: false, pesan: `Email penghuni ${inv.nama} kosong di database — kwitansi tidak dikirim.` };
-    const nomor = `${noInv}-B${r.ke}`;
-    const pdf = await htmlKePdf(renderKwitansi(inv, { nomor, nominal: Number(r.nominal), tanggal: String(r.tanggal), sisa: Number(r.sisa) }));
+    const nomor = `${noInv}-K${r.ke}`; // sama dengan nomor di jurnal dan daftar tagihan
+    const pdf = await htmlKePdf(renderKwitansi(inv, saldo, { nomor, tanggal: String(r.tanggal), ke: Number(r.ke) }));
     await kirimEmail({
       to: inv.email,
       subject: `Kwitansi ${MEREK.namaLengkap} — ${nomor}`,
@@ -97,7 +134,9 @@ export async function kirimKwitansi(noInv: string, transaksiId: string): Promise
       lampiran: [{ namaFile: `${nomor.replace(/[/\\:*?"<>|]+/g, '-')}.pdf`, mime: 'application/pdf', isi: pdf }],
       cc: await getCcInvoice()
     });
-    return { terkirim: true, email: inv.email, pesan: `Kwitansi ${nomor} terkirim ke ${inv.email}.` };
+    // Arsip invoice sewa selalu berisi dokumen terakhir; tanpa ini yang dibayar belakangan tidak pernah terarsip.
+    const peringatan = 'jumlah_bulan' in inv ? await arsipkanInvoice('Sewa', noInv, false, `${nomor.replace(/[/\\:*?"<>|]+/g, '-')}.pdf`, pdf) : undefined;
+    return { terkirim: true, email: inv.email, pesan: `Kwitansi ${nomor} terkirim ke ${inv.email}.${peringatan ? ` ${peringatan}` : ''}` };
   } catch (e) {
     console.error('[kwitansi] gagal kirim:', e);
     return { terkirim: false, pesan: 'Gagal mengirim kwitansi; pembayaran tetap tercatat.' };

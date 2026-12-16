@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { Client } from '@libsql/client';
 import { dbUji } from './db-uji';
 import { AkuntansiError, dalamTransaksi, saldoAkun } from './posting';
-import { daftarKwitansi, saldoTagihan, terbitTagihan, terimaPembayaran, voidKwitansi, voidTagihan, type TagihanBaru } from './tagihan';
+import { daftarKwitansi, saldoTagihan, terbitTagihan, terimaGabungan, terimaPembayaran, voidKwitansi, voidTagihan, type TagihanBaru } from './tagihan';
 
 export async function siapTagihan(): Promise<Client> {
   const db = await dbUji();
@@ -139,4 +139,72 @@ test('nomor kwitansi berurut per tagihan dan tidak dipakai ulang setelah dibatal
   await bayar(db, id, 'b3', 700_000);
   assert.deepEqual((await daftarKwitansi(db)).map((k) => [k.transaksiId, k.nomor]), [['b2', 'INV-1-K2'], ['b3', 'INV-1-K3']]);
   assert.equal(await ket('b3'), 'Terima sewa INV-1 kamar A1 · Kwitansi INV-1-K3');
+});
+
+test('selisih kamar diakui per bulan', async () => {
+  const db = await siapTagihan();
+  await terbit(db, sewa({ nomor: 'SLSH-1', jenis: 'selisih_kamar', sewa: 600_000, listrik: 0, diskon: 0, keterangan: 'Upgrade A1 ke B2' }));
+  assert.deepEqual(await perBulan(db, 4001), [['2026-12', 200_000], ['2027-01', 200_000], ['2027-02', 200_000]]);
+  assert.equal(await saldoAkun(db, 2004), 0);
+  assert.equal((await db.execute('SELECT keterangan AS k FROM akt_tagihan')).rows[0].k, 'Upgrade A1 ke B2');
+  assert.equal((await db.execute("SELECT keterangan AS k FROM akt_transaksi WHERE id = 'TAG-SLSH-1'")).rows[0].k, 'Tagihan SLSH-1 kamar A1 · Upgrade A1 ke B2');
+});
+
+test('satu transfer melunasi sewa dan listrik tambahan', async () => {
+  const { db, id } = await siapBayar();
+  const listrik = await terbit(db, { nomor: 'LSTR-1', idPenghuni: 'P1', noKamar: 'A1', jenis: 'tambahan', sewa: 0, listrik: 75_000, tanggal: '2026-12-01', oleh: 'u' });
+  const p = { ...M, id: 'g1', kas: 1002, bagian: [{ tagihanId: id, nominal: 3_050_000 }, { tagihanId: listrik, nominal: 75_000 }] };
+  assert.deepEqual(await terimaGabungan(db, p), { sudahAda: false });
+  assert.deepEqual(await terimaGabungan(db, p), { sudahAda: true });
+  await assert.rejects(terimaGabungan(db, { ...p, bagian: [p.bagian[0]] }), invalid);
+  assert.equal(await saldoAkun(db, 1002), 3_125_000);
+  assert.equal(await saldoAkun(db, 1003), 0);
+  assert.equal(await saldoAkun(db, 4006), 225_000);
+  assert.equal((await tglBayar(db)).t, '2026-12-10');
+  assert.equal((await db.execute("SELECT count(*) AS n FROM akt_transaksi WHERE jenis = 'terima_tagihan'")).rows[0].n, 1);
+  assert.equal((await db.execute("SELECT keterangan AS k FROM akt_transaksi WHERE id = 'g1'")).rows[0].k, 'Terima sewa INV-1 + tambahan LSTR-1 kamar A1 · Kwitansi INV-1-K1, LSTR-1-K1');
+  await voidKwitansi(db, { ...batal, transaksiId: 'g1' });
+  assert.deepEqual((await saldoTagihan(db)).map((s) => s.sisa).sort((a, b) => a - b), [75_000, 3_050_000]);
+});
+
+test('transfer gabungan ditolak bila beda penghuni, dobel, atau melebihi sisa', async () => {
+  const { db, id } = await siapBayar();
+  await db.execute("INSERT INTO occupancy_history (id_penghuni, nama, no_kamar, tanggal_mulai) VALUES ('P2', 'Uji2', 'A2', '2026-01-01')");
+  const lain = await terbit(db, { nomor: 'LSTR-2', idPenghuni: 'P2', noKamar: 'A2', jenis: 'tambahan', sewa: 0, listrik: 10_000, tanggal: '2026-12-01', oleh: 'u' });
+  const coba = (bagian: { tagihanId: number; nominal: number }[]) => terimaGabungan(db, { ...M, id: 'g', kas: 1002, bagian });
+  await assert.rejects(coba([{ tagihanId: id, nominal: 1 }, { tagihanId: lain, nominal: 1 }]), invalid);
+  await assert.rejects(coba([{ tagihanId: id, nominal: 1 }, { tagihanId: id, nominal: 1 }]), invalid);
+  await assert.rejects(coba([{ tagihanId: id, nominal: 3_050_001 }]), invalid);
+  assert.equal(await saldoAkun(db, 1002), 0);
+});
+
+test('rincian cicilan: urut, dan pembayaran yang dibatalkan hilang', async () => {
+  const { db, id } = await siapBayar();
+  await bayar(db, id, 'c1', 1_000_000);
+  await bayar(db, id, 'salah', 500_000);
+  await voidKwitansi(db, { ...batal, transaksiId: 'salah' });
+  await bayar(db, id, 'c2', 2_050_000);
+  const r = await db.execute("SELECT jenis, nominal FROM akt_cicilan WHERE nomor = 'INV-1' ORDER BY id");
+  assert.deepEqual(r.rows.map((x) => [x.jenis, Number(x.nominal)]), [['terima_tagihan', 1_000_000], ['terima_tagihan', 2_050_000]]);
+});
+
+test('jadwal cicilan: jatuh tempo dan nominal berikutnya mengikuti pembayaran, juga sesudah dibatalkan', async () => {
+  const { db, id } = await siapBayar();
+  const jadwal = [{ nominal: 1_000_000, jatuhTempo: '2026-12-10' }, { nominal: 1_000_000, jatuhTempo: '2027-01-10' }, { nominal: 1_050_000, jatuhTempo: '2027-02-10' }];
+  const lihat = async () => (await db.execute('SELECT jatuh_tempo_cicilan AS j, nominal_cicilan AS n FROM akt_tagihan_saldo')).rows.map((r) => [r.j, r.n == null ? null : Number(r.n)])[0];
+  const awal = (idTrx: string, j = jadwal) => terimaPembayaran(db, { ...M, id: idTrx, tagihanId: id, kas: 1002, nominal: 1_000_000, jadwal: j });
+  await assert.rejects(awal('x', jadwal.slice(0, 2)), invalid);
+  await assert.rejects(awal('x', [jadwal[0], jadwal[2], jadwal[1]]), invalid);
+  await awal('k1');
+  assert.deepEqual(await lihat(), ['2027-01-10', 1_000_000]);
+  await assert.rejects(awal('x'), invalid);
+  // Bayar sebagian cicilan ke-2: tanggalnya tetap, nominalnya tinggal kekurangannya.
+  await bayar(db, id, 'k2', 400_000);
+  assert.deepEqual(await lihat(), ['2027-01-10', 600_000]);
+  await bayar(db, id, 'k3', 600_000);
+  assert.deepEqual(await lihat(), ['2027-02-10', 1_050_000]);
+  await voidKwitansi(db, { ...batal, transaksiId: 'k3' });
+  assert.deepEqual(await lihat(), ['2027-01-10', 600_000]);
+  await bayar(db, id, 'k4', 1_650_000);
+  assert.deepEqual(await lihat(), [null, null]);
 });

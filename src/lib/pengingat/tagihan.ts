@@ -23,7 +23,14 @@ export interface BarisTagihan {
   bulan: number;
   /** Sisa periode berikutnya yang sudah ditagih dan dicicil (buku baru). */
   sisa?: number;
+  /** Nomor invoice yang dicicil; jatuhTempo lalu berarti jatuh tempo cicilannya. */
+  cicilan?: string;
+  /** Jatah cicilan yang jatuh tempo, bila tagihannya berjadwal. */
+  nominalCicilan?: number;
 }
+
+/** Satu penghuni bisa punya pengingat sewa dan beberapa cicilan sekaligus. */
+export const idPengingat = (t: Pick<BarisTagihan, 'idPenghuni' | 'cicilan'>) => (t.cicilan ? `${t.idPenghuni}|${t.cicilan}` : t.idPenghuni);
 
 export interface Tagihan extends BarisTagihan {
   tahap: Tahap;
@@ -67,8 +74,39 @@ const PEMBUKA: Record<Tahap, (kamar: string, hari: number) => string> = {
   terlambat: (k, n) => `Sekedar mengingatkan, tagihan sewa kamar ${k} sudah lewat ${n} hari dari jatuh tempo. Mohon segera diselesaikan ya:`
 };
 
+function draftCicilan(t: Tagihan, rekening: Rekening): string {
+  const n = Math.abs(t.selisih);
+  const pembuka: Record<Tahap, string> = {
+    pengingat: `akan jatuh tempo ${n} hari lagi`,
+    jatuh_tempo: 'sudah jatuh tempo',
+    terlambat: `sudah lewat ${n} hari dari jatuh tempo. Mohon segera diselesaikan ya`
+  };
+  return [
+    `Halo Kak ${t.panggilan || t.nama} 😊`,
+    '',
+    `Sekedar mengingatkan, cicilan kamar ${t.noKamar} ${pembuka[t.tahap]}:`,
+    '',
+    `👤 Nama : ${t.nama}`,
+    `🚪 Kamar : ${t.noKamar}${t.tipe ? ` (${t.tipe})` : ''}`,
+    `🧾 Invoice : ${t.cicilan}`,
+    `📅 Jatuh tempo cicilan : ${formatTanggal(t.jatuhTempo, false)}`,
+    ...(t.nominalCicilan ? [`💵 Nominal cicilan : Rp ${t.nominalCicilan.toLocaleString('id-ID')}`] : []),
+    `💳 Sisa tagihan : Rp ${(t.sisa ?? 0).toLocaleString('id-ID')}`,
+    '',
+    'Pembayaran dapat melalui:',
+    barisRekening(rekening),
+    '',
+    'Mohon konfirmasi setelah transfer ya 🙏',
+    '',
+    'Terima kasih!',
+    'Salam,',
+    'Admin ' + MEREK.nama
+  ].join('\n');
+}
+
 /** Template #22 "Pengingat Pembayaran Bulanan" dari dokumen Draft Informasi Admin, tanpa nominal. */
 export function susunDraft(t: Tagihan, rekening: Rekening): string {
+  if (t.cicilan) return draftCicilan(t, rekening);
   const awal = formatTanggal(t.jatuhTempo, false);
   return [
     `Halo Kak ${t.panggilan || t.nama} 😊`,
