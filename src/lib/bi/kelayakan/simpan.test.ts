@@ -72,3 +72,17 @@ test('parseSpek menolak urutan min/mode/maks salah dan jumlah berlebih', () => {
   assert.equal(parseSpek([{ ...spek[0], min: 2 }]).ok, false);
   assert.equal(parseSpek(Array(5).fill(spek[0])).ok, false);
 });
+
+test('parseSpek menolak faktor di luar 0–5 tetapi geser mulai boleh negatif', () => {
+  const m = { variabel: 'modalX', jenis: 'seragam', min: -5, mode: -5, maks: -5 };
+  assert.equal(parseSpek([m]).ok, false);
+  assert.equal(parseSpek([{ ...m, maks: 9, mode: 1, min: 1 }]).ok, false);
+  assert.equal(parseSpek([{ variabel: 'geserMulaiBulan', jenis: 'seragam', min: -3, mode: 0, maks: 3 }]).ok, true);
+});
+
+test('update tanpa locationKey mempertahankan lokasi skenario', async () => {
+  const db = await dbUjiBi();
+  const a = await buat(db, 'B', 2);
+  await simpanSkenario(db, { id: a.id, nama: 'B2', input: input(), spekMc: spek, oleh: 'owner' });
+  assert.equal((await daftarSkenario(db, 2)).find((s) => s.id === a.id)?.locationKey, 2);
+});

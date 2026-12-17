@@ -49,12 +49,12 @@ export default function KelayakanBisnis({ lokasi, operasional, awal }: { lokasi:
   const isiAngkaAwal = () => jalan(async () => {
     const r: { angkaAwal: AngkaAwal | null } = await panggil('POST', `${API}?angka-awal=${encodeURIComponent(lokasi)}`);
     if (!r.angkaAwal) throw new Error('Lokasi ini belum punya data operasional untuk disalin.');
-    setInput((p) => terapkanAngkaAwal(p, r.angkaAwal!));
+    setInput((p) => terapkanAngkaAwal(p, r.angkaAwal!)); setHasilServer(null); setHasilMc(null);
     setPesan({ ok: true, teks: `Disalin dari ${r.angkaAwal.bulanDipakai} bulan terakhir (${r.angkaAwal.jumlahKamar} kamar). Ini salinan, bukan tautan.` });
   });
 
   const simpan = (baru: boolean) => jalan(async () => {
-    const body = { ...(aktifId !== null && !baru ? { id: aktifId } : {}), nama: input.nama.trim() || 'Tanpa nama', lokasi: lokasi || null, input, spekMc: spek };
+    const body = { ...(aktifId !== null && !baru ? { id: aktifId } : {}), nama: input.nama.trim() || 'Tanpa nama', ...(aktifId !== null && !baru ? {} : { lokasi: lokasi || null }), input, spekMc: spek };
     const r = await panggil(aktifId !== null && !baru ? 'PUT' : 'POST', API, body);
     setAktifId(r.id); setHasilServer(r.hasil); setHasilMc(null);
     await muatDaftar();
@@ -98,7 +98,7 @@ export default function KelayakanBisnis({ lokasi, operasional, awal }: { lokasi:
       </section>
       <p role="status" className={pesan ? (pesan.ok ? 'kalk-ok' : 'kalk-err') : 'kalk-status-kosong'}>{pesan?.teks ?? ' '}</p>
 
-      <FormInput input={input} ubah={ubah} spek={spek} setSpek={(s) => { setSpek(s); setHasilMc(null); }} />
+      <FormInput input={input} ubah={ubah} spek={spek} setSpek={(s) => { setSpek(s); setHasilServer(null); setHasilMc(null); }} />
 
       <section>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>

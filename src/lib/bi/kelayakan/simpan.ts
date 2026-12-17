@@ -12,7 +12,7 @@ export interface BerkasSkenario { input: InputKelayakan; spekMc: SpekVariabel[] 
 /** Hasil selalu dihitung ulang di sini; klien tidak bisa mengirim hasil. Seed = id supaya angkanya stabil. */
 export async function simpanSkenario(
   db: Client,
-  p: { id?: number; nama: string; locationKey: number | null; input: InputKelayakan; spekMc: SpekVariabel[]; oleh: string }
+  p: { id?: number; nama: string; locationKey?: number | null; input: InputKelayakan; spekMc: SpekVariabel[]; oleh: string }
 ): Promise<{ id: number; versi: number; hasil: HasilKelayakan }> {
   const isi = JSON.stringify({ input: p.input, spekMc: p.spekMc } satisfies BerkasSkenario);
   let id = p.id;
@@ -22,14 +22,14 @@ export async function simpanSkenario(
     if (n >= MAKS_SKENARIO) throw new Error(`Maksimal ${MAKS_SKENARIO} skenario. Hapus yang tidak dipakai dulu.`);
     const r = await db.execute({
       sql: 'INSERT INTO skenario (template, location_key, nama, input, dibuat_oleh, diubah_oleh) VALUES (?, ?, ?, ?, ?, ?)',
-      args: [TEMPLATE, p.locationKey, p.nama, isi, p.oleh, p.oleh]
+      args: [TEMPLATE, p.locationKey ?? null, p.nama, isi, p.oleh, p.oleh]
     });
     id = Number(r.lastInsertRowid);
   } else {
     const r = await db.execute({
-      sql: `UPDATE skenario SET nama = ?, location_key = ?, input = ?, versi = versi + 1, diubah_oleh = ?, diubah_pada = CURRENT_TIMESTAMP
+      sql: `UPDATE skenario SET nama = ?, ${p.locationKey === undefined ? '' : 'location_key = ?,'} input = ?, versi = versi + 1, diubah_oleh = ?, diubah_pada = CURRENT_TIMESTAMP
             WHERE id = ? AND template = ? AND dihapus_pada IS NULL`,
-      args: [p.nama, p.locationKey, isi, p.oleh, id, TEMPLATE]
+      args: [p.nama, ...(p.locationKey === undefined ? [] : [p.locationKey]), isi, p.oleh, id, TEMPLATE]
     });
     if (!r.rowsAffected) throw new Error('Skenario tidak ditemukan.');
     versi = Number((await db.execute({ sql: 'SELECT versi FROM skenario WHERE id = ?', args: [id] })).rows[0].versi);

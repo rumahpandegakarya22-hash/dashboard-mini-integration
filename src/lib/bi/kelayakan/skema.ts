@@ -32,7 +32,9 @@ const spekMc = z.object({
   variabel: z.enum(['pendapatanX', 'biayaX', 'modalX', 'geserMulaiBulan']),
   jenis: z.enum(['segitiga', 'seragam']),
   min: angka(-180, 180), mode: angka(-180, 180), maks: angka(-180, 180)
-}).strict().refine((s) => s.min <= s.mode && s.mode <= s.maks, 'min harus ≤ mode ≤ maks');
+}).strict()
+  .refine((s) => s.min <= s.mode && s.mode <= s.maks, 'min harus ≤ mode ≤ maks')
+  .refine((s) => s.variabel === 'geserMulaiBulan' || (s.min >= 0 && s.maks <= 5), 'Faktor simulasi harus di antara 0 dan 5');
 
 export function parseSpek(raw: unknown): { ok: true; data: SpekVariabel[] } | { ok: false; error: string } {
   const r = z.array(spekMc).max(4).safeParse(raw);

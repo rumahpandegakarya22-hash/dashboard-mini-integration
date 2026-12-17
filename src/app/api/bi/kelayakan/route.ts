@@ -122,7 +122,7 @@ export async function PUT(req: NextRequest) {
     if (!input.ok) return galat(`Data tidak valid: ${input.error}`, 400);
     const spek = parseSpek(v.data.spekMc ?? []);
     if (!spek.ok) return galat(spek.error, 400);
-    const lokasi = await kunciLokasi(v.data.lokasi);
+    const lokasi = v.data.lokasi === undefined ? undefined : await kunciLokasi(v.data.lokasi);
     if (lokasi === 'tidak-ada') return galat('Lokasi tidak dikenal.', 400);
     try {
       const r = await simpanSkenario(biDb(), { id: v.data.id, nama: v.data.nama, locationKey: lokasi, input: input.data, spekMc: spek.data, oleh: g.user.username });

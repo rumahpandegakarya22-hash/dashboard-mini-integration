@@ -14,7 +14,7 @@ export default async function BiKelayakan({ searchParams }: { searchParams: Prom
   const awal = await daftarSkenario(db, lokasi?.locationKey ?? null);
   return (
     <BiShell daftar={daftar} aktif={lokasi?.locationId ?? ''}>
-      <KelayakanBisnis lokasi={lokasi?.locationId ?? ''} operasional={lokasi?.status === 'operasional'} awal={awal} />
+      <KelayakanBisnis key={lokasi?.locationId ?? ''} lokasi={lokasi?.locationId ?? ''} operasional={lokasi?.status === 'operasional'} awal={awal} />
     </BiShell>
   );
 }

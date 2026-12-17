@@ -31,3 +31,9 @@ test('array kosong tidak menghasilkan NaN', () => {
   assert.equal(paybackBulan([]), null);
   assert.equal(roiPct([]), null);
 });
+
+test('IRR tetap terdefinisi untuk horizon panjang (180 bulan)', () => {
+  const arus = [-1e9, ...Array(179).fill(2e7)];
+  const r = irrBulanan(arus);
+  assert.ok(r !== null && Math.abs(npv(arus, r)) < 1);
+});
