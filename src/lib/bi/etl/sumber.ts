@@ -13,6 +13,7 @@ export const KONTRAK: Record<string, string[]> = {
   akt_alokasi: ['id', 'transaksi_id', 'tagihan_id', 'nominal'],
   akt_jadwal_cicilan: ['tagihan_id', 'ke', 'nominal', 'jatuh_tempo'],
   akt_tagihan_saldo: ['tagihan_id', 'total', 'dibayar', 'sisa'],
+  tr_pendaftaran: ['no_booking', 'pekerjaan'],
   leads: ['id', 'tanggal', 'kamar_dicari', 'budget', 'sumber_leads'],
   survey: ['id', 'tanggal_survey', 'kamar_ditinjau'],
   waiting_list: ['id', 'tipe', 'budget_max'],

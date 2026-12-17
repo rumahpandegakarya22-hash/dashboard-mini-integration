@@ -113,6 +113,7 @@ test('muatAgregat menghitung bulan dari fakta BI', async () => {
     [Number(r.pendapatan), Number(r.beban_opex), Number(r.capex), Number(r.noi), Number(r.available_room_days), Number(r.occupied_room_days), Number(r.okupansi_pct), Number(r.revpar), Number(r.collection_rate), Number(r.piutang), r.label],
     [950000, 600000, 2000000, 350000, 600, 510, 85, 1500, 90, 605000, 'actual']
   );
+  assert.equal(Number(r.pendapatan_sewa), 900000);
   const bulan = (await bi.execute('SELECT bulan FROM agg_bulanan ORDER BY bulan')).rows.map((x) => x.bulan);
   assert.deepEqual(bulan, ['2026-10', '2026-11']);
 });

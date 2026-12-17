@@ -48,9 +48,9 @@ export async function muatAgregat(k: KonteksEtl): Promise<{ masuk: number; gagal
     };
     const h = hitungAgregat(m);
     return {
-      sql: `INSERT INTO agg_bulanan (location_key, bulan, pendapatan, beban_opex, capex, noi, available_room_days, occupied_room_days, okupansi_pct, revpar, collection_rate, piutang, label)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'actual')`,
-      args: [k.locationKey, b, m.pendapatan, m.bebanOpex, m.capex, h.noi, m.availableRoomDays, m.occupiedRoomDays, h.okupansiPct, h.revpar, h.collectionRate, m.piutang]
+      sql: `INSERT INTO agg_bulanan (location_key, bulan, pendapatan, pendapatan_sewa, beban_opex, capex, noi, available_room_days, occupied_room_days, okupansi_pct, revpar, collection_rate, piutang, label)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'actual')`,
+      args: [k.locationKey, b, m.pendapatan, m.pendapatanSewa, m.bebanOpex, m.capex, h.noi, m.availableRoomDays, m.occupiedRoomDays, h.okupansiPct, h.revpar, h.collectionRate, m.piutang]
     };
   });
   await k.bi.batch([{ sql: "DELETE FROM agg_bulanan WHERE location_key = ? AND label = 'actual'", args: [k.locationKey] }, ...stmts], 'write');

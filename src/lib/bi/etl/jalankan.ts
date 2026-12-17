@@ -2,6 +2,7 @@ import type { Client } from '@libsql/client';
 import { KONTRAK } from './sumber';
 import { periksaKontrak } from './kontrak';
 import { muatDim } from './dim';
+import { muatSegmen } from './segmen';
 import { muatHarga } from './harga';
 import { muatFunnel } from './funnel';
 import { muatAgregat } from './agregat';
@@ -16,7 +17,7 @@ export class EtlSibuk extends Error {
 }
 
 export const LANGKAH: Langkah[] = [
-  { id: 'dim', judul: 'Dimensi (tanggal, kamar, penghuni, akun)', tabel: ['kamar', 'kamar_maintenance', 'booking', 'occupancy_history', 'akt_akun'], jalan: muatDim },
+  { id: 'dim', judul: 'Dimensi (tanggal, kamar, penghuni, akun)', tabel: ['kamar', 'kamar_maintenance', 'booking', 'occupancy_history', 'akt_akun', 'tr_pendaftaran'], jalan: async (k) => { const d = await muatDim(k); const s = await muatSegmen(k); return { masuk: d.masuk + s.masuk, gagal: d.gagal + s.gagal }; } },
   { id: 'harga', judul: 'Riwayat harga kamar', tabel: ['kamar_harga_log', 'kamar', 'invoice_sewa', 'booking'], jalan: muatHarga },
   { id: 'okupansi', judul: 'Okupansi harian', tabel: ['occupancy_history', 'kamar', 'kamar_maintenance'], jalan: muatOkupansi },
   { id: 'sewa', judul: 'Sewa dan tagihan', tabel: ['akt_tagihan', 'occupancy_history'], jalan: muatSewa },
