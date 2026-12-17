@@ -12,7 +12,8 @@ export const dynamic = 'force-dynamic';
 
 const TARGET = [
   { nama: 'utama', url: process.env.TURSO_DATABASE_URL, token: process.env.TURSO_AUTH_TOKEN },
-  { nama: 'inventory', url: process.env.INVENTORY_DATABASE_URL, token: process.env.INVENTORY_AUTH_TOKEN }
+  { nama: 'inventory', url: process.env.INVENTORY_DATABASE_URL, token: process.env.INVENTORY_AUTH_TOKEN },
+  { nama: 'bi', url: process.env.BI_TURSO_DATABASE_URL, token: process.env.BI_TURSO_AUTH_TOKEN }
 ];
 
 export async function GET(req: NextRequest) {
