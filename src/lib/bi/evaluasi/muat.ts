@@ -29,10 +29,14 @@ export async function muatRentangHarga(bi: Client, locationKey: number): Promise
   const funnel = (await bi.execute({
     sql: "SELECT tanggal, tahap, tipe_kamar FROM fact_funnel WHERE location_key = ? AND tahap IN ('lead', 'booking') AND tanggal IS NOT NULL", args: [locationKey]
   })).rows;
-  return [...pilih.values()].map((r) => {
-    const dalam = funnel.filter((f) => f.tipe_kamar === r.tipe_kamar && String(f.tanggal) >= String(r.valid_from) && (r.valid_to === null || String(f.tanggal) < String(r.valid_to)));
+  // Akhir interval = awal interval terpilih berikutnya pada tipe yang sama, agar baris dengan valid_from kembar tidak berumur nol.
+  const urut = [...pilih.values()].sort((a, b) => String(a.tipe_kamar).localeCompare(String(b.tipe_kamar)) || String(a.valid_from).localeCompare(String(b.valid_from)));
+  return urut.map((r, i) => {
+    const berikut = urut[i + 1] && urut[i + 1].tipe_kamar === r.tipe_kamar ? String(urut[i + 1].valid_from) : null;
+    const akhir = berikut ?? (r.valid_to && String(r.valid_to) > String(r.valid_from) ? String(r.valid_to) : null);
+    const dalam = funnel.filter((f) => f.tipe_kamar === r.tipe_kamar && String(f.tanggal) >= String(r.valid_from) && (akhir === null || String(f.tanggal) < akhir));
     return {
-      tipe: String(r.tipe_kamar), dari: String(r.valid_from), sampai: r.valid_to ? String(r.valid_to) : null, harga: Number(r.nominal),
+      tipe: String(r.tipe_kamar), dari: String(r.valid_from), sampai: akhir, harga: Number(r.nominal),
       prospek: dalam.filter((f) => f.tahap === 'lead').length, booking: dalam.filter((f) => f.tahap === 'booking').length
     };
   });

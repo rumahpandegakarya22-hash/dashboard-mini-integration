@@ -26,7 +26,7 @@ export default function TabElastisitas({ d }: { d: DataElastisitas }) {
               <thead><tr><th style={{ textAlign: 'left' }}>Dari → ke</th><th>Harga</th><th>Elastisitas</th></tr></thead>
               <tbody>
                 {t.pasangan.map((p) => (
-                  <tr key={p.ke.dari}><td>{p.dari.dari} → {p.ke.dari}</td><td style={{ textAlign: 'right' }}>{rp(p.dari.harga)} → {rp(p.ke.harga)}</td><td style={{ textAlign: 'right' }}>{teksE(p.e)} ({tafsirElastisitas(p.e)})</td></tr>
+                  <tr key={p.ke.dari}><td>{p.dari.dari} → {p.ke.dari}</td><td style={{ textAlign: 'right' }}>{rp(p.dari.harga)} → {rp(p.ke.harga)}</td><td style={{ textAlign: 'right' }}>{p.e === null ? 'tidak dibandingkan' : `${teksE(p.e)} (${tafsirElastisitas(p.e)})`}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -39,6 +39,12 @@ export default function TabElastisitas({ d }: { d: DataElastisitas }) {
           {k.terganggu.length > 0 && <p className="muted">Tidak dibandingkan karena ada peristiwa (renovasi, promosi, dll.) pada: {k.terganggu.join('; ')}.</p>}
           <p className="muted">Sementara itu, lihat kurva kemauan membayar di tab Harga vs Segmen (estimasi niat, bukan perilaku).</p>
         </div>
+      )}
+      {k.cukup && (k.kurangProspek.length > 0 || k.terganggu.length > 0) && (
+        <p className="muted">
+          {k.terganggu.length > 0 && <>Tidak dibandingkan karena ada peristiwa pada: {k.terganggu.join('; ')}. </>}
+          {k.kurangProspek.length > 0 && <>Prospek kurang dari 20 pada: {k.kurangProspek.join('; ')}.</>}
+        </p>
       )}
       <FormPeristiwa lokasi={d.lokasi} daftar={d.peristiwa} />
       <Catatan teks={KORELASI} />

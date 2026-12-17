@@ -44,3 +44,12 @@ test('muatAgg memetakan kolom agg_bulanan', async () => {
   await db.execute("INSERT INTO agg_bulanan (location_key, bulan, pendapatan, pendapatan_sewa, beban_opex, noi, available_room_days, occupied_room_days) VALUES (1, '2026-11', 100, 90, 40, 60, 300, 270)");
   assert.deepEqual(await muatAgg(db, 1), [{ bulan: '2026-11', pendapatan: 100, pendapatanSewa: 90, bebanOpex: 40, noi: 60, hariTerisi: 270, hariTersedia: 300 }]);
 });
+
+test('muatRentangHarga: baris prioritas tidak berumur nol bila sumber lain berbagi valid_from', async () => {
+  const db = await dbUjiBi();
+  await harga(db, '2026-01-01', '2026-01-01', 1200000, 'log');
+  await harga(db, '2026-01-01', null, 1000000, 'rekonstruksi_invoice');
+  await funnel(db, 'lead', '2026-02-01');
+  const r = await muatRentangHarga(db, 1);
+  assert.deepEqual(r.map((x) => [x.harga, x.sampai, x.prospek]), [[1200000, null, 1]]);
+});

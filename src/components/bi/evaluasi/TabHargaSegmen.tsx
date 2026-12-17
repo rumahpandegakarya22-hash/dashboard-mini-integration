@@ -42,14 +42,14 @@ export default function TabHargaSegmen({ d }: { d: DataHargaSegmen }) {
       )}
       <h3 style={{ fontSize: 14, marginTop: 16 }}>Pendapatan sewa per segmen</h3>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-        <thead><tr><th style={{ textAlign: 'left' }}>Segmen</th><th>Tarif per hari</th><th>Hari terisi</th><th>Porsi</th></tr></thead>
+        <thead><tr><th style={{ textAlign: 'left' }}>Segmen</th><th>Tagihan per hari terisi*</th><th>Hari terisi</th><th>Porsi</th></tr></thead>
         <tbody>
           {d.segmen.map((s) => (
             <tr key={s.segmen}><td>{s.segmen}</td><td style={{ textAlign: 'right' }}>{s.tarifPerHari === null ? 'tidak terdefinisi' : rp(s.tarifPerHari)}</td><td style={{ textAlign: 'right' }}>{s.hariTerisi}</td><td style={{ textAlign: 'right' }}>{teksMetrik(s.porsiPct, 'persen')}</td></tr>
           ))}
         </tbody>
       </table>
-      <Catatan teks={`${KORELASI} Budget adalah niat yang diucapkan calon penyewa, bukan harga yang benar-benar mereka bayar.`} />
+      <Catatan teks={`*Tagihan sewa bisa memuat listrik dan denda, jadi lebih tinggi dari tarif kamar murni. ${KORELASI} Budget adalah niat yang diucapkan calon penyewa, bukan harga yang benar-benar mereka bayar.`} />
     </div>
   );
 }

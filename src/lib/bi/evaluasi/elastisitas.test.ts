@@ -54,3 +54,15 @@ test('tafsir', () => {
   assert.equal(tafsirElastisitas(-1), 'unitary');
   assert.equal(tafsirElastisitas(null), 'tidak terdefinisi');
 });
+
+test('harga sama antar rentang bukan perubahan harga', () => {
+  const x = [r('2026-01-01', '2026-03-01', 1000000), r('2026-03-01', '2026-05-01', 1000000), r('2026-05-01', '2026-07-01', 1000000), r('2026-07-01', null, 1000000)];
+  const k = periksaKecukupan(x, []);
+  assert.deepEqual([k.cukup, k.perubahanTerkumpul], [false, 0]);
+});
+test('tipe yang tidak lolos tidak ikut tampil walau tipe lain lolos', () => {
+  const lain = [r('2026-01-01', '2026-01-05', 2000000, 25, 10, 'Deluxe'), r('2026-01-05', null, 2500000, 25, 2, 'Deluxe')];
+  const k = periksaKecukupan([...empat(), ...lain], []);
+  assert.equal(k.cukup, true);
+  assert.deepEqual(k.tipeLolos, ['Standar']);
+});

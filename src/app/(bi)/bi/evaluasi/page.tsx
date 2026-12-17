@@ -36,9 +36,11 @@ export default async function BiEvaluasi({ searchParams }: { searchParams: Promi
     muatAgg(db, k), muatRentangHarga(db, k), muatBudgetProspek(db, k, 90, hariIni), muatPendapatanSegmen(db, k), daftarPeristiwa(db, k)
   ]);
 
-  const kecYoy = cukupUntukYoY(agg);
-  const bulanTerakhir = agg.at(-1);
-  const lalu = bulanTerakhir ? agg.find((r) => r.bulan === `${Number(bulanTerakhir.bulan.slice(0, 4)) - 1}${bulanTerakhir.bulan.slice(4)}`) : undefined;
+  // Bulan berjalan belum lengkap: dibuang supaya YoY dan dekomposisi tidak membandingkan sebagian bulan dengan satu bulan penuh.
+  const aggLengkap = agg.filter((r) => r.bulan < hariIni.slice(0, 7));
+  const kecYoy = cukupUntukYoY(aggLengkap);
+  const bulanTerakhir = aggLengkap.at(-1);
+  const lalu = bulanTerakhir ? aggLengkap.find((r) => r.bulan === `${Number(bulanTerakhir.bulan.slice(0, 4)) - 1}${bulanTerakhir.bulan.slice(4)}`) : undefined;
   const dekom = bulanTerakhir && lalu ? dekomposisiPendapatan(lalu, bulanTerakhir) : null;
 
   const berlaku = rentang.filter((r) => r.sampai === null);
@@ -52,12 +54,12 @@ export default async function BiEvaluasi({ searchParams }: { searchParams: Promi
     <BiShell daftar={daftar} aktif={aktif}>
       <h2 style={{ fontSize: 16, marginTop: 0 }}>Evaluasi: {lokasi.nama}</h2>
       <EvaluasiTabs tab={[
-        { id: 'pertumbuhan', judul: 'Pertumbuhan', isi: <TabPertumbuhan d={{ kecukupan: kecYoy, yoyPendapatan: yoy(agg, 'pendapatan'), yoyOkupansi: yoy(agg, 'okupansi'), dekomposisi: bulanTerakhir && dekom ? { bulan: bulanTerakhir.bulan, hasil: dekom } : null }} /> },
+        { id: 'pertumbuhan', judul: 'Pertumbuhan', isi: <TabPertumbuhan d={{ kecukupan: kecYoy, yoyPendapatan: yoy(aggLengkap, 'pendapatan'), yoyOkupansi: yoy(aggLengkap, 'okupansi'), dekomposisi: bulanTerakhir && dekom ? { bulan: bulanTerakhir.bulan, hasil: dekom } : null }} /> },
         { id: 'harga', judul: 'Harga vs Segmen', isi: <TabHargaSegmen d={{
           baris: berlaku.map((r) => ({ tipe: r.tipe, harga: r.harga, posisi: posisiHarga(r.harga, prospek.budget) })),
           kurva: kurvaKemauanMembayar(prospek.budget, grid), segmen: bandingSegmen(segmen), nBudget: prospek.budget.length, tanpaBudget: prospek.tanpaBudget
         }} /> },
-        { id: 'elastisitas', judul: 'Elastisitas', isi: <TabElastisitas d={{ kecukupan: kec, hasil: kec.cukup ? elastisitasPerTipe(rentang.map((r) => (dikecualikan.has(`${r.tipe} sejak ${r.dari}`) ? { ...r, prospek: 0 } : r))) : [], peristiwa, lokasi: lokasi.locationId }} /> }
+        { id: 'elastisitas', judul: 'Elastisitas', isi: <TabElastisitas d={{ kecukupan: kec, hasil: kec.cukup ? elastisitasPerTipe(rentang.filter((r) => kec.tipeLolos.includes(r.tipe)).map((r) => (dikecualikan.has(`${r.tipe} sejak ${r.dari}`) ? { ...r, prospek: 0 } : r))) : [], peristiwa, lokasi: lokasi.locationId }} /> }
       ]} />
     </BiShell>
   );
