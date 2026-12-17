@@ -6,6 +6,7 @@ import { KONTRAK } from './sumber';
 import { periksaKontrak } from './kontrak';
 import { jalankanLangkah, LANGKAH } from './jalankan';
 
+process.env.BI_SALT = 'garam-uji';
 const HARI_INI = '2026-12-17';
 const siap = async () => ({ src: await dbUjiOps(), bi: await dbUjiBi(), sumberId: 1, hariIni: HARI_INI });
 
