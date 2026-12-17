@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireBi } from '@/lib/bi/api-guard';
 import { biDb } from '@/lib/bi/db';
-import { jalankanLangkah, LANGKAH } from '@/lib/bi/etl/jalankan';
+import { EtlSibuk, jalankanLangkah, LANGKAH } from '@/lib/bi/etl/jalankan';
 import { bukaSumber } from '@/lib/bi/sumber-db';
 import { cobaMulai } from '@/lib/bi/status';
 import { nowWib } from '@/lib/core/validate';
@@ -48,10 +48,18 @@ export async function POST(req: NextRequest) {
   try {
     src = bukaSumber({ env_url: String(sumber.env_url), env_token: String(sumber.env_token) });
   } catch (e) {
-    return galat(e instanceof Error ? e.message : 'Sumber data tidak dapat dibuka.', 500);
+    console.error('[api/bi/segarkan]', e);
+    return galat('Sumber data tidak dapat dibuka. Periksa konfigurasi sumber.', 500);
   }
 
-  const hasil = await jalankanLangkah(id, { src, bi, sumberId: Number(sumber.id), hariIni: nowWib().slice(0, 10) });
+  let hasil;
+  try {
+    hasil = await jalankanLangkah(id, { src, bi, sumberId: Number(sumber.id), hariIni: nowWib().slice(0, 10) });
+  } catch (e) {
+    if (e instanceof EtlSibuk) return galat('Pembaruan data sedang berjalan. Coba lagi beberapa menit lagi.', 409);
+    console.error('[api/bi/segarkan]', e);
+    return galat('Pembaruan data gagal dimulai.', 500);
+  }
   if (hasil.berikut === null) {
     await writeAudit({
       requestId: crypto.randomUUID(), user: { username: g.user.username, role: g.user.role }, moduleId: 'bi-segarkan', action: 'UPDATE',

@@ -171,3 +171,19 @@ test('dq_check pembayaran dan beban lulus, lalu gagal bila fakta diubah manual',
   await cekKeuangan(ctx);
   assert.deepEqual(await dq('total pembayaran BI = total alokasi bersih di sumber'), [0, 1]);
 });
+
+test('kamar yang sedang perawatan saat ETL pertama tetap tersedia pada hari-hari sebelum riwayat dicatat', async () => {
+  const src = await dbUjiOps();
+  const bi = await dbUjiBi();
+  await src.execute("INSERT INTO kamar (id_kamar, no_kamar, tipe_kamar, harga_bulan) VALUES ('K1', 1, 'Standar', 1500000)");
+  await src.execute("INSERT INTO occupancy_history (id_penghuni, nama, no_kamar, tanggal_mulai) VALUES ('P-001', 'X', '1', '2026-10-01')");
+  await src.execute("INSERT INTO kamar_maintenance (no_kamar, sumber, ref) VALUES ('1', 'manual', 'x')");
+  const r = await bi.execute("INSERT INTO etl_run (sumber_id, langkah) VALUES (1, 'uji')");
+  const ctx: KonteksEtl = { src, bi, sumberId: 1, locationKey: 1, hariIni: '2026-12-17', runId: Number(r.lastInsertRowid) };
+  await muatDim(ctx);
+  await muatOkupansi(ctx);
+  const lalu = (await bi.execute("SELECT available_flag a, occupied_flag o FROM fact_occupancy WHERE date_key = 20261101")).rows[0];
+  assert.deepEqual([Number(lalu.a), Number(lalu.o)], [1, 1]);
+  const kini = (await bi.execute("SELECT available_flag a FROM fact_occupancy WHERE date_key = 20261217")).rows[0];
+  assert.equal(Number(kini.a), 0);
+});

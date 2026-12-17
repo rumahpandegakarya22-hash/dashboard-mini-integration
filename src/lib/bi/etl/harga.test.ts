@@ -101,3 +101,13 @@ test('jumlah_bulan tak dikenal dihitung gagal dan tidak dimuat', async () => {
   assert.equal(r.gagal, 1);
   assert.equal((await seri(bi, '4')).length, 0);
 });
+
+test('harga rekonstruksi bertanggal masa depan tidak membuat snapshot baru setiap hari', async () => {
+  const { bi, k } = await siap();
+  await bi.execute("INSERT INTO harga_kamar_riwayat (location_key, tipe_kamar, tier, nominal, valid_from, asal, keyakinan) VALUES (1, 'Standar', '1', 1500000, '2027-01-01', 'rekonstruksi_invoice', 'rendah')");
+  await muatHarga(k('2026-12-17'));
+  await muatHarga(k('2026-12-18'));
+  await muatHarga(k('2026-12-19'));
+  const r = (await bi.execute("SELECT COUNT(*) n FROM harga_kamar_riwayat WHERE tier = '1' AND asal = 'snapshot'")).rows[0];
+  assert.equal(Number(r.n), 1);
+});

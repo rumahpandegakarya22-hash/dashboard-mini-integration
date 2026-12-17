@@ -52,7 +52,8 @@ async function versiKamar(k: KonteksEtl, awalSejarah?: string): Promise<Map<stri
     peta.set(String(r.room_id), daftar);
   }
   // Versi pertama sebuah kamar dicatat sejak ETL pertama; sebelum itu atributnya dianggap sama dengan versi pertama.
-  if (awalSejarah) for (const v of peta.values()) if (awalSejarah < v[0].dari) v[0].dari = awalSejarah;
+  // Hari sebelum ETL pertama dianggap tersedia: status perawatan hari ini tidak berlaku mundur.
+  if (awalSejarah) for (const v of peta.values()) if (awalSejarah < v[0].dari) v.unshift({ key: v[0].key, dari: awalSejarah, sampai: v[0].dari, rentable: true });
   return peta;
 }
 

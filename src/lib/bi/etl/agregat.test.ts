@@ -96,7 +96,7 @@ async function isiFakta(bi: Client) {
     ...sisip(bi, 'fact_revenue', 'date_key, account_key, amount', [[20261101, k4001, 1000000], [20261101, k4901, -100000], [20261110, k4005, 50000]]),
     ...sisip(bi, 'fact_expenses', 'date_key, account_key, amount, capex_opex_flag', [[20261115, k5001, 600000, 'OPEX'], [20261120, k1504, 2000000, 'CAPEX']]),
     ...sisip(bi, 'fact_billing', 'due_date_key, amount', [[20261001, 500000], [20261101, 1000000], [20261110, 50000]]),
-    ...sisip(bi, 'fact_payments', 'payment_date_key, payment_amount', [[20261105, 945000]]),
+    ...sisip(bi, 'fact_payments', 'payment_date_key, payment_amount, due_date_key', [[20261105, 945000, 20261101]]),
     ...Array.from({ length: 600 }, (_, i): InStatement => ({
       sql: 'INSERT INTO fact_occupancy (location_key, sumber_id, ref, date_key, room_key, available_flag, occupied_flag) VALUES (1, 1, ?, ?, 1, 1, ?)',
       args: [`o${i}`, 20261101 + (i % 30), i < 510 ? 1 : 0]
@@ -126,4 +126,15 @@ test('muatAgregat dua kali menghasilkan jumlah baris yang sama dan melewatkan bu
   await muatAgregat(await k());
   assert.equal(Number((await bi.execute('SELECT COUNT(*) n FROM agg_bulanan')).rows[0].n), n1);
   assert.equal(Number((await bi.execute("SELECT COUNT(*) n FROM agg_bulanan WHERE bulan > '2026-12'")).rows[0].n), 0);
+});
+
+test('pembayaran dimuka dihitung ke bulan jatuh tempo, bukan bulan bayar', async () => {
+  const { bi, k } = await siap();
+  await bi.batch([
+    ...sisip(bi, 'fact_billing', 'due_date_key, amount', [[20261201, 1000000]]),
+    ...sisip(bi, 'fact_payments', 'payment_date_key, payment_amount, due_date_key', [[20261128, 1000000, 20261201]])
+  ], 'write');
+  await muatAgregat(await k());
+  const r = (await bi.execute("SELECT bulan, collection_rate c FROM agg_bulanan ORDER BY bulan")).rows;
+  assert.deepEqual(r.map((x) => [x.bulan, Number(x.c)]), [['2026-12', 100]]);
 });

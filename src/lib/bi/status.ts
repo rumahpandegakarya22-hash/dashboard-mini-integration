@@ -23,3 +23,16 @@ export async function cobaMulai(bi: Client): Promise<boolean> {
   await bi.execute("UPDATE etl_run SET status = 'gagal', pesan = 'terputus', selesai = CURRENT_TIMESTAMP WHERE status = 'jalan' AND mulai <= datetime('now', '-5 minutes')");
   return Number((await bi.execute("SELECT COUNT(*) n FROM etl_run WHERE status = 'jalan'")).rows[0].n) === 0;
 }
+
+/** Waktu selesai langkah ok terbaru, walau putaran terakhir tidak lengkap. */
+export async function terakhirBerhasil(bi: Client): Promise<string | null> {
+  const r = (await bi.execute("SELECT MAX(selesai) t FROM etl_run WHERE status = 'ok'")).rows[0];
+  return r?.t ? String(r.t) : null;
+}
+
+/** Langkah yang putaran terakhirnya gagal atau berhenti, beserta alasannya. */
+export async function langkahBermasalah(bi: Client): Promise<{ langkah: string; pesan: string }[]> {
+  const r = await bi.execute(`SELECT e.langkah, e.pesan FROM etl_run e
+    WHERE e.id = (SELECT MAX(id) FROM etl_run WHERE langkah = e.langkah) AND e.status IN ('gagal', 'berhenti') ORDER BY e.id`);
+  return r.rows.map((x) => ({ langkah: String(x.langkah), pesan: String(x.pesan ?? '') }));
+}

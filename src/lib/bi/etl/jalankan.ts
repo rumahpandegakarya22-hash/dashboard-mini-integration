@@ -11,6 +11,10 @@ export type KonteksEtl = { src: Client; bi: Client; sumberId: number; locationKe
 export type Langkah = { id: string; judul: string; tabel: string[]; jalan(k: KonteksEtl): Promise<{ masuk: number; gagal: number }> };
 export type HasilLangkah = { id: string; status: 'ok' | 'gagal' | 'berhenti'; masuk: number; gagal: number; pesan?: string; berikut: string | null };
 
+export class EtlSibuk extends Error {
+  constructor() { super('Pembaruan data sedang berjalan.'); }
+}
+
 export const LANGKAH: Langkah[] = [
   { id: 'dim', judul: 'Dimensi (tanggal, kamar, penghuni, akun)', tabel: ['kamar', 'kamar_maintenance', 'booking', 'occupancy_history', 'akt_akun'], jalan: muatDim },
   { id: 'harga', judul: 'Riwayat harga kamar', tabel: ['kamar_harga_log', 'kamar', 'invoice_sewa', 'booking'], jalan: muatHarga },
@@ -29,7 +33,12 @@ export async function jalankanLangkah(id: string, o: { src: Client; bi: Client; 
   const sumber = (await o.bi.execute({ sql: 'SELECT location_key FROM etl_source WHERE id = ? AND aktif = 1', args: [o.sumberId] })).rows[0];
   if (!sumber) throw new Error(`Sumber ETL ${o.sumberId} tidak ada atau nonaktif.`);
 
-  const run = await o.bi.execute({ sql: 'INSERT INTO etl_run (sumber_id, langkah) VALUES (?, ?)', args: [o.sumberId, id] });
+  // Satu pernyataan: tidak ada celah antara memeriksa langkah yang berjalan dan mencatat langkah baru.
+  const run = await o.bi.execute({
+    sql: "INSERT INTO etl_run (sumber_id, langkah) SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM etl_run WHERE status = 'jalan')",
+    args: [o.sumberId, id]
+  });
+  if (!run.rowsAffected) throw new EtlSibuk();
   const runId = Number(run.lastInsertRowid);
   const tutup = (status: 'ok' | 'gagal' | 'berhenti', masuk: number, gagal: number, pesan: string | null) =>
     o.bi.execute({

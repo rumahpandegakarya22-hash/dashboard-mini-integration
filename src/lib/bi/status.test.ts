@@ -48,3 +48,25 @@ test('cobaMulai menutup langkah yang tergantung lebih dari 5 menit sebagai gagal
   const r = (await bi.execute('SELECT status, selesai FROM etl_run')).rows[0];
   assert.deepEqual([r.status, r.selesai !== null], ['gagal', true]);
 });
+
+import { dbUjiOps } from './db-uji';
+import { jalankanLangkah } from './etl/jalankan';
+import { langkahBermasalah, terakhirBerhasil } from './status';
+
+test('jalankanLangkah menolak mulai bila ada langkah berjalan (pemeriksaan dan penyisipan satu pernyataan)', async () => {
+  const [bi, src] = [await dbUjiBi(), await dbUjiOps()];
+  await bi.execute("INSERT INTO etl_run (sumber_id, langkah, status) VALUES (1, 'dim', 'jalan')");
+  await assert.rejects(jalankanLangkah('harga', { src, bi, sumberId: 1, hariIni: '2026-12-17' }), /sedang berjalan/);
+  assert.equal(Number((await bi.execute('SELECT COUNT(*) n FROM etl_run')).rows[0].n), 1);
+});
+
+test('terakhirBerhasil dan langkahBermasalah menunjukkan data lama dan langkah yang berhenti', async () => {
+  const bi = await dbUjiBi();
+  assert.equal(await terakhirBerhasil(bi), null);
+  await catat(bi, 'dim', 'ok', '2026-12-10 10:00:00');
+  await bi.execute("INSERT INTO etl_run (sumber_id, langkah, status, pesan, selesai) VALUES (1, 'keuangan', 'berhenti', 'Skema sumber berubah', '2026-12-11 10:00:00')");
+  assert.equal(await terakhirBerhasil(bi), '2026-12-10 10:00:00');
+  assert.deepEqual(await langkahBermasalah(bi), [{ langkah: 'keuangan', pesan: 'Skema sumber berubah' }]);
+  await catat(bi, 'keuangan', 'ok', '2026-12-12 10:00:00');
+  assert.deepEqual(await langkahBermasalah(bi), []);
+});

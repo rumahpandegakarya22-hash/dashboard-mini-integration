@@ -13,3 +13,13 @@ test('bukaSumber menolak nama env tak aman dan env yang belum di-set', () => {
   delete process.env.BI_SRC_X_URL;
   assert.throws(() => bukaSumber({ env_url: 'BI_SRC_X_URL', env_token: 'BI_SRC_X_TOKEN' }), /belum di-set/);
 });
+
+test('nama env harus berakhir _URL dan _TOKEN, dan nilai rahasia tidak pernah muncul di pesan galat', () => {
+  process.env.TURSO_AUTH_TOKEN = 'rahasia-token-uji';
+  assert.equal(envAman('TURSO_AUTH_TOKEN', 'URL'), false);
+  assert.equal(envAman('TURSO_AUTH_TOKEN', 'TOKEN'), true);
+  assert.throws(
+    () => bukaSumber({ env_url: 'TURSO_AUTH_TOKEN', env_token: 'TURSO_AUTH_TOKEN' }),
+    (e: Error) => /tidak diizinkan/.test(e.message) && !e.message.includes('rahasia-token-uji')
+  );
+});

@@ -33,7 +33,7 @@ export async function muatAgregat(k: KonteksEtl): Promise<{ masuk: number; gagal
     q('fact_occupancy', 'date_key', 'available_flag'),
     q('fact_occupancy', 'date_key', 'occupied_flag'),
     q('fact_billing', 'due_date_key', 'amount'),
-    q('fact_payments', 'payment_date_key', 'payment_amount')
+    q('fact_payments', 'due_date_key', 'payment_amount')
   ]);
   const sekarang = k.hariIni.slice(0, 7);
   const bulan = [...new Set([pendapatan, sewa, opex, capex, tersedia, terisi, tempo, bayar].flatMap((m) => [...m.keys()]))].filter((b) => b <= sekarang).sort();

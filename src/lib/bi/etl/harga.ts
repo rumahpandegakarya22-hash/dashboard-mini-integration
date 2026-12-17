@@ -117,7 +117,7 @@ async function dariLog(k: KonteksEtl): Promise<number> {
 async function snapshot(k: KonteksEtl): Promise<number> {
   const terakhir = new Map<string, number>();
   for (const r of (await k.bi.execute({
-    sql: 'SELECT tipe_kamar, tier, nominal FROM harga_kamar_riwayat WHERE location_key = ? ORDER BY valid_from, id', args: [k.locationKey]
+    sql: 'SELECT tipe_kamar, tier, nominal FROM harga_kamar_riwayat WHERE location_key = ? AND valid_from <= ? ORDER BY valid_from, id', args: [k.locationKey, k.hariIni]
   })).rows) terakhir.set(`${r.tipe_kamar}|${r.tier}`, Number(r.nominal));
 
   const kamar = (await k.src.execute(`SELECT tipe_kamar, ${TIER_KOLOM.map(([, c]) => c).join(', ')} FROM kamar
