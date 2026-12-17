@@ -32,7 +32,7 @@ test('database lama yang sudah berisi tabel hanya mencatat baseline', async () =
   const a = await migrasi(db);
   assert.match(a[0], /dicatat/);
   // baseline hanya dicatat; migrasi sesudahnya tetap berjalan
-  assert.deepEqual(await tabel(db), ['akt_akun', 'akt_alokasi', 'akt_jadwal_cicilan', 'akt_jurnal', 'akt_periode_tutup', 'akt_rekonsiliasi', 'akt_tagihan', 'akt_transaksi', 'kamar', 'log_akses_berkas', 'log_hak_data', 'schema_migrations', 'work_orders']);
+  assert.deepEqual(await tabel(db), ['akt_akun', 'akt_alokasi', 'akt_jadwal_cicilan', 'akt_jurnal', 'akt_periode_tutup', 'akt_rekonsiliasi', 'akt_tagihan', 'akt_transaksi', 'kamar', 'kamar_harga_log', 'log_akses_berkas', 'log_hak_data', 'schema_migrations', 'work_orders']);
 });
 
 test('seed awal bisa dijalankan setelah baseline dan aman diulang', async () => {
