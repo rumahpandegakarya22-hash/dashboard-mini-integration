@@ -277,3 +277,14 @@ Berstatus `rencana`: tidak punya data operasional, halaman Ringkasan tidak menam
 - Penyimpanan: tabel `skenario` di database BI (`template = 'kalkulator_kost'`, `input` = JSON data). Tabel lama `kalkulator_skenario` di database operasional **tidak dihapus**.
 - Salin skenario lama: `npm run salin:kalkulator` (dry-run, hanya menghitung), lalu `npm run salin:kalkulator -- --commit`. Aman diulang; baris yang sudah disalin dilewati.
 - Setelah skenario terverifikasi ada di BI, tabel `kalkulator_skenario` dan `db/schema/037_kalkulator_skenario.sql` boleh dihapus dalam perubahan terpisah.
+
+### Studi Kelayakan (`/bi/kelayakan`)
+Menghitung kelayakan investasi bisnis apa pun (bukan hanya kost). Kode: `src/lib/bi/kelayakan/`, UI: `src/components/bi/kelayakan/`, API: `/api/bi/kelayakan`.
+
+- **Model:** arus kas bulanan (modal, pendapatan dengan ramp-up dan pertumbuhan, biaya tetap dan persen pendapatan) → NPV, IRR, payback, ROI untuk tiga skenario (pengali pendapatan, biaya, modal, dan geser bulan mulai), sensitivitas ±20% (tornado), dan Monte Carlo berbenih (segitiga atau seragam).
+- **Penyederhanaan yang tampil di UI:** pajak = persen × laba bulanan positif, tanpa penyusutan dan tanpa kompensasi rugi. Diskonto 12% dan faktor tiga skenario hanyalah angka awal, ubah sesuai keyakinan Owner.
+- **Tidak terdefinisi:** IRR dan payback `null` bila arus kas tidak berganti tanda atau modal tidak kembali; UI menulis "tidak terdefinisi". Template kosong menampilkan "Isi data untuk melihat hasil".
+- **Batas:** body 65.536 byte, 100 skenario aktif, horizon 1–180 bulan, 50 item per daftar, diskonto dan pajak 0–100%, faktor skenario 0–5, simulasi 100–20.000 iterasi (server memakai 2.000, benih = id skenario).
+- **Penyimpanan:** tabel `skenario` (`template = 'kelayakan'`, `input` = `{input, spekMc}`) dan `skenario_hasil`. Server selalu menghitung ulang sebelum menyimpan; hasil dari klien tidak dipercaya dan tidak diterima.
+- **Lokasi:** skenario boleh tanpa lokasi atau terikat satu lokasi (termasuk Properti B yang masih rencana). Filter lokasi tidak menyembunyikan skenario tanpa lokasi.
+- **Angka awal dari data:** tombol "Isi angka awal dari data" menyalin rata-rata hingga 12 bulan terakhir `agg_bulanan` ke item baru bertanda "(salinan data)". Hanya untuk lokasi operasional; salinan, bukan tautan.
