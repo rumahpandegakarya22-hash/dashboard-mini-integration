@@ -7,7 +7,7 @@ import { SignOutButton } from '@clerk/nextjs';
 import { ROLE_NAV, DEFAULT_PERIOD, navPages } from '@/config/dashboard-nav';
 import type { DashboardRole } from '@/config/dashboard-access';
 import { initials } from '@/lib/dashboard/format';
-import { canUseInventory } from '@/lib/core/roles';
+import { canUseInventory, hanyaOwner } from '@/lib/core/roles';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import PeriodFilter from './PeriodFilter';
 import {
@@ -113,7 +113,7 @@ export default function DashboardShell({
 
         {/* Navigasi silang (§9 Fase 5.2) — hanya muncul bila akun ini memang
             punya akses sisi lain, supaya tidak menawarkan pintu yang terkunci. */}
-        {(hasOpsAccess || canLandingAdmin) && (
+        {(hasOpsAccess || canLandingAdmin || hanyaOwner(role)) && (
           <div className="side-section">
             <div className="side-section__title">Aplikasi Lain</div>
             {hasOpsAccess && (
@@ -131,6 +131,14 @@ export default function DashboardShell({
                   <IconCaret />
                 </span>
                 Inventory Stock
+              </a>
+            )}
+            {hanyaOwner(role) && (
+              <a className="nav-link" href="/bi">
+                <span className="caret">
+                  <IconCaret />
+                </span>
+                Business Analytics
               </a>
             )}
             {/* Setting Landing Page: aplikasi terpisah, dibuka di tab baru dan masuk otomatis lewat tiket SSO. */}

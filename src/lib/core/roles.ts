@@ -121,3 +121,5 @@ export const isFinance = (r: Role | null | undefined): boolean => r === 'owner' 
 
 /** Role yang memakai kelompok KPI/target/laporan "admin_finance" di Dashboard (kunci data lama, tidak dimigrasi). */
 export const isAdminFinanceGroup = (r: unknown): boolean => r === 'admin' || r === 'finance' || r === 'admin_finance';
+
+export const hanyaOwner = (role: string): boolean => role === 'owner';
