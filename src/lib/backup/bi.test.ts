@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createClient } from '@libsql/client';
 import { dbUjiBi, klienBerkasUji } from '../bi/db-uji';
 import { dumpSql } from './dump';
 
