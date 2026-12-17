@@ -17,7 +17,9 @@
     "migrate": "tsx scripts/migrate.ts",
     "test:e2e": "playwright test",
     "cek:serah-terima": "tsx scripts/cek-serah-terima.ts",
-    "setup:pembeli": "tsx scripts/setup-pembeli.ts"
+    "setup:pembeli": "tsx scripts/setup-pembeli.ts",
+    "migrate:bi": "tsx scripts/migrate-bi.ts",
+    "test:bi": "tsx --test \"src/lib/bi/**/*.test.ts\""
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
