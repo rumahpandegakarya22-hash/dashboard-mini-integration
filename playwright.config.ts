@@ -18,6 +18,9 @@ const env = {
   // Berkas disimpan di folder lokal, bukan R2.
   BERKAS_DIR: path.join(process.cwd(), 'e2e/.tmp/berkas'),
   INVENTORY_DATABASE_URL: `file:${path.join(process.cwd(), 'e2e/.tmp/inv.db').split(path.sep).join('/')}`,
+  BI_TURSO_DATABASE_URL: `file:${path.join(process.cwd(), 'e2e/.tmp/bi.db').split(path.sep).join('/')}`,
+  BI_TURSO_AUTH_TOKEN: '',
+  BI_SALT: 'e2e-garam',
   // Kosongkan layanan luar supaya uji tidak pernah menyentuh produksi walau .env.local ada.
   ...Object.fromEntries(
     ['INVENTORY_AUTH_TOKEN', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'BREVO_API_KEY', 'GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_PRIVATE_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN', 'TEMAN_RARA_BASE_URL', 'LANDING_ADMIN_URL', 'LANDING_SSO_SECRET', 'DRIVE_FOLDER_BACKUP', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET'].map((k) => [k, ''])

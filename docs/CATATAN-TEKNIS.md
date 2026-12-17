@@ -260,6 +260,14 @@ Sub-app khusus Owner, setara Dashboard/Ops/Inventory. Spec: `docs/superpowers/sp
 - Data pribadi tidak masuk database BI: tidak ada nama, nomor HP, atau email.
 - Riwayat harga kamar dicatat trigger `trg_kamar_harga_log` (migrasi operasional `db/migrasi/006_kamar_harga_log.sql`) dan direkonstruksi dari invoice/booking untuk masa sebelumnya, dengan kolom `keyakinan`.
 
+### Urutan langkah ETL
+`dim` (dimensi tanggal, lokasi, kamar SCD2, penyewa, akun) → `harga` (riwayat harga kamar) → `okupansi` → `sewa` → `keuangan` (tagihan, pembayaran, beban, pendapatan) → `maintenance` → `funnel` → `agregat` (`agg_bulanan`). Tiap langkah memeriksa `KONTRAK` lebih dulu; bila kolom sumber berubah, langkah berstatus `berhenti` dan tidak menulis apa pun. Setiap langkah mencatat satu baris `etl_run` dan hasil cek mutu di `dq_check`.
+
+### Menambah sumber Properti B
+1. Siapkan database operasional Properti B dengan skema yang sama, dan isi dua variabel baru berawalan `BI_SRC_` (mis. `BI_SRC_B_URL`, `BI_SRC_B_TOKEN`).
+2. Tambah satu baris di `etl_source` dengan `env_url`/`env_token` berisi **nama** variabel itu dan `location_key = 2`, lalu ubah `dim_location` Properti B dari `rencana` menjadi `operasional`.
+3. Rute `/api/bi/segarkan` kini hanya memakai sumber aktif pertama; menjalankan lebih dari satu sumber memerlukan perubahan rute dan `LANGKAH` (belum dibuat, karena Properti B belum punya data).
+
 ### Properti B
 Berstatus `rencana`: tidak punya data operasional, halaman Ringkasan tidak menampilkan angka untuknya, dan mode gabungan hanya menjumlahkan lokasi `operasional`.
 
