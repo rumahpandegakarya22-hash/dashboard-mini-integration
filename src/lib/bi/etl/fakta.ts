@@ -5,8 +5,8 @@ import type { KonteksEtl } from './jalankan';
 type Hasil = { masuk: number; gagal: number };
 const TGL = "GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'";
 const adalahTgl = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s);
-const kunciTgl = (s: unknown): number | null => (adalahTgl(s) ? Number(s.slice(0, 10).replaceAll('-', '')) : null);
-const potongTgl = (s: unknown): string | null => (adalahTgl(s) ? s.slice(0, 10) : null);
+export const kunciTgl = (s: unknown): number | null => (adalahTgl(s) ? Number(s.slice(0, 10).replaceAll('-', '')) : null);
+export const potongTgl = (s: unknown): string | null => (adalahTgl(s) ? s.slice(0, 10) : null);
 
 function rentang(dari: string, sampai: string): string[] {
   const out: string[] = [];
@@ -16,7 +16,7 @@ function rentang(dari: string, sampai: string): string[] {
 
 /* Upsert massal per kunci alami (sumber_id, ref). Baris tabel ini yang tidak disentuh run ini (void, dibalik, dihapus
    di sumber) dibuang, supaya BI selalu sama dengan sumber. */
-async function simpan(k: KonteksEtl, tabel: string, kolom: string[], rows: [string, ...unknown[]][]): Promise<number> {
+export async function simpan(k: KonteksEtl, tabel: string, kolom: string[], rows: [string, ...unknown[]][]): Promise<number> {
   const stmts: InStatement[] = [];
   const set = ['etl_run_id', ...kolom].map((c) => `${c} = excluded.${c}`).join(', ');
   for (let i = 0; i < rows.length; i += 100) {

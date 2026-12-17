@@ -3,13 +3,13 @@ import { KONTRAK } from './sumber';
 import { periksaKontrak } from './kontrak';
 import { muatDim } from './dim';
 import { muatHarga } from './harga';
+import { muatFunnel } from './funnel';
+import { muatAgregat } from './agregat';
 import { muatKeuangan, muatMaintenance, muatOkupansi, muatSewa } from './fakta';
 
 export type KonteksEtl = { src: Client; bi: Client; sumberId: number; locationKey: number; hariIni: string; runId: number };
 export type Langkah = { id: string; judul: string; tabel: string[]; jalan(k: KonteksEtl): Promise<{ masuk: number; gagal: number }> };
 export type HasilLangkah = { id: string; status: 'ok' | 'gagal' | 'berhenti'; masuk: number; gagal: number; pesan?: string; berikut: string | null };
-
-const kosong = async () => ({ masuk: 0, gagal: 0 });
 
 export const LANGKAH: Langkah[] = [
   { id: 'dim', judul: 'Dimensi (tanggal, kamar, penghuni, akun)', tabel: ['kamar', 'kamar_maintenance', 'booking', 'occupancy_history', 'akt_akun'], jalan: muatDim },
@@ -18,8 +18,8 @@ export const LANGKAH: Langkah[] = [
   { id: 'sewa', judul: 'Sewa dan tagihan', tabel: ['akt_tagihan', 'occupancy_history'], jalan: muatSewa },
   { id: 'keuangan', judul: 'Pembayaran dan beban', tabel: ['akt_alokasi', 'akt_transaksi', 'akt_jadwal_cicilan', 'akt_tagihan', 'akt_jurnal', 'akt_akun'], jalan: muatKeuangan },
   { id: 'maintenance', judul: 'Perawatan', tabel: ['maintenance_cm', 'maintenance_pm'], jalan: muatMaintenance },
-  { id: 'funnel', judul: 'Funnel calon penyewa', tabel: ['leads', 'survey', 'booking', 'waiting_list'], jalan: kosong },
-  { id: 'agregat', judul: 'Agregat bulanan', tabel: [], jalan: kosong }
+  { id: 'funnel', judul: 'Funnel calon penyewa', tabel: ['leads', 'survey', 'booking', 'waiting_list', 'kamar'], jalan: muatFunnel },
+  { id: 'agregat', judul: 'Agregat bulanan', tabel: [], jalan: muatAgregat }
 ];
 
 export async function jalankanLangkah(id: string, o: { src: Client; bi: Client; sumberId: number; hariIni: string }): Promise<HasilLangkah> {
