@@ -1,0 +1,54 @@
+import type { Client } from '@libsql/client';
+import { KONTRAK } from './sumber';
+import { periksaKontrak } from './kontrak';
+
+export type KonteksEtl = { src: Client; bi: Client; sumberId: number; locationKey: number; hariIni: string; runId: number };
+export type Langkah = { id: string; judul: string; tabel: string[]; jalan(k: KonteksEtl): Promise<{ masuk: number; gagal: number }> };
+export type HasilLangkah = { id: string; status: 'ok' | 'gagal' | 'berhenti'; masuk: number; gagal: number; pesan?: string; berikut: string | null };
+
+const kosong = async () => ({ masuk: 0, gagal: 0 });
+
+export const LANGKAH: Langkah[] = [
+  { id: 'dim', judul: 'Dimensi (tanggal, kamar, penghuni, akun)', tabel: ['kamar', 'kamar_maintenance', 'booking', 'occupancy_history', 'akt_akun'], jalan: kosong },
+  { id: 'harga', judul: 'Riwayat harga kamar', tabel: ['kamar_harga_log', 'kamar', 'invoice_sewa', 'booking'], jalan: kosong },
+  { id: 'okupansi', judul: 'Okupansi harian', tabel: ['occupancy_history', 'kamar', 'kamar_maintenance'], jalan: kosong },
+  { id: 'sewa', judul: 'Sewa dan tagihan', tabel: ['akt_tagihan', 'occupancy_history'], jalan: kosong },
+  { id: 'keuangan', judul: 'Pembayaran dan beban', tabel: ['akt_alokasi', 'akt_transaksi', 'akt_jadwal_cicilan', 'akt_tagihan', 'akt_jurnal', 'akt_akun'], jalan: kosong },
+  { id: 'maintenance', judul: 'Perawatan', tabel: ['maintenance_cm', 'maintenance_pm'], jalan: kosong },
+  { id: 'funnel', judul: 'Funnel calon penyewa', tabel: ['leads', 'survey', 'booking', 'waiting_list'], jalan: kosong },
+  { id: 'agregat', judul: 'Agregat bulanan', tabel: [], jalan: kosong }
+];
+
+export async function jalankanLangkah(id: string, o: { src: Client; bi: Client; sumberId: number; hariIni: string }): Promise<HasilLangkah> {
+  const idx = LANGKAH.findIndex((l) => l.id === id);
+  if (idx < 0) throw new Error(`Langkah tidak dikenal: ${id}`);
+  const langkah = LANGKAH[idx];
+  const sumber = (await o.bi.execute({ sql: 'SELECT location_key FROM etl_source WHERE id = ? AND aktif = 1', args: [o.sumberId] })).rows[0];
+  if (!sumber) throw new Error(`Sumber ETL ${o.sumberId} tidak ada atau nonaktif.`);
+
+  const run = await o.bi.execute({ sql: 'INSERT INTO etl_run (sumber_id, langkah) VALUES (?, ?)', args: [o.sumberId, id] });
+  const runId = Number(run.lastInsertRowid);
+  const tutup = (status: 'ok' | 'gagal' | 'berhenti', masuk: number, gagal: number, pesan: string | null) =>
+    o.bi.execute({
+      sql: "UPDATE etl_run SET status = ?, masuk = ?, gagal = ?, pesan = ?, selesai = CURRENT_TIMESTAMP WHERE id = ?",
+      args: [status, masuk, gagal, pesan, runId]
+    });
+
+  try {
+    const hilang = await periksaKontrak(o.src, Object.fromEntries(langkah.tabel.map((t) => [t, KONTRAK[t]])));
+    if (Object.keys(hilang).length) {
+      const detail = Object.entries(hilang).map(([t, k]) => `${t}: ${k.join(', ')}`).join('; ');
+      await o.bi.execute({ sql: 'INSERT INTO dq_check (etl_run_id, nama, lulus, detail) VALUES (?, ?, 0, ?)', args: [runId, 'kontrak sumber', detail] });
+      const pesan = `Skema sumber berubah, langkah dihentikan: ${detail}`;
+      await tutup('berhenti', 0, 0, pesan);
+      return { id, status: 'berhenti', masuk: 0, gagal: 0, pesan, berikut: null };
+    }
+    const r = await langkah.jalan({ src: o.src, bi: o.bi, sumberId: o.sumberId, locationKey: Number(sumber.location_key), hariIni: o.hariIni, runId });
+    await tutup('ok', r.masuk, r.gagal, null);
+    return { id, status: 'ok', masuk: r.masuk, gagal: r.gagal, berikut: LANGKAH[idx + 1]?.id ?? null };
+  } catch (e) {
+    const pesan = e instanceof Error ? e.message : String(e);
+    await tutup('gagal', 0, 0, pesan);
+    return { id, status: 'gagal', masuk: 0, gagal: 0, pesan, berikut: null };
+  }
+}
