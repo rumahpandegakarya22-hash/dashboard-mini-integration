@@ -37,7 +37,7 @@
 | Berkas | Tanggung jawab |
 |---|---|
 | `src/lib/bi/evaluasi/kecukupan.ts`, `scripts/cek-data-evaluasi.ts` | Laporan kecukupan data |
-| `db-bi/migrasi/006_agg_pendapatan_sewa.sql` | Kolom `pendapatan_sewa` di `agg_bulanan` |
+| `db-bi/migrasi/007_agg_pendapatan_sewa.sql` | Kolom `pendapatan_sewa` di `agg_bulanan` |
 | `src/lib/bi/etl/segmen.ts` | Mengisi `dim_tenant.customer_segment` |
 | `src/lib/bi/evaluasi/pertumbuhan.ts`, `harga-segmen.ts`, `elastisitas.ts` | Statistik murni |
 | `src/lib/bi/evaluasi/muat.ts` | Pembaca data BI untuk tiga analisis |
@@ -65,7 +65,7 @@
 ### Task 2: Segmen penghuni dan pendapatan sewa di agregat
 
 **Files:**
-- Create: `db-bi/migrasi/006_agg_pendapatan_sewa.sql`, `src/lib/bi/etl/segmen.ts`, `src/lib/bi/etl/segmen.test.ts`
+- Create: `db-bi/migrasi/007_agg_pendapatan_sewa.sql`, `src/lib/bi/etl/segmen.ts`, `src/lib/bi/etl/segmen.test.ts`
 - Modify: `src/lib/bi/etl/sumber.ts` (tambah `tr_pendaftaran`: `no_booking`, `pekerjaan`; `booking`: `no_booking`, `id_penghuni`), `src/lib/bi/etl/agregat.ts` (isi `pendapatan_sewa`), `src/lib/bi/etl/jalankan.ts` (panggil segmen di langkah `dim`)
 
 **Interfaces:**

@@ -3,6 +3,7 @@ import { KONTRAK } from './sumber';
 import { periksaKontrak } from './kontrak';
 import { muatDim } from './dim';
 import { muatHarga } from './harga';
+import { muatKeuangan, muatMaintenance, muatOkupansi, muatSewa } from './fakta';
 
 export type KonteksEtl = { src: Client; bi: Client; sumberId: number; locationKey: number; hariIni: string; runId: number };
 export type Langkah = { id: string; judul: string; tabel: string[]; jalan(k: KonteksEtl): Promise<{ masuk: number; gagal: number }> };
@@ -13,10 +14,10 @@ const kosong = async () => ({ masuk: 0, gagal: 0 });
 export const LANGKAH: Langkah[] = [
   { id: 'dim', judul: 'Dimensi (tanggal, kamar, penghuni, akun)', tabel: ['kamar', 'kamar_maintenance', 'booking', 'occupancy_history', 'akt_akun'], jalan: muatDim },
   { id: 'harga', judul: 'Riwayat harga kamar', tabel: ['kamar_harga_log', 'kamar', 'invoice_sewa', 'booking'], jalan: muatHarga },
-  { id: 'okupansi', judul: 'Okupansi harian', tabel: ['occupancy_history', 'kamar', 'kamar_maintenance'], jalan: kosong },
-  { id: 'sewa', judul: 'Sewa dan tagihan', tabel: ['akt_tagihan', 'occupancy_history'], jalan: kosong },
-  { id: 'keuangan', judul: 'Pembayaran dan beban', tabel: ['akt_alokasi', 'akt_transaksi', 'akt_jadwal_cicilan', 'akt_tagihan', 'akt_jurnal', 'akt_akun'], jalan: kosong },
-  { id: 'maintenance', judul: 'Perawatan', tabel: ['maintenance_cm', 'maintenance_pm'], jalan: kosong },
+  { id: 'okupansi', judul: 'Okupansi harian', tabel: ['occupancy_history', 'kamar', 'kamar_maintenance'], jalan: muatOkupansi },
+  { id: 'sewa', judul: 'Sewa dan tagihan', tabel: ['akt_tagihan', 'occupancy_history'], jalan: muatSewa },
+  { id: 'keuangan', judul: 'Pembayaran dan beban', tabel: ['akt_alokasi', 'akt_transaksi', 'akt_jadwal_cicilan', 'akt_tagihan', 'akt_jurnal', 'akt_akun'], jalan: muatKeuangan },
+  { id: 'maintenance', judul: 'Perawatan', tabel: ['maintenance_cm', 'maintenance_pm'], jalan: muatMaintenance },
   { id: 'funnel', judul: 'Funnel calon penyewa', tabel: ['leads', 'survey', 'booking', 'waiting_list'], jalan: kosong },
   { id: 'agregat', judul: 'Agregat bulanan', tabel: [], jalan: kosong }
 ];

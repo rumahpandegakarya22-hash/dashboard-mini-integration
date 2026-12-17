@@ -6,7 +6,7 @@ import { biDb, migrasiBi } from './db';
 test('migrasiBi menerapkan semua berkas dan aman diulang', async () => {
   const db = klienBerkasUji('bi');
   const pertama = await migrasiBi(db);
-  assert.ok(pertama.length >= 5);
+  assert.ok(pertama.length >= 6);
   assert.deepEqual(await migrasiBi(db), []);
 });
 
