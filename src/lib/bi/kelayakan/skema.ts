@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { InputKelayakan } from './tipe';
+import type { SpekVariabel } from './monte-carlo';
 
 const MAKS_ITEM = 50;
 const angka = (min: number, max: number) => z.number().finite().min(min).max(max);
@@ -25,4 +26,15 @@ export const skemaInput = z.object({
 export function parseInput(raw: unknown): { ok: true; data: InputKelayakan } | { ok: false; error: string } {
   const r = skemaInput.safeParse(raw);
   return r.success ? { ok: true, data: r.data } : { ok: false, error: r.error.issues[0] ? `${r.error.issues[0].path.join('.')}: ${r.error.issues[0].message}` : 'Data tidak valid.' };
+}
+
+const spekMc = z.object({
+  variabel: z.enum(['pendapatanX', 'biayaX', 'modalX', 'geserMulaiBulan']),
+  jenis: z.enum(['segitiga', 'seragam']),
+  min: angka(-180, 180), mode: angka(-180, 180), maks: angka(-180, 180)
+}).strict().refine((s) => s.min <= s.mode && s.mode <= s.maks, 'min harus ≤ mode ≤ maks');
+
+export function parseSpek(raw: unknown): { ok: true; data: SpekVariabel[] } | { ok: false; error: string } {
+  const r = z.array(spekMc).max(4).safeParse(raw);
+  return r.success ? { ok: true, data: r.data } : { ok: false, error: r.error.issues[0]?.message ?? 'Spesifikasi simulasi tidak valid.' };
 }
