@@ -89,4 +89,3 @@ export function parseData(json: string): SkenarioInput | null {
   }
 }
 
-export const hanyaOwner = (role: string): boolean => role === 'owner';

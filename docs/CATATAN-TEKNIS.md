@@ -241,3 +241,31 @@ Gagal bila: peringatan tampil "aman" padahal datanya tidak ada, atau staf harus 
 - Peringatan muncul di Owner dan Operasional, dengan peringatan akan datang.
 - Telegram: ditambahkan ke cron yang sudah ada, satu proses, pesan terpisah dari pengingat tagihan.
 
+
+---
+
+## Business Analytics (`/bi`) — catatan teknis
+
+Sub-app khusus Owner, setara Dashboard/Ops/Inventory. Spec: `docs/superpowers/specs/2026-12-17-business-analytics-design.md`.
+
+### Database BI terpisah
+- Database Turso **baru**, bukan tabel tambahan di database operasional. Skema ada di `db-bi/migrasi/*.sql` (star schema: `dim_*`, `fact_*`, `agg_bulanan`, `skenario`).
+- Variabel lingkungan: `BI_TURSO_DATABASE_URL`, `BI_TURSO_AUTH_TOKEN`, `BI_SALT` (garam pseudonim penyewa; jangan diganti setelah data terisi, kunci `dim_tenant` ikut berubah).
+- Sumber data (`etl_source`) menyimpan **nama** variabel, bukan nilainya. Hanya nama berawalan `TURSO_` atau `BI_SRC_` yang diterima (`src/lib/bi/sumber-db.ts`).
+- Terapkan skema: `npm run migrate:bi` (dry-run) lalu `npm run migrate:bi -- --commit`.
+
+### Aliran data
+- Tombol "Segarkan data" di `/bi` memanggil `POST /api/bi/segarkan` satu langkah per permintaan (dim, harga, okupansi, sewa, keuangan, maintenance, funnel, agregat). Tidak ada cron harian.
+- ETL hanya membaca tabel `akt_*` dan tabel operasional yang masih hidup, **tidak** membaca tabel warisan (`payment`, `jurnal_transaksi`, `coa`, `income_non_rent`). Daftar kolom yang dibaca ada di `KONTRAK` (`src/lib/bi/etl/sumber.ts`); bila kolom sumber berubah, langkah berhenti dan tercatat di `dq_check`.
+- Data pribadi tidak masuk database BI: tidak ada nama, nomor HP, atau email.
+- Riwayat harga kamar dicatat trigger `trg_kamar_harga_log` (migrasi operasional `db/migrasi/006_kamar_harga_log.sql`) dan direkonstruksi dari invoice/booking untuk masa sebelumnya, dengan kolom `keyakinan`.
+
+### Properti B
+Berstatus `rencana`: tidak punya data operasional, halaman Ringkasan tidak menampilkan angka untuknya, dan mode gabungan hanya menjumlahkan lokasi `operasional`.
+
+### Kalkulator Bisnis dipindah ke BI
+- Halaman: `/bi/kalkulator`. `/dashboard/kalkulator` mengalihkan ke sana. Menu Kalkulator dihapus dari Dashboard; menu Analitik tetap di Dashboard.
+- Kode: `src/lib/bi/kalkulator/`, `src/components/bi/kalkulator/`, API `GET/POST/PUT /api/bi/kalkulator`.
+- Penyimpanan: tabel `skenario` di database BI (`template = 'kalkulator_kost'`, `input` = JSON data). Tabel lama `kalkulator_skenario` di database operasional **tidak dihapus**.
+- Salin skenario lama: `npm run salin:kalkulator` (dry-run, hanya menghitung), lalu `npm run salin:kalkulator -- --commit`. Aman diulang; baris yang sudah disalin dilewati.
+- Setelah skenario terverifikasi ada di BI, tabel `kalkulator_skenario` dan `db/schema/037_kalkulator_skenario.sql` boleh dihapus dalam perubahan terpisah.

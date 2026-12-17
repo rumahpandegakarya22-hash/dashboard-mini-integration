@@ -1,7 +1,7 @@
 'use client';
 
 import { useBox } from '@/components/charts/useBox';
-import { persen, rpRingkas } from '@/lib/kalkulator/format';
+import { persen, rpRingkas } from '@/lib/bi/kalkulator/format';
 
 const WARNA_LABA = '#CF7B72';
 const WARNA_BEP = '#C92D31';

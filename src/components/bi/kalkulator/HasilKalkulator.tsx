@@ -10,8 +10,8 @@ import { BarStopsOwner } from '@/components/dashboard/BarStops';
 import { glassify } from '@/components/ui/StatCard';
 import { G, PAL } from '@/config/dashboard-palette';
 import GrafikSensitivitas from './GrafikSensitivitas';
-import { bulan, persen, rp, rpRingkas } from '@/lib/kalkulator/format';
-import type { HasilHitung } from '@/lib/kalkulator/tipe';
+import { bulan, persen, rp, rpRingkas } from '@/lib/bi/kalkulator/format';
+import type { HasilHitung } from '@/lib/bi/kalkulator/tipe';
 
 interface Kartu {
   label: string;

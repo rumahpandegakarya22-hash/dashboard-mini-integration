@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RotateCcw, Save, CopyPlus, Trash2 } from 'lucide-react';
-import { hitung, normalisasi } from '@/lib/kalkulator/hitung';
-import { SKENARIO_DEFAULT } from '@/lib/kalkulator/default';
-import type { SkenarioInput } from '@/lib/kalkulator/tipe';
+import { hitung, normalisasi } from '@/lib/bi/kalkulator/hitung';
+import { SKENARIO_DEFAULT } from '@/lib/bi/kalkulator/default';
+import type { SkenarioInput } from '@/lib/bi/kalkulator/tipe';
 import PanelInput from './PanelInput';
 import HasilKalkulator, { RingkasHasil } from './HasilKalkulator';
 
@@ -16,7 +16,7 @@ interface Skenario {
 }
 type Pesan = { ok: boolean; teks: string } | null;
 
-const API = '/api/dashboard/kalkulator';
+const API = '/api/bi/kalkulator';
 const jejak = (nama: string, data: SkenarioInput) => JSON.stringify([nama, normalisasi(data)]);
 
 async function panggil(method: 'GET' | 'POST' | 'PUT', body?: unknown): Promise<any> {

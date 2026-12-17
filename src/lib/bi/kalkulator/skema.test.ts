@@ -1,9 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { skemaInput, skemaSimpan, skemaHapus, parseData, hanyaOwner } from './skema';
-import { DDL_KALKULATOR } from './skema-db';
+import { skemaInput, skemaSimpan, skemaHapus, parseData } from './skema';
 import { SKENARIO_DEFAULT } from './default';
 import type { SkenarioInput } from './tipe';
 
@@ -54,15 +51,4 @@ test('parseData membuang JSON rusak atau tidak valid', () => {
   assert.equal(parseData('{rusak'), null);
   assert.equal(parseData(JSON.stringify({ umum: {} })), null);
   assert.deepEqual(parseData(JSON.stringify(SKENARIO_DEFAULT)), SKENARIO_DEFAULT);
-});
-
-test('hanya owner', () => {
-  assert.equal(hanyaOwner('owner'), true);
-  for (const r of ['pengawas', 'admin', 'finance', 'sales', 'marketing', 'operasional', '']) assert.equal(hanyaOwner(r), false);
-});
-
-test('file migrasi 037 memuat DDL yang sama dengan kode', () => {
-  const rapi = (s: string) => s.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim();
-  const sql = rapi(fs.readFileSync(path.join(process.cwd(), 'db/schema/037_kalkulator_skenario.sql'), 'utf8'));
-  for (const ddl of DDL_KALKULATOR) assert.ok(sql.includes(rapi(ddl)), `tidak ada di file: ${rapi(ddl).slice(0, 60)}`);
 });

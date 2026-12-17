@@ -6,8 +6,7 @@ import DashboardShell from '@/components/dashboard/DashboardShell';
 import { bolehBukaLandingAdmin } from '@/lib/landing-admin';
 import OverviewFor, { type OverviewKey } from '@/components/dashboard/overviews/OverviewFor';
 import ViewFor from '@/components/dashboard/pages/ViewFor';
-import KalkulatorBisnis from '@/components/kalkulator/KalkulatorBisnis';
-import { hanyaOwner } from '@/lib/kalkulator/skema';
+import { hanyaOwner } from '@/lib/core/roles';
 import AnalitikPage, { PILIHAN_RENTANG } from '@/components/dashboard/pages/AnalitikPage';
 import { ambilAnalitik } from '@/lib/analitik/ambil';
 import PanelPengecualian from '@/components/dashboard/PanelPengecualian';
@@ -30,6 +29,8 @@ export default async function DashboardViewPage({
   const sp = await searchParams;
   const user = s.dashboardUser;
 
+  // Kalkulator Bisnis pindah ke sub-app BI; tautan lama tetap bekerja.
+  if (view === 'kalkulator') redirect('/bi/kalkulator');
   if (!canOpenView(user.role, view, user.kepala)) notFound();
   const page = findPage(user.role, view, user.kepala)!;
   const period = sp.period || DEFAULT_PERIOD;
@@ -55,29 +56,6 @@ export default async function DashboardViewPage({
         to={sp.to}
       >
         <AnalitikPage {...analitik} jumlahBulan={jumlahBulan} />
-      </DashboardShell>
-    );
-  }
-
-  // Kalkulator Bisnis: lapis kedua cek owner, dan tidak butuh data dashboard (tidak memanggil loadDashboardData).
-  if (view === 'kalkulator') {
-    if (!hanyaOwner(user.role)) notFound();
-    return (
-      <DashboardShell
-        role={user.role}
-        kepala={user.kepala}
-        userName={user.name || user.username}
-        tfaEnabled={s.totpEnrolled}
-        hasOpsAccess={!!s.user}
-        canLandingAdmin={bolehBukaLandingAdmin({ dashboard: user.role })}
-        view={view}
-        crumb={page.crumb}
-        isDash
-        period={period}
-        from={sp.from}
-        to={sp.to}
-      >
-        <KalkulatorBisnis />
       </DashboardShell>
     );
   }

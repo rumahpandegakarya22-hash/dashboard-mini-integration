@@ -3,10 +3,10 @@
 import { Plus, Trash2 } from 'lucide-react';
 import InputAngka from './InputAngka';
 import TabelBaris, { MAKS_BARIS, type Kolom } from './TabelBaris';
-import { biayaListrik } from '@/lib/kalkulator/hitung';
-import { alatBaru, fasumBaru, itemBiayaBaru, tipeKamarBaru } from '@/lib/kalkulator/default';
-import { angkaId, rp } from '@/lib/kalkulator/format';
-import type { AlatListrik, BiayaAkuisisi, HasilHitung, ItemBiaya, ItemFasum, SkenarioInput } from '@/lib/kalkulator/tipe';
+import { biayaListrik } from '@/lib/bi/kalkulator/hitung';
+import { alatBaru, fasumBaru, itemBiayaBaru, tipeKamarBaru } from '@/lib/bi/kalkulator/default';
+import { angkaId, rp } from '@/lib/bi/kalkulator/format';
+import type { AlatListrik, BiayaAkuisisi, HasilHitung, ItemBiaya, ItemFasum, SkenarioInput } from '@/lib/bi/kalkulator/tipe';
 
 const R = 1e10;
 

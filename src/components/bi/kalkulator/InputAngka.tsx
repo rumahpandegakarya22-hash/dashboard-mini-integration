@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { angkaId, bacaAngka } from '@/lib/kalkulator/format';
+import { angkaId, bacaAngka } from '@/lib/bi/kalkulator/format';
 
 export interface InputAngkaProps {
   label: string;
