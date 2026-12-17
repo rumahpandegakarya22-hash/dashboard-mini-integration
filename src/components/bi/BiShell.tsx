@@ -12,6 +12,7 @@ export default function BiShell({ daftar, aktif, children }: { daftar: Lokasi[];
           <Link href="/bi">Ringkasan</Link>
           <Link href="/bi/kalkulator">Kalkulator</Link>
           <Link href="/bi/kelayakan">Studi Kelayakan</Link>
+          <Link href="/bi/evaluasi">Evaluasi</Link>
           <Link href="/dashboard">Kembali ke Dashboard</Link>
         </nav>
         <div style={{ marginLeft: 'auto' }}>
