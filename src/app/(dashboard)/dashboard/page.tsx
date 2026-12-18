@@ -7,7 +7,7 @@ import { bolehBukaLandingAdmin } from '@/lib/landing-admin';
 import OverviewFor from '@/components/dashboard/overviews/OverviewFor';
 import PanelPengecualian from '@/components/dashboard/PanelPengecualian';
 import KartuRisikoPerawatan from '@/components/dashboard/KartuRisikoPerawatan';
-import { hanyaOwner } from '@/lib/kalkulator/skema';
+import { hanyaOwner } from '@/lib/core/roles';
 
 export const dynamic = 'force-dynamic';
 

@@ -241,3 +241,64 @@ Gagal bila: peringatan tampil "aman" padahal datanya tidak ada, atau staf harus 
 - Peringatan muncul di Owner dan Operasional, dengan peringatan akan datang.
 - Telegram: ditambahkan ke cron yang sudah ada, satu proses, pesan terpisah dari pengingat tagihan.
 
+
+---
+
+## Business Analytics (`/bi`) — catatan teknis
+
+Sub-app khusus Owner, setara Dashboard/Ops/Inventory. Spec: `docs/superpowers/specs/2026-12-17-business-analytics-design.md`.
+
+### Database BI terpisah
+- Database Turso **baru**, bukan tabel tambahan di database operasional. Skema ada di `db-bi/migrasi/*.sql` (star schema: `dim_*`, `fact_*`, `agg_bulanan`, `skenario`).
+- Variabel lingkungan: `BI_TURSO_DATABASE_URL`, `BI_TURSO_AUTH_TOKEN`, `BI_SALT` (garam pseudonim penyewa; jangan diganti setelah data terisi, kunci `dim_tenant` ikut berubah).
+- Sumber data (`etl_source`) menyimpan **nama** variabel, bukan nilainya. Hanya nama berawalan `TURSO_` atau `BI_SRC_` yang diterima (`src/lib/bi/sumber-db.ts`).
+- Terapkan skema: `npm run migrate:bi` (dry-run) lalu `npm run migrate:bi -- --commit`.
+
+### Aliran data
+- Tombol "Segarkan data" di `/bi` memanggil `POST /api/bi/segarkan` satu langkah per permintaan (dim, harga, okupansi, sewa, keuangan, maintenance, funnel, agregat). Tidak ada cron harian.
+- ETL hanya membaca tabel `akt_*` dan tabel operasional yang masih hidup, **tidak** membaca tabel warisan (`payment`, `jurnal_transaksi`, `coa`, `income_non_rent`). Daftar kolom yang dibaca ada di `KONTRAK` (`src/lib/bi/etl/sumber.ts`); bila kolom sumber berubah, langkah berhenti dan tercatat di `dq_check`.
+- Data pribadi tidak masuk database BI: tidak ada nama, nomor HP, atau email.
+- Riwayat harga kamar dicatat trigger `trg_kamar_harga_log` (migrasi operasional `db/migrasi/006_kamar_harga_log.sql`) dan direkonstruksi dari invoice/booking untuk masa sebelumnya, dengan kolom `keyakinan`.
+
+### Urutan langkah ETL
+`dim` (dimensi tanggal, lokasi, kamar SCD2, penyewa, akun) → `harga` (riwayat harga kamar) → `okupansi` → `sewa` → `keuangan` (tagihan, pembayaran, beban, pendapatan) → `maintenance` → `funnel` → `agregat` (`agg_bulanan`). Tiap langkah memeriksa `KONTRAK` lebih dulu; bila kolom sumber berubah, langkah berstatus `berhenti` dan tidak menulis apa pun. Setiap langkah mencatat satu baris `etl_run` dan hasil cek mutu di `dq_check`.
+
+### Menambah sumber Properti B
+1. Siapkan database operasional Properti B dengan skema yang sama, dan isi dua variabel baru berawalan `BI_SRC_` (mis. `BI_SRC_B_URL`, `BI_SRC_B_TOKEN`).
+2. Tambah satu baris di `etl_source` dengan `env_url`/`env_token` berisi **nama** variabel itu dan `location_key = 2`, lalu ubah `dim_location` Properti B dari `rencana` menjadi `operasional`.
+3. Rute `/api/bi/segarkan` kini hanya memakai sumber aktif pertama; menjalankan lebih dari satu sumber memerlukan perubahan rute dan `LANGKAH` (belum dibuat, karena Properti B belum punya data).
+
+### Properti B
+Berstatus `rencana`: tidak punya data operasional, halaman Ringkasan tidak menampilkan angka untuknya, dan mode gabungan hanya menjumlahkan lokasi `operasional`.
+
+### Kalkulator Bisnis dipindah ke BI
+- Halaman: `/bi/kalkulator`. `/dashboard/kalkulator` mengalihkan ke sana. Menu Kalkulator dihapus dari Dashboard; menu Analitik tetap di Dashboard.
+- Kode: `src/lib/bi/kalkulator/`, `src/components/bi/kalkulator/`, API `GET/POST/PUT /api/bi/kalkulator`.
+- Penyimpanan: tabel `skenario` di database BI (`template = 'kalkulator_kost'`, `input` = JSON data). Tabel lama `kalkulator_skenario` di database operasional **tidak dihapus**.
+- Salin skenario lama: `npm run salin:kalkulator` (dry-run, hanya menghitung), lalu `npm run salin:kalkulator -- --commit`. Aman diulang; baris yang sudah disalin dilewati.
+- Setelah skenario terverifikasi ada di BI, tabel `kalkulator_skenario` dan `db/schema/037_kalkulator_skenario.sql` boleh dihapus dalam perubahan terpisah.
+
+### Studi Kelayakan (`/bi/kelayakan`)
+Menghitung kelayakan investasi bisnis apa pun (bukan hanya kost). Kode: `src/lib/bi/kelayakan/`, UI: `src/components/bi/kelayakan/`, API: `/api/bi/kelayakan`.
+
+- **Model:** arus kas bulanan (modal, pendapatan dengan ramp-up dan pertumbuhan, biaya tetap dan persen pendapatan) → NPV, IRR, payback, ROI untuk tiga skenario (pengali pendapatan, biaya, modal, dan geser bulan mulai), sensitivitas ±20% (tornado), dan Monte Carlo berbenih (segitiga atau seragam).
+- **Penyederhanaan yang tampil di UI:** pajak = persen × laba bulanan positif, tanpa penyusutan dan tanpa kompensasi rugi. Diskonto 12% dan faktor tiga skenario hanyalah angka awal, ubah sesuai keyakinan Owner.
+- **Tidak terdefinisi:** IRR dan payback `null` bila arus kas tidak berganti tanda atau modal tidak kembali; UI menulis "tidak terdefinisi". Template kosong menampilkan "Isi data untuk melihat hasil".
+- **Batas:** body 65.536 byte, 100 skenario aktif, horizon 1–180 bulan, 50 item per daftar, diskonto dan pajak 0–100%, faktor skenario 0–5, simulasi 100–20.000 iterasi (server memakai 2.000, benih = id skenario).
+- **Penyimpanan:** tabel `skenario` (`template = 'kelayakan'`, `input` = `{input, spekMc}`) dan `skenario_hasil`. Server selalu menghitung ulang sebelum menyimpan; hasil dari klien tidak dipercaya dan tidak diterima.
+- **Lokasi:** skenario boleh tanpa lokasi atau terikat satu lokasi (termasuk Properti B yang masih rencana). Filter lokasi tidak menyembunyikan skenario tanpa lokasi.
+- **Angka awal dari data:** tombol "Isi angka awal dari data" menyalin rata-rata hingga 12 bulan terakhir `agg_bulanan` ke item baru bertanda "(salinan data)". Hanya untuk lokasi operasional; salinan, bukan tautan.
+
+### Evaluasi (`/bi/evaluasi`)
+Tiga analisis atas data BI lokasi operasional: pertumbuhan, harga vs segmen, elastisitas. Kode: `src/lib/bi/evaluasi/` (statistik murni di `pertumbuhan.ts`, `harga-segmen.ts`, `elastisitas.ts`; pembaca data di `muat.ts`), UI di `src/components/bi/evaluasi/`. Hanya membaca database BI; satu-satunya tulisan adalah catatan peristiwa (`/api/bi/peristiwa`).
+
+- **Pertumbuhan:** YoY membandingkan bulan dengan bulan yang sama tahun lalu; `persen` bernilai `null` bila tahun lalu 0 atau tidak ada. Butuh 13 bulan agregat, kalau kurang tampil "belum cukup (terkumpul X dari 13 bulan)". Dekomposisi: tarif per hari terisi `T = pendapatan sewa / hari terisi`; `volume = (D1 − D0) × T0`, `tarif = (T1 − T0) × D1`, jumlahnya persis selisih pendapatan sewa.
+- **Harga vs segmen:** kurva kemauan membayar = proporsi budget prospek (90 hari terakhir) ≥ harga, selalu berlabel "estimasi niat (bukan perilaku)". Budget kosong atau 0 dihitung terpisah ("tanpa budget"). Posisi harga butuh ≥ 20 sampel. Segmen hanya `pekerjaan` (Karyawati/Mahasiswi); `institusi`, `program_studi`, `asal_daerah`, nama, dan kontak tidak disalin ke BI. Hari terisi per segmen dihitung dari periode tagihan sewa (`fact_rentals`), akhir periode eksklusif.
+- **Elastisitas:** elastisitas busur titik tengah dengan Q = booking / prospek per interval harga tier 1. Tampil hanya bila `periksaKecukupan` lolos (`ATURAN_BAWAAN` di `elastisitas.ts`: ≥ 3 perubahan harga berjarak ≥ 30 hari pada tipe kamar yang sama, ≥ 20 prospek per rentang, rentang tidak memuat peristiwa di `peristiwa_harga`). Bila tidak lolos, halaman menampilkan kemajuan, rentang yang kurang prospek, dan rentang yang terganggu peristiwa. Ambang adalah pilihan spec, bukan hasil pengukuran: periksa dengan `npx tsx scripts/cek-data-evaluasi.ts` setelah data nyata terkumpul sebelum mengubahnya.
+- **Batasan tafsir:** semua tab memuat "korelasi bukan sebab-akibat". Harga yang naik bersamaan dengan konversi turun tidak membuktikan harga penyebabnya (musim, promosi, dan renovasi ikut bermain; catat sebagai peristiwa). Properti B (rencana) hanya menampilkan keterangan rencana. Mode Gabungan memakai lokasi operasional pertama.
+- **Migrasi:** `db-bi/migrasi/007_agg_pendapatan_sewa.sql` menambah `agg_bulanan.pendapatan_sewa`; terisi pada "Segarkan data" berikutnya (langkah `agregat`). Segmen penghuni diisi di langkah `dim` dari `tr_pendaftaran.pekerjaan` (kontrak ETL bertambah `tr_pendaftaran`).
+
+### Backup database BI
+Cron backup mingguan yang sudah ada (`/api/cron/backup`) memuat tiga target: `utama`, `inventory`, dan `bi`. Setiap target menghasilkan satu berkas terenkripsi di Drive (`bi.sql.gz.enc`) yang ditimpa tiap kali; versi lama ada di "Kelola versi" Drive. Target BI dipakai bila `BI_TURSO_DATABASE_URL` dan `BI_TURSO_AUTH_TOKEN` terisi; kalau kosong, target dilewati dan cron tidak gagal. Tidak ada cron baru: refresh data BI tetap lewat tombol.
+
+Memulihkan: ambil `bi.sql.gz.enc` dari Drive, dekripsi dengan `BACKUP_KEY`, jalankan hasilnya (`executeMultiple`) pada berkas SQLite atau database Turso kosong, lalu bandingkan jumlah baris tiap tabel (terutama `skenario`, `skenario_hasil`, `peristiwa_harga`, `kpi_definition`). Tes `src/lib/backup/bi.test.ts` melakukan pemulihan ini terhadap skema BI dan memastikan jumlah baris sama. Latih pemulihan sekali dengan berkas nyata setelah backup pertama yang memuat BI.

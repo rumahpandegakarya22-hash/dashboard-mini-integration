@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createClient } from '@libsql/client';
 import { migrasi } from '../src/lib/db/migrasi';
 import { skemaInventoryUji } from '../src/lib/inventory-uji';
+import { migrasiBi } from '../src/lib/bi/db';
 
 export const DB_UJI = path.join(process.cwd(), 'e2e/.tmp/uji.db');
 
@@ -29,5 +30,11 @@ async function main() {
   await skemaInventoryUji(inv);
   await inv.execute("INSERT INTO materials (id, name, unit) VALUES (1, 'Sabun Uji', 'botol')");
   inv.close();
+
+  const berkasBi = path.join(path.dirname(DB_UJI), 'bi.db');
+  fs.rmSync(berkasBi, { force: true });
+  const bi = createClient({ url: `file:${berkasBi}` });
+  await migrasiBi(bi);
+  bi.close();
 }
 main();

@@ -8,7 +8,6 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:laporan": "tsx --test \"src/lib/laporan-bulanan/**/*.test.ts\" src/lib/masukan-anonim-db.test.ts",
-    "test:kalkulator": "tsx --test \"src/lib/kalkulator/**/*.test.ts\"",
     "test:analitik": "tsx --test \"src/lib/analitik/**/*.test.ts\"",
     "test:poin": "tsx --test \"src/lib/poin/**/*.test.ts\"",
     "test:kri": "tsx --test \"src/lib/kri/**/*.test.ts\"",
@@ -17,7 +16,10 @@
     "migrate": "tsx scripts/migrate.ts",
     "test:e2e": "playwright test",
     "cek:serah-terima": "tsx scripts/cek-serah-terima.ts",
-    "setup:pembeli": "tsx scripts/setup-pembeli.ts"
+    "setup:pembeli": "tsx scripts/setup-pembeli.ts",
+    "migrate:bi": "tsx scripts/migrate-bi.ts",
+    "test:bi": "tsx --test \"src/lib/bi/**/*.test.ts\"",
+    "salin:kalkulator": "tsx scripts/salin-kalkulator-ke-bi.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
