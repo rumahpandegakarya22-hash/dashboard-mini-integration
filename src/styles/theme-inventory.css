@@ -17,6 +17,9 @@
 @tailwind utilities;
 
 [data-app='inventory'] {
+  /* Kanal RGB untuk token Tailwind `accent` (tailwind.config.ts); nilainya sama dengan #C92D31. */
+  --accent: 201 45 49;
+  --accent-foreground: 255 255 255;
   --font-outfit: 'Outfit Variable', 'Outfit', ui-sans-serif, system-ui, sans-serif;
   --background: #f8f6f2;
   --foreground: #292524;

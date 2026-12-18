@@ -10,7 +10,7 @@ test.describe('Business Analytics', () => {
     await expect(page.getByRole('heading', { name: 'Business Analytics' })).toBeVisible();
     await page.goto('/bi?lokasi=B');
     await expect(page.getByText(/berstatus rencana/)).toBeVisible();
-    await expect(page.locator('.stat-card')).toHaveCount(0);
+    await expect(page.getByTestId('kpi')).toHaveCount(0);
   });
 
   test('owner: Segarkan data selesai dan menampilkan waktu pembaruan', async ({ page }) => {

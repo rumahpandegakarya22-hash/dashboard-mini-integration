@@ -1,15 +1,19 @@
+import { Card, CardContent } from '@/components/bi/ui/card';
+
 export const KORELASI = 'Korelasi bukan sebab-akibat: angka ini menunjukkan pola yang terjadi bersamaan, bukan bukti bahwa satu hal menyebabkan yang lain.';
 
 export function Catatan({ teks }: { teks: string }) {
-  return <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>{teks}</p>;
+  return <p className="text-xs text-muted-foreground">{teks}</p>;
 }
 
 export function Kartu({ label, nilai, sub }: { label: string; nilai: string; sub?: string }) {
   return (
-    <article className="stat-card">
-      <span className="stat-card__head"><span className="stat-card__label">{label}</span></span>
-      <span className="stat-card__value">{nilai}</span>
-      {sub && <span className="stat-card__sub">{sub}</span>}
-    </article>
+    <Card>
+      <CardContent className="flex flex-col gap-1 p-4">
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
+        <span className="tabular text-xl font-semibold tracking-tight">{nilai}</span>
+        {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
+      </CardContent>
+    </Card>
   );
 }

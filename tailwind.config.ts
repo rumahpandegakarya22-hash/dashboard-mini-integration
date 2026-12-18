@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import animate from 'tailwindcss-animate';
 
 /**
  * Tailwind di repo ini melayani SATU app: route group (inventory), yang di-port
@@ -21,10 +22,13 @@ const config: Config = {
   // `[data-app='inventory'] .flex{...}`, bukan `.flex{...}`.
   // Tanpa ini, nama utilitas yang kebetulan sama dengan kelas milik Ops/Dashboard
   // (terbukti: `.grid`, `.active`) akan saling menimpa lintas app.
-  important: "[data-app='inventory']",
+  // /bi (shadcn) ikut dipagari lewat [data-bi]; token warna berbasis variabel CSS per scope.
+  important: ":is([data-app='inventory'], [data-bi])",
   content: [
     './src/app/(inventory)/**/*.{ts,tsx}',
-    './src/components/inventory/**/*.{ts,tsx}'
+    './src/components/inventory/**/*.{ts,tsx}',
+    './src/app/(bi)/**/*.{ts,tsx}',
+    './src/components/bi/**/*.{ts,tsx}'
   ],
   theme: {
     extend: {
@@ -34,8 +38,23 @@ const config: Config = {
         taupe: { DEFAULT: '#8E8B87', dark: '#6B6762' },
         blush: '#F2D5CF',
         ink: '#292524',
-        accent: { DEFAULT: '#C92D31', dark: '#A82428', soft: '#CF7872' }
+        // accent: Inventory mendefinisikan --accent = #C92D31 (theme-inventory.css), jadi tampilannya tetap.
+        accent: { DEFAULT: 'rgb(var(--accent) / <alpha-value>)', foreground: 'rgb(var(--accent-foreground) / <alpha-value>)', dark: '#A82428', soft: '#CF7872' },
+        background: 'rgb(var(--background) / <alpha-value>)',
+        foreground: 'rgb(var(--foreground) / <alpha-value>)',
+        card: { DEFAULT: 'rgb(var(--card) / <alpha-value>)', foreground: 'rgb(var(--card-foreground) / <alpha-value>)' },
+        popover: { DEFAULT: 'rgb(var(--popover) / <alpha-value>)', foreground: 'rgb(var(--popover-foreground) / <alpha-value>)' },
+        primary: { DEFAULT: 'rgb(var(--primary) / <alpha-value>)', foreground: 'rgb(var(--primary-foreground) / <alpha-value>)' },
+        secondary: { DEFAULT: 'rgb(var(--secondary) / <alpha-value>)', foreground: 'rgb(var(--secondary-foreground) / <alpha-value>)' },
+        muted: { DEFAULT: 'rgb(var(--muted) / <alpha-value>)', foreground: 'rgb(var(--muted-foreground) / <alpha-value>)' },
+        destructive: { DEFAULT: 'rgb(var(--destructive) / <alpha-value>)', foreground: 'rgb(var(--destructive-foreground) / <alpha-value>)' },
+        success: 'rgb(var(--success) / <alpha-value>)',
+        border: 'rgb(var(--border) / <alpha-value>)',
+        input: 'rgb(var(--input) / <alpha-value>)',
+        ring: 'rgb(var(--ring) / <alpha-value>)'
       },
+      borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
+      fontFamily: { sans: ['var(--bi-sans)', 'system-ui', 'sans-serif'], mono: ['var(--bi-mono)', 'ui-monospace', 'monospace'] },
       backdropBlur: { xs: '2px' },
       backgroundImage: {
         'liquid-gradient':
@@ -58,7 +77,7 @@ const config: Config = {
       }
     }
   },
-  plugins: []
+  plugins: [animate]
 };
 
 export default config;

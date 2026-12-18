@@ -1,5 +1,10 @@
 'use client';
 
+import { Plus, Trash2 } from 'lucide-react';
+import { Button } from '@/components/bi/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/bi/ui/card';
+import { Input } from '@/components/bi/ui/input';
+import { Label } from '@/components/bi/ui/label';
 import type { InputKelayakan, NamaSkenario } from '@/lib/bi/kelayakan/tipe';
 import type { SpekVariabel } from '@/lib/bi/kelayakan/monte-carlo';
 
@@ -7,52 +12,55 @@ type Ubah = (f: (i: InputKelayakan) => void) => void;
 
 function Angka({ label, value, onChange, step = 1, min }: { label: string; value: number; onChange: (v: number) => void; step?: number; min?: number }) {
   return (
-    <label className="kalk-field">
-      <span className="kalk-field__label">{label}</span>
-      <input type="number" inputMode="decimal" step={step} min={min} value={Number.isFinite(value) ? value : 0} onChange={(e) => onChange(Number(e.target.value) || 0)} />
+    <label className="flex min-w-0 flex-1 basis-36 flex-col gap-1.5">
+      <Label asChild><span>{label}</span></Label>
+      <Input type="number" inputMode="decimal" step={step} min={min} value={Number.isFinite(value) ? value : 0} onChange={(e) => onChange(Number(e.target.value) || 0)} />
     </label>
   );
 }
 function Teks({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
-    <label className="kalk-field">
-      <span className="kalk-field__label">{label}</span>
-      <input type="text" maxLength={80} value={value} onChange={(e) => onChange(e.target.value)} />
+    <label className="flex min-w-0 flex-[2] basis-44 flex-col gap-1.5">
+      <Label asChild><span>{label}</span></Label>
+      <Input type="text" maxLength={80} value={value} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }
 
-const baris = { display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', marginBottom: 8 } as const;
+const baris = 'flex flex-wrap items-end gap-3';
 const MAKS = 50;
 
 function Daftar<T>({ judul, items, kosong, tambah, hapus, render }: { judul: string; items: T[]; kosong: T; tambah: (x: T) => void; hapus: (i: number) => void; render: (x: T, i: number) => React.ReactNode }) {
   return (
-    <fieldset style={{ border: '1px solid var(--border, rgba(128,128,128,.3))', borderRadius: 8, padding: 12, marginBottom: 12 }}>
-      <legend>{judul}</legend>
-      {items.map((x, i) => (
-        <div key={i} style={baris}>
-          {render(x, i)}
-          <button type="button" className="kalk-btn ghost" onClick={() => hapus(i)} aria-label={`Hapus ${judul} ${i + 1}`}>Hapus</button>
-        </div>
-      ))}
-      <button type="button" className="kalk-btn ghost" disabled={items.length >= MAKS} onClick={() => tambah(structuredClone(kosong))}>+ Tambah</button>
-    </fieldset>
+    <Card>
+      <CardHeader><CardTitle>{judul}</CardTitle></CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {items.length === 0 && <p className="text-xs text-muted-foreground">Belum ada baris.</p>}
+        {items.map((x, i) => (
+          <div key={i} className={`${baris} rounded-lg border bg-muted/30 p-3`}>
+            {render(x, i)}
+            <Button type="button" variant="outline" size="icon" onClick={() => hapus(i)} aria-label={`Hapus ${judul} ${i + 1}`}><Trash2 aria-hidden /></Button>
+          </div>
+        ))}
+        <Button type="button" variant="outline" size="sm" className="self-start" disabled={items.length >= MAKS} onClick={() => tambah(structuredClone(kosong))}><Plus aria-hidden /> Tambah</Button>
+      </CardContent>
+    </Card>
   );
 }
 
 export default function FormInput({ input, ubah, spek, setSpek }: { input: InputKelayakan; ubah: Ubah; spek: SpekVariabel[]; setSpek: (s: SpekVariabel[]) => void }) {
   const NAMA_SK: NamaSkenario[] = ['optimistis', 'dasar', 'pesimistis'];
   return (
-    <div>
-      <fieldset style={{ border: 0, padding: 0, margin: '0 0 12px' }}>
-        <div style={baris}>
+    <div className="kalk-form flex flex-col gap-4">
+      <Card>
+        <CardHeader><CardTitle>Asumsi umum</CardTitle><CardDescription>Diskonto 12% hanya angka awal: ganti sesuai biaya modal Anda.</CardDescription></CardHeader>
+        <CardContent className={baris}>
           <Angka label="Horizon (bulan)" value={input.horizonBulan} min={1} onChange={(v) => ubah((i) => { i.horizonBulan = v; })} />
           <Angka label="Diskonto tahunan (%)" value={input.diskontoTahunanPct} step={0.5} onChange={(v) => ubah((i) => { i.diskontoTahunanPct = v; })} />
           <Angka label="Pajak (% dari laba positif)" value={input.pajakPersen} step={0.5} onChange={(v) => ubah((i) => { i.pajakPersen = v; })} />
           <Angka label="Nilai residu (Rp)" value={input.nilaiResidu} onChange={(v) => ubah((i) => { i.nilaiResidu = v; })} />
-        </div>
-        <p className="muted" style={{ fontSize: 12, margin: 0 }}>Diskonto 12% hanya angka awal: ganti sesuai biaya modal Anda.</p>
-      </fieldset>
+        </CardContent>
+      </Card>
 
       <Daftar judul="Modal awal" items={input.modal} kosong={{ nama: '', nominal: 0, bulan: 0 }}
         tambah={(x) => ubah((i) => { i.modal.push(x); })} hapus={(k) => ubah((i) => { i.modal.splice(k, 1); })}
@@ -82,29 +90,31 @@ export default function FormInput({ input, ubah, spek, setSpek }: { input: Input
           <Angka label="% dari pendapatan" value={x.persenPendapatan} step={0.5} onChange={(v) => ubah((i) => { i.biaya[k].persenPendapatan = v; })} />
         </>)} />
 
-      <fieldset style={{ border: '1px solid var(--border, rgba(128,128,128,.3))', borderRadius: 8, padding: 12, marginBottom: 12 }}>
-        <legend>Tiga skenario (faktor pengali)</legend>
+      <Card>
+        <CardHeader><CardTitle>Tiga skenario (faktor pengali)</CardTitle></CardHeader>
+        <CardContent className="flex flex-col gap-3">
         {NAMA_SK.map((n) => (
-          <div key={n} style={baris}>
-            <strong style={{ minWidth: 90, textTransform: 'capitalize' }}>{n}</strong>
+          <div key={n} className={`${baris} rounded-lg border bg-muted/30 p-3`}>
+            <strong className="min-w-24 pb-2 text-sm capitalize">{n}</strong>
             <Angka label="Pendapatan ×" step={0.05} value={input.skenario[n].pendapatanX} onChange={(v) => ubah((i) => { i.skenario[n].pendapatanX = v; })} />
             <Angka label="Biaya ×" step={0.05} value={input.skenario[n].biayaX} onChange={(v) => ubah((i) => { i.skenario[n].biayaX = v; })} />
             <Angka label="Modal ×" step={0.05} value={input.skenario[n].modalX} onChange={(v) => ubah((i) => { i.skenario[n].modalX = v; })} />
             <Angka label="Geser mulai (bln)" value={input.skenario[n].geserMulaiBulan} onChange={(v) => ubah((i) => { i.skenario[n].geserMulaiBulan = Math.round(v); })} />
           </div>
         ))}
-      </fieldset>
+        </CardContent>
+      </Card>
 
       <Daftar judul="Simulasi Monte Carlo (opsional)" items={spek} kosong={{ variabel: 'pendapatanX', jenis: 'segitiga', min: 0.8, mode: 1, maks: 1.2 } as SpekVariabel}
         tambah={(x) => setSpek([...spek, x].slice(0, 4))} hapus={(k) => setSpek(spek.filter((_, j) => j !== k))}
         render={(x, k) => {
           const set = (p: Partial<SpekVariabel>) => setSpek(spek.map((s, j) => (j === k ? { ...s, ...p } : s)));
           return (<>
-            <label className="kalk-field"><span className="kalk-field__label">Variabel</span>
+            <label className="flex min-w-0 flex-1 basis-36 flex-col gap-1.5"><Label asChild><span>Variabel</span></Label>
               <select value={x.variabel} onChange={(e) => set({ variabel: e.target.value as SpekVariabel['variabel'] })}>
                 <option value="pendapatanX">Pendapatan ×</option><option value="biayaX">Biaya ×</option><option value="modalX">Modal ×</option><option value="geserMulaiBulan">Geser mulai (bln)</option>
               </select></label>
-            <label className="kalk-field"><span className="kalk-field__label">Sebaran</span>
+            <label className="flex min-w-0 flex-1 basis-36 flex-col gap-1.5"><Label asChild><span>Sebaran</span></Label>
               <select value={x.jenis} onChange={(e) => set({ jenis: e.target.value as SpekVariabel['jenis'] })}><option value="segitiga">Segitiga</option><option value="seragam">Seragam</option></select></label>
             <Angka label="Min" step={0.05} value={x.min} onChange={(v) => set({ min: v })} />
             <Angka label="Paling mungkin" step={0.05} value={x.mode} onChange={(v) => set({ mode: v })} />

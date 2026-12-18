@@ -6,7 +6,14 @@ import { hitung, normalisasi } from '@/lib/bi/kalkulator/hitung';
 import { SKENARIO_DEFAULT } from '@/lib/bi/kalkulator/default';
 import type { SkenarioInput } from '@/lib/bi/kalkulator/tipe';
 import PanelInput from './PanelInput';
-import HasilKalkulator, { RingkasHasil } from './HasilKalkulator';
+import { GrafikHasil, KartuKpi, PeringatanHasil, RingkasHasil, TabelTipe } from './HasilKalkulator';
+import { Badge } from '@/components/bi/ui/badge';
+import { Button } from '@/components/bi/ui/button';
+import { Card, CardContent } from '@/components/bi/ui/card';
+import { Input } from '@/components/bi/ui/input';
+import { Label } from '@/components/bi/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/bi/ui/select';
+import { cn } from '@/lib/utils';
 
 interface Skenario {
   id: number;
@@ -17,6 +24,7 @@ interface Skenario {
 type Pesan = { ok: boolean; teks: string } | null;
 
 const API = '/api/bi/kalkulator';
+const BARU = 'baru';
 const jejak = (nama: string, data: SkenarioInput) => JSON.stringify([nama, normalisasi(data)]);
 
 async function panggil(method: 'GET' | 'POST' | 'PUT', body?: unknown): Promise<any> {
@@ -131,52 +139,47 @@ export default function KalkulatorBisnis() {
   };
 
   return (
-    <div className="view kalk">
-      <section className="card kalk-bar">
-        <div className="kalk-bar__fields">
-          <label className="kalk-field">
-            <span className="kalk-field__label">Skenario</span>
-            <select value={aktifId ?? ''} onChange={(e) => pilih(e.target.value)} disabled={sibuk}>
-              <option value="">— Skenario baru —</option>
-              {daftar.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nama}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="kalk-field">
-            <span className="kalk-field__label">Nama</span>
-            <input type="text" maxLength={80} value={nama} onChange={(e) => setNama(e.target.value)} />
-          </label>
-        </div>
-        <div className="kalk-bar__aksi">
-          {berubah && <span className="kalk-dirty">Belum disimpan</span>}
-          <button type="button" className="kalk-btn" disabled={sibuk} onClick={() => simpan(false)}>
-            <Save size={15} aria-hidden /> Simpan
-          </button>
-          <button type="button" className="kalk-btn ghost" disabled={sibuk} onClick={() => simpan(true)}>
-            <CopyPlus size={15} aria-hidden /> Simpan sebagai baru
-          </button>
-          <button type="button" className="kalk-btn ghost" disabled={sibuk} onClick={reset}>
-            <RotateCcw size={15} aria-hidden /> Nilai bawaan
-          </button>
-          {aktifId !== null && (
-            <button type="button" className="kalk-btn danger" disabled={sibuk} onClick={hapus}>
-              <Trash2 size={15} aria-hidden /> Hapus
-            </button>
-          )}
-        </div>
-        <p role="status" className={pesan ? (pesan.ok ? 'kalk-ok' : 'kalk-err') : 'kalk-status-kosong'}>
-          {pesan?.teks}
-        </p>
-      </section>
+    <div className="kalk flex flex-col gap-4">
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-4">
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label>Skenario</Label>
+              <Select value={aktifId === null ? BARU : String(aktifId)} onValueChange={(v) => pilih(v === BARU ? '' : v)} disabled={sibuk}>
+                <SelectTrigger aria-label="Skenario"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={BARU}>— Skenario baru —</SelectItem>
+                  {daftar.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.nama}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor="kalk-nama">Nama</Label>
+              <Input id="kalk-nama" type="text" maxLength={80} value={nama} onChange={(e) => setNama(e.target.value)} />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {berubah && <Badge variant="warning" className="mr-auto">Belum disimpan</Badge>}
+            <p role="status" className={cn('mr-auto text-xs', pesan?.ok ? 'text-success' : 'text-destructive', berubah && 'hidden')}>{pesan?.teks}</p>
+            <Button type="button" size="sm" disabled={sibuk} onClick={() => simpan(false)}><Save aria-hidden /> Simpan</Button>
+            <Button type="button" size="sm" variant="outline" disabled={sibuk} onClick={() => simpan(true)}><CopyPlus aria-hidden /> Simpan sebagai baru</Button>
+            <Button type="button" size="sm" variant="outline" disabled={sibuk} onClick={reset}><RotateCcw aria-hidden /> Nilai bawaan</Button>
+            {aktifId !== null && <Button type="button" size="sm" variant="destructive" disabled={sibuk} onClick={hapus}><Trash2 aria-hidden /> Hapus</Button>}
+          </div>
+          {berubah && pesan && <p role="status" className={cn('text-xs', pesan.ok ? 'text-success' : 'text-destructive')}>{pesan.teks}</p>}
+        </CardContent>
+      </Card>
 
       <RingkasHasil h={h} />
-      <div className="kalk-layout">
+      <KartuKpi h={h} />
+      <PeringatanHasil h={h} />
+      <div className="grid items-start gap-4 xl:grid-cols-2">
         <PanelInput input={input} ubah={ubah} h={h} />
-        <HasilKalkulator h={h} upgradeAktif={input.upgrade.aktif} />
+        <div className="min-w-0 xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto xl:pr-1">
+          <GrafikHasil h={h} upgradeAktif={input.upgrade.aktif} />
+        </div>
       </div>
+      <TabelTipe h={h} />
     </div>
   );
 }

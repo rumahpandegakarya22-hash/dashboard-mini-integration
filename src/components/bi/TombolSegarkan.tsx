@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { RefreshCw } from 'lucide-react';
+import { Button } from '@/components/bi/ui/button';
 
 async function panggil(langkah?: string): Promise<{ ok: boolean; data: Record<string, unknown> }> {
   const r = await fetch('/api/bi/segarkan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(langkah ? { langkah } : {}) });
@@ -37,12 +39,13 @@ export default function TombolSegarkan() {
   }
 
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-      <button type="button" className="btn" onClick={mulai} disabled={jalan}>
+    <div className="flex flex-wrap items-center gap-3">
+      <Button type="button" size="sm" onClick={mulai} disabled={jalan}>
+        <RefreshCw className={jalan ? 'animate-spin' : ''} aria-hidden />
         {jalan ? 'Memperbarui…' : 'Segarkan data'}
-      </button>
-      {info && !galat && <span aria-live="polite">{info}</span>}
-      {galat && <span role="alert" style={{ color: 'var(--danger, #c0392b)' }}>{galat}</span>}
+      </Button>
+      {info && !galat && <span aria-live="polite" className="text-xs text-muted-foreground">{info}</span>}
+      {galat && <span role="alert" className="text-xs text-destructive">{galat}</span>}
     </div>
   );
 }

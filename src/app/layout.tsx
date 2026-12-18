@@ -6,6 +6,7 @@ import '@/styles/theme-inventory.css';
 import '@/styles/sky-toggle.css';
 import '@/styles/glass-calendar.css';
 import '@/styles/origin-ui.css';
+import '@/styles/theme-bi.css';
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { ClerkProvider } from '@clerk/nextjs';

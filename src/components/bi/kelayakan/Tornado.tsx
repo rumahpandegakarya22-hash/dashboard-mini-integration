@@ -1,23 +1,33 @@
+'use client';
+
+import { Bar, BarChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from 'recharts';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/bi/ui/chart';
 import { rpRingkas } from '@/lib/bi/kalkulator/format';
 import type { SensitivitasBaris } from '@/lib/bi/kelayakan/skenario';
 
 const NAMA = { pendapatan: 'Pendapatan', biaya: 'Biaya', modal: 'Modal awal', diskonto: 'Diskonto' } as const;
+const CFG: ChartConfig = {
+  rendah: { label: 'Sisi rendah', color: 'rgb(var(--chart-4))', format: (n) => rpRingkas(n) },
+  tinggi: { label: 'Sisi tinggi', color: 'rgb(var(--chart-1))', format: (n) => rpRingkas(n) }
+};
 
-/** Batang dari NPV dasar: kiri = sisi rendah, kanan = sisi tinggi. */
+/** Selisih NPV terhadap NPV dasar: kiri = sisi rendah, kanan = sisi tinggi. */
 export default function Tornado({ baris, dasar }: { baris: SensitivitasBaris[]; dasar: number }) {
-  const maks = Math.max(1, ...baris.flatMap((b) => [Math.abs(b.npvRendah - dasar), Math.abs(b.npvTinggi - dasar)]));
+  const data = baris.map((b) => ({ nama: NAMA[b.variabel], rendah: b.npvRendah - dasar, tinggi: b.npvTinggi - dasar }));
   return (
-    <div style={{ display: 'grid', gap: 8 }}>
-      {baris.map((b) => (
-        <div key={b.variabel} style={{ display: 'grid', gridTemplateColumns: '90px 1fr', alignItems: 'center', gap: 8, fontSize: 13 }}>
-          <span>{NAMA[b.variabel]}</span>
-          <div style={{ position: 'relative', height: 22, background: 'var(--surface-2, rgba(128,128,128,.12))', borderRadius: 4 }} title={`${rpRingkas(b.npvRendah)} sampai ${rpRingkas(b.npvTinggi)}`}>
-            <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: 'currentColor', opacity: 0.4 }} />
-            <div style={{ position: 'absolute', top: 3, bottom: 3, borderRadius: 3, background: 'var(--teal)', left: `${50 + (Math.min(b.npvRendah - dasar, 0) / maks) * 50}%`, right: `${50 - (Math.max(b.npvTinggi - dasar, 0) / maks) * 50}%` }} />
-          </div>
-        </div>
-      ))}
-      <span className="muted" style={{ fontSize: 12 }}>Garis tengah = NPV dasar ({rpRingkas(dasar)}).</span>
+    <div className="flex flex-col gap-2">
+      <ChartContainer config={CFG} className="h-56">
+        <BarChart data={data} layout="vertical" stackOffset="sign" margin={{ left: 8, right: 8 }}>
+          <CartesianGrid horizontal={false} />
+          <XAxis type="number" tickLine={false} axisLine={false} tickFormatter={rpRingkas} />
+          <YAxis type="category" dataKey="nama" tickLine={false} axisLine={false} width={84} />
+          <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: 'rgb(var(--muted) / 0.5)' }} />
+          <ReferenceLine x={0} stroke="rgb(var(--muted-foreground))" />
+          <Bar dataKey="rendah" stackId="a" fill="var(--color-rendah)" radius={2} />
+          <Bar dataKey="tinggi" stackId="a" fill="var(--color-tinggi)" radius={2} />
+        </BarChart>
+      </ChartContainer>
+      <p className="text-xs text-muted-foreground">Garis tengah = NPV dasar ({rpRingkas(dasar)}). Nilai menunjukkan selisih terhadap NPV dasar.</p>
     </div>
   );
 }

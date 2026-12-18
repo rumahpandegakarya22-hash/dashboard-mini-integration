@@ -39,7 +39,7 @@ const KOLOM_AKUISISI: Kolom<BiayaAkuisisi>[] = [
 
 function Bagian({ judul, sub, buka = false, children }: { judul: string; sub?: string; buka?: boolean; children: React.ReactNode }) {
   return (
-    <details className="card kalk-sec" open={buka}>
+    <details className="kalk-sec" open={buka}>
       <summary>
         <span className="card__title">{judul}</span>
         {sub && <span className="kalk-sec__sub">{sub}</span>}
