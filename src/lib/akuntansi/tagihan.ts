@@ -18,7 +18,7 @@ export interface SaldoTagihan {
   total: number; dibayar: number; sisa: number; voidPada: string | null;
 }
 
-const kurangiHari = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+export const kurangiHari = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
 export async function terbitTagihan(tx: Transaction, t: TagihanBaru): Promise<number> {
   const { sewa, listrik = 0, denda = 0, diskon = 0, pajak = 0 } = t;
