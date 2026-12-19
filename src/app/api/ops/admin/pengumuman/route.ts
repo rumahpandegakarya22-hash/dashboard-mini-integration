@@ -47,8 +47,12 @@ async function kirimNotifikasi(id: string): Promise<string | null> {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${secret}` },
       body: JSON.stringify({ id })
     });
-    if (!res.ok) return `Tersimpan, tapi notifikasi gagal dikirim (HTTP ${res.status}).`;
-    return null;
+    if (res.ok) return null;
+    const detail = await res.json().then((j) => (typeof j?.error === 'string' ? j.error : null)).catch(() => null);
+    console.error('[pengumuman] notify HTTP', res.status, res.url, detail);
+    if (res.status === 401) return 'Tersimpan, tapi notifikasi ditolak: OPS_SHARED_SECRET di Ops dan Teman Rara tidak sama.';
+    if (!detail) return 'Tersimpan, tapi notifikasi gagal: alamat TEMAN_RARA_BASE_URL tidak menjawab endpoint notifikasi (HTTP ' + res.status + '). Periksa nilainya.';
+    return `Tersimpan, tapi notifikasi gagal dikirim (HTTP ${res.status}: ${detail}).`;
   } catch (e) {
     console.error('[pengumuman] notify gagal:', e);
     return 'Tersimpan, tapi aplikasi penghuni tidak bisa dihubungi untuk notifikasi.';
