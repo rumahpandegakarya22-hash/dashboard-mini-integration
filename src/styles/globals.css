@@ -49,6 +49,30 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Layar berponi/notch: konten tembus sampai tepi atas. Status bar iOS (PWA)
+   selalu teks putih, jadi gradasi gelap tipis menjaga jam/baterai tetap
+   terbaca di tema terang. Tinggi 0 di perangkat tanpa notch. */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top);
+  pointer-events: none;
+  z-index: 90;
+}
+
+:root[data-theme='light'] body::before {
+  background: linear-gradient(rgba(0, 0, 0, 0.5), transparent);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) body::before {
+    background: linear-gradient(rgba(0, 0, 0, 0.5), transparent);
+  }
+}
+
 h1,
 h2,
 h3 {
