@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   title: MEREK.nama,
   description: `Dashboard manajemen & operasional harian ${MEREK.namaLengkap}`,
   manifest: '/manifest.json',
-  appleWebApp: { capable: true, statusBarStyle: 'default', title: MEREK.namaPendek }
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: MEREK.namaPendek }
 };
 
 export const viewport: Viewport = {
