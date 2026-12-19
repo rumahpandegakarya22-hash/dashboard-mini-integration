@@ -1,4 +1,4 @@
-export type HasilProses = { ok: true; data: unknown } | { ok: false; error: string };
+type HasilProses = { ok: true; data: unknown } | { ok: false; error: string };
 
 /** Menjalankan proses cron berurutan; satu yang gagal tidak menghentikan yang lain. */
 export async function jalankanBeruntun(

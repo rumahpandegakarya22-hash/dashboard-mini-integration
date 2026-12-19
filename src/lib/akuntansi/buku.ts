@@ -8,7 +8,7 @@ export interface TransaksiBuku {
 }
 type Rentang = { dari: string; sampai: string };
 /** Jurnal yang dibuat sistem sendiri tiap bulan; banyak dan jarang dibaca satu per satu. */
-export const JENIS_OTOMATIS = ['akui_pendapatan', 'susut', 'amortisasi', 'pemakaian'];
+const JENIS_OTOMATIS = ['akui_pendapatan', 'susut', 'amortisasi', 'pemakaian'];
 type OpsiJurnal = Rentang & { tanpaOtomatis?: boolean; batas?: number; mulai?: number };
 
 export async function jurnalUmum(db: Client, p: OpsiJurnal): Promise<TransaksiBuku[]> {

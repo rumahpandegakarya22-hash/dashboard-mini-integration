@@ -12,7 +12,7 @@ const BULAN = [
 ];
 
 const pad = (n: number) => String(n).padStart(2, '0');
-export const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /* `new Date('2026-07-29')` diparse sebagai UTC dan bisa mundur sehari di WIB —
    makanya tanggalnya dirakit manual. */
@@ -41,7 +41,7 @@ const CalIcon = () => (
   </svg>
 );
 
-export function GlassCalendar({
+function GlassCalendar({
   selectedDate,
   onDateSelect
 }: {

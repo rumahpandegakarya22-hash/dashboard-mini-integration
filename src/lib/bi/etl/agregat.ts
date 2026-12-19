@@ -1,7 +1,7 @@
 import type { Client } from '@libsql/client';
 import type { KonteksEtl } from './jalankan';
 
-export interface MasukanAgregat {
+interface MasukanAgregat {
   pendapatan: number; bebanOpex: number; capex: number; availableRoomDays: number; occupiedRoomDays: number;
   pendapatanSewa: number; jatuhTempo: number; dibayar: number; piutang: number;
 }

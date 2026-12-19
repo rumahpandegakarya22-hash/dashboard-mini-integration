@@ -7,7 +7,7 @@ import { ambilKpiLaporan } from './kpi';
 import { perHari, type Titik } from '../grafik';
 import { bebanNonOperasional, rincianLabaRugi, type Segmen } from '../ringkasan';
 
-export interface TransaksiJurnal {
+interface TransaksiJurnal {
   tanggal: string; keterangan: string; debit: string; kredit: string; nominal: number;
 }
 
@@ -101,10 +101,10 @@ async function ambilKategori(periode: Periode) {
   return susunKategori(res.rows.map(r => ({ kategori: r.kategori == null ? null : String(r.kategori), total: angka(r.total) })));
 }
 
-export interface KasHarianMentah { tanggal: string; masuk: number; keluar: number }
+interface KasHarianMentah { tanggal: string; masuk: number; keluar: number }
 
 /** Kas masuk = debit ke Kas & Bank dengan lawan bukan kas; kas keluar = kredit dari Kas & Bank. Transfer antar kas saling meniadakan. */
-export function susunKasHarian(rows: KasHarianMentah[], periode: Periode): { masuk: Titik[]; keluar: Titik[] } {
+function susunKasHarian(rows: KasHarianMentah[], periode: Periode): { masuk: Titik[]; keluar: Titik[] } {
   return {
     masuk: perHari(rows.map(r => ({ tanggal: r.tanggal, nilai: r.masuk })), periode),
     keluar: perHari(rows.map(r => ({ tanggal: r.tanggal, nilai: r.keluar })), periode),

@@ -3,7 +3,7 @@ import { esc, rupiah } from './format';
 import { parsePeriode } from './periode';
 import type { Periode } from './types';
 
-export interface MetrikBulan {
+interface MetrikBulan {
   pendapatan: number; beban: number; laba: number; diskon: number;
   kamarIsi: number; kamarKosong: number; okupansi: number;
 }
@@ -77,7 +77,7 @@ export function gabungSegmen(segmen: Segmen[], maks = 6): Segmen[] {
   return [...urut.slice(0, maks - 1), { label: 'Lainnya', nilai: sisa }];
 }
 
-export type SatuanDelta = 'persen' | 'poin' | 'unit';
+type SatuanDelta = 'persen' | 'poin' | 'unit';
 
 /** Selisih kini vs lalu. 'persen' tanpa pembanding (lalu = 0) -> null, bukan angka karangan. */
 export function hitungDelta(kini: number, lalu: number, satuan: SatuanDelta): number | null {

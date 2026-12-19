@@ -9,7 +9,7 @@ import type { bandingSegmen, kurvaKemauanMembayar, posisiHarga } from '@/lib/bi/
 import { teksMetrik } from '@/components/bi/kelayakan/format';
 import { Catatan, KORELASI } from './Catatan';
 
-export interface DataHargaSegmen {
+interface DataHargaSegmen {
   baris: { tipe: string; harga: number; posisi: ReturnType<typeof posisiHarga> }[];
   kurva: ReturnType<typeof kurvaKemauanMembayar>;
   segmen: ReturnType<typeof bandingSegmen>;

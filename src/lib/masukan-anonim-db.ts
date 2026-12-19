@@ -5,7 +5,7 @@ import type { FeedbackMentah } from './laporan-bulanan/builders/admin';
 
 // kode_samaran sengaja tidak pernah di-SELECT: pengelola tidak boleh bisa mengaitkan masukan antar-pengirim.
 
-export interface MasukanAnonim {
+interface MasukanAnonim {
   id: string;
   tipe: string;
   kategori: string;

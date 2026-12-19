@@ -18,7 +18,7 @@ export interface DataKinerjaSales {
   kpi: BarisKpi[];
 }
 
-export interface BookingMentah {
+interface BookingMentah {
   tanggal: string; nama: string; kamar: number | string | null; status: string | null; harga: number; sumber: string | null;
 }
 

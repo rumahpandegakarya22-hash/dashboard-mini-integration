@@ -1,6 +1,6 @@
 import type { SessionUser } from '../core/auth';
 
-export type FieldType = 'text' | 'number' | 'date' | 'datetime' | 'month' | 'time' | 'select' | 'select-async' | 'textarea' | 'file' | 'foto-kegiatan' | 'checkbox';
+type FieldType = 'text' | 'number' | 'date' | 'datetime' | 'month' | 'time' | 'select' | 'select-async' | 'textarea' | 'file' | 'foto-kegiatan' | 'checkbox';
 
 export interface FieldOption {
   value: string;
@@ -44,7 +44,7 @@ export interface SubmitContext {
   requestId: string;
 }
 
-export interface SubmitResult {
+interface SubmitResult {
   target: string; // "namaFile → sheet", dicatat di audit log
   row?: number;
   data: Record<string, unknown>;
@@ -72,7 +72,7 @@ export type PreviewHandler = (values: Record<string, unknown>, ctx: SubmitContex
  * benar, karena kalau penghuni berganti, nilai lama milik penghuni sebelumnya sudah tidak relevan).
  * `note` = penjelasan/langkah manual ditampilkan ke admin kalau sebagian tidak bisa dihitung.
  */
-export interface AutoFillResult {
+interface AutoFillResult {
   fields: Record<string, string>;
   note?: string;
 }

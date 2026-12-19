@@ -20,7 +20,7 @@ export const LABEL_KATEGORI: Record<Kategori, string> = {
 };
 
 export const KELOMPOK = ['Fasilitas Umum', 'Fasilitas Kamar'] as const;
-export type Kelompok = (typeof KELOMPOK)[number];
+type Kelompok = (typeof KELOMPOK)[number];
 
 export const SUBKATEGORI: Record<Kelompok, readonly string[]> = {
   'Fasilitas Umum': ['Listrik', 'Air', 'Keamanan', 'Kebersihan', 'Pelayanan', 'Lainnya'],

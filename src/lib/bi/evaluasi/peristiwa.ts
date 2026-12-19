@@ -1,7 +1,7 @@
 import type { Client } from '@libsql/client';
 
 export const JENIS_PERISTIWA = ['renovasi', 'promosi', 'fasilitas', 'musim', 'lainnya'] as const;
-export type JenisPeristiwa = (typeof JENIS_PERISTIWA)[number];
+type JenisPeristiwa = (typeof JENIS_PERISTIWA)[number];
 
 const tanggalValid = (t: string) => /^\d{4}-\d{2}-\d{2}$/.test(t) && new Date(`${t}T00:00:00Z`).toISOString().slice(0, 10) === t;
 

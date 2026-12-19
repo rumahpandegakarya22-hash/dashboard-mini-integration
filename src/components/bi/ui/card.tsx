@@ -16,6 +16,3 @@ export const CardDescription = ({ className, ...p }: React.ComponentProps<'p'>) 
 export const CardContent = ({ className, ...p }: React.ComponentProps<'div'>) => (
   <div className={cn('p-5 pt-0', className)} {...p} />
 );
-export const CardFooter = ({ className, ...p }: React.ComponentProps<'div'>) => (
-  <div className={cn('flex items-center p-5 pt-0', className)} {...p} />
-);

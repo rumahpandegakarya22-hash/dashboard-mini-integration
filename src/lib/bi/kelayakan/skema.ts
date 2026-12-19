@@ -11,7 +11,7 @@ const daftar = <T extends z.ZodTypeAny>(t: T) => z.array(t).max(MAKS_ITEM);
 
 const param = z.object({ pendapatanX: angka(0, 5), biayaX: angka(0, 5), modalX: angka(0, 5), geserMulaiBulan: z.number().int().min(-180).max(180) }).strict();
 
-export const skemaInput = z.object({
+const skemaInput = z.object({
   nama: teks,
   horizonBulan: z.number().int().min(1).max(180),
   diskontoTahunanPct: angka(0, 100),

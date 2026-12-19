@@ -17,14 +17,14 @@ const SUMBER = [
   { tabel: 'tr_pendaftaran', kunci: 'rowid', kolom: 'url_bukti_dp', jenis: 'pembayaran-dp' }
 ];
 
-export function fileIdDrive(link: string): string | null {
+function fileIdDrive(link: string): string | null {
   const m =
     link.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{10,120})/) ??
     link.match(/^\/api\/berkas\/(?!r2_)([A-Za-z0-9_-]{10,120})$/);
   return m ? m[1] : null;
 }
 
-export interface Perubahan { tabel: string; kunci: string; id: string | number; kolom: string; lama: string; baru: string }
+interface Perubahan { tabel: string; kunci: string; id: string | number; kolom: string; lama: string; baru: string }
 export type AmbilDrive = (fileId: string) => Promise<{ isi: Buffer; mime: string }>;
 
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');

@@ -13,7 +13,7 @@ export interface TagihanBaru {
   invoiceSewaId?: number; tanggal: string; oleh: string; keterangan?: string;
 }
 
-export interface SaldoTagihan {
+interface SaldoTagihan {
   id: number; nomor: string; idPenghuni: string; jenis: string; periodeAkhir: string | null;
   total: number; dibayar: number; sisa: number; voidPada: string | null;
 }

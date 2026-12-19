@@ -8,7 +8,7 @@ import { balikBarisJurnal, cekAlasan, dalamTransaksi, idJurnalGrup, nomorKoreksi
 import { getInvoiceDp, getInvoiceSewa } from './data';
 import { fmtTanggal } from '../format-tanggal';
 
-export type InputEditInvoice = {
+type InputEditInvoice = {
   noInv: string;
   jenis: 'DP' | 'Sewa';
   email: string;
@@ -23,7 +23,7 @@ export type InputEditInvoice = {
   akunKasBank?: string;
 };
 
-export type HasilKoreksiInvoice = { jenis: 'DP' | 'Sewa'; sebelum: unknown; sesudah: unknown; noInvBaru: string };
+type HasilKoreksiInvoice = { jenis: 'DP' | 'Sewa'; sebelum: unknown; sesudah: unknown; noInvBaru: string };
 
 const int = (v: unknown) => Math.round(Number(v ?? 0)) || 0;
 

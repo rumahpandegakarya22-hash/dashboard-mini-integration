@@ -7,7 +7,7 @@ const BULAN = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
 
-export function namaBulan(m: number): string {
+function namaBulan(m: number): string {
   return BULAN[m - 1];
 }
 

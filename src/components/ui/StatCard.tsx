@@ -5,7 +5,7 @@ import { motion, animate } from 'framer-motion';
 import { trendBadge } from '@/lib/dashboard/format';
 
 /** Ubah warna hex dalam string gradien jadi rgba dengan alpha — verbatim `glassify()`. */
-export const glassify = (grad: string, a: number): string =>
+const glassify = (grad: string, a: number): string =>
   String(grad).replace(/#([0-9a-fA-F]{6})/g, (_m, h: string) => {
     const r = parseInt(h.slice(0, 2), 16);
     const g = parseInt(h.slice(2, 4), 16);
@@ -77,7 +77,7 @@ export interface StatCardData {
   progress?: number | null;
 }
 
-export function StatCard(c: StatCardData & { index?: number }) {
+function StatCard(c: StatCardData & { index?: number }) {
   const hasSeries = Array.isArray(c.spark) && c.spark.length > 1;
   const t = hasSeries ? trendBadge(c.spark) : c.badge ? { badge: c.badge, dir: c.dir || 'up' } : null;
 

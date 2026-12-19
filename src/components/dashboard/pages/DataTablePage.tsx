@@ -5,7 +5,7 @@ import { WaBtn, OpenBtn, TagihanBtn } from '../CellButtons';
 import { LeadChatBtn } from '../LeadChatBtn';
 
 
-export interface DataTablePageProps {
+interface DataTablePageProps {
   title?: React.ReactNode;
   titleRight?: boolean;
   cols: TableCol[];

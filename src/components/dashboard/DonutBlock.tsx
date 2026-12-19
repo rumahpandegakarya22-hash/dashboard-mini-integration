@@ -5,7 +5,7 @@ import { EmptyCard, GrpPill, type Grp } from '@/components/charts/ChartCard';
 import { fmtNum } from '@/lib/dashboard/format';
 import { fmtRpShort } from '@/lib/dashboard/views/finance';
 
-export interface DonutSeg {
+interface DonutSeg {
   /** teks legenda */
   t: string;
   value: number;
@@ -13,7 +13,7 @@ export interface DonutSeg {
   c: string;
 }
 
-export interface DonutBlockProps {
+interface DonutBlockProps {
   label: string;
   segs: DonutSeg[];
   money?: boolean;

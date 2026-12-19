@@ -18,7 +18,7 @@ import type { DashboardRole } from '@/config/dashboard-access';
 import { isFullView } from '@/lib/core/roles';
 
 
-export interface ViewForProps {
+interface ViewForProps {
   view: string;
   role: DashboardRole;
   /** Akun ditandai kepala divisi oleh Owner. */

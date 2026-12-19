@@ -10,7 +10,7 @@ import { tafsirElastisitas } from '@/lib/bi/evaluasi/elastisitas';
 import FormPeristiwa from './FormPeristiwa';
 import { Catatan, KORELASI } from './Catatan';
 
-export interface DataElastisitas {
+interface DataElastisitas {
   kecukupan: ReturnType<typeof periksaKecukupan>;
   hasil: ReturnType<typeof elastisitasPerTipe>;
   peristiwa: { id: number; tanggal: string; jenis: string; catatan: string }[];

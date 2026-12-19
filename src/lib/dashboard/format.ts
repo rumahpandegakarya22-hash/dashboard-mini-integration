@@ -25,13 +25,6 @@ export const initials = (name?: string): string =>
     .join('')
     .toUpperCase();
 
-export const slug = (s: unknown): string =>
-  String(s || '')
-    .toLowerCase()
-    .replace(/[()]/g, '')
-    .trim()
-    .replace(/\s+/g, '-');
-
 /** Normalisasi nomor HP Indonesia → format wa.me (62…). */
 export const digits = (s: unknown): string => {
   const d = String(s || '').replace(/[^0-9]/g, '');
@@ -74,7 +67,7 @@ export const moneyScale = (max: unknown): { div: number; unit: string } => {
 export const scaleVals = (arr: unknown[], sc: { div: number }): number[] =>
   (arr || []).map((v) => Math.round((Number(v) / sc.div) * 10) / 10);
 
-export interface Trend {
+interface Trend {
   badge: string;
   dir: 'up' | 'down';
   pct: number;
@@ -152,7 +145,7 @@ export const startOfDay = (d: Date): Date => new Date(d.getFullYear(), d.getMont
 export const endOfDay = (d: Date): Date =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
 
-export type PeriodName = 'Hari ini' | 'Minggu ini' | 'Bulan ini' | 'Tahun ini' | 'Custom' | string;
+type PeriodName = 'Hari ini' | 'Minggu ini' | 'Bulan ini' | 'Tahun ini' | 'Custom' | string;
 
 /**
  * Rentang periode. Di app.js membaca state global `cur`; di sini periode

@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 
-export const TIER_DELAY = 0.15;
+const TIER_DELAY = 0.15;
 
 export default function Reveal({
   tier = 0,

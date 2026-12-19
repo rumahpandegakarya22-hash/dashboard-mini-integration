@@ -19,7 +19,7 @@ async function logActivity(tx: Executor, action: string, target: string) {
   });
 }
 
-export interface MaterialRow {
+interface MaterialRow {
   id: number;
   name: string;
   category: string;
@@ -30,7 +30,7 @@ export interface MaterialRow {
   kondisi: string;
 }
 
-export interface AlatRow {
+interface AlatRow {
   id: number;
   nama: string;
   kategori: string;
@@ -292,13 +292,13 @@ export async function postCorrection(p: {
 
 /* ------------------------------------------------------------ opname ---- */
 
-export interface OpnameRow {
+interface OpnameRow {
   id: number;
   period: string;
   status: 'DRAFT' | 'FINALIZED';
 }
 
-export interface OpnameDetailRow {
+interface OpnameDetailRow {
   materialId: number;
   materialName: string;
   materialUnit: string;
@@ -379,7 +379,7 @@ export async function createOpname(period: string, by: string): Promise<number> 
   }
 }
 
-export interface OpnameInput {
+interface OpnameInput {
   materialId: number;
   physicalStock: number;
   notes: string;
@@ -481,7 +481,7 @@ export async function saveOpname(p: {
 
 /* ------------------------------------------------- baca untuk halaman ---- */
 
-export interface TransactionRow {
+interface TransactionRow {
   id: number;
   materialId: number;
   materialName: string;
@@ -549,7 +549,7 @@ export async function listTransactions(f: {
   }));
 }
 
-export interface BatchRow {
+interface BatchRow {
   id: number;
   materialId: number;
   materialName: string;
@@ -596,7 +596,7 @@ export async function listBatches(materialId?: number, includeEmpty = false): Pr
   }));
 }
 
-export interface LogRow {
+interface LogRow {
   id: number;
   userName: string;
   action: string;

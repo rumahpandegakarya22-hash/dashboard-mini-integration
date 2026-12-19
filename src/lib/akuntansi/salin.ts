@@ -11,7 +11,7 @@ export const PETA_AKUN: Record<number, number> = {
 
 const DEPOSIT = /^(DEP|DEPKEM|DEPPOT|DENDA)-/;
 /** 2104 lama memuat DP dan deposit jaminan; yang ber-grup_id deposit/denda pindah ke 2005. */
-export const akunBaru = (b: { grupId: string }, kode: number) => (kode === 2104 && DEPOSIT.test(b.grupId) ? 2005 : PETA_AKUN[kode]);
+const akunBaru = (b: { grupId: string }, kode: number) => (kode === 2104 && DEPOSIT.test(b.grupId) ? 2005 : PETA_AKUN[kode]);
 
 interface BarisLama {
   id: number; tanggal: string; debit: number; kredit: number; nominal: number; keterangan: string; kategori: string;
@@ -31,7 +31,7 @@ async function bacaOrang(db: Konek): Promise<Orang[]> {
 }
 
 /** Nama penghuni di keterangan diganti id_penghuni. Nama kembar dipilah lewat nomor kamar lalu tanggal; masih kembar = galat. */
-export function samarkan(keterangan: string, tanggal: string, orang: Orang[]): { teks: string; galat: string[] } {
+function samarkan(keterangan: string, tanggal: string, orang: Orang[]): { teks: string; galat: string[] } {
   const galat: string[] = [];
   const perNama = new Map<string, Orang[]>();
   for (const o of orang) perNama.set(o.nama, [...(perNama.get(o.nama) ?? []), o]);

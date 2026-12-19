@@ -71,7 +71,7 @@ export function isConfigured(): boolean {
 }
 
 /* Baca 1 tabel → array of row-object (kolom → nilai). */
-export async function readTable(name: string): Promise<DbRow[]> {
+async function readTable(name: string): Promise<DbRow[]> {
   const rs = await turso().execute(`SELECT * FROM "${name}"`);
   return rs.rows.map((row: any) => {
     // rs.rows sudah object-like; salin agar plain object murni
@@ -109,7 +109,7 @@ function fmtCell(v: any): any {
 }
 
 /* Ubah {table: rows} terhitung → {tabTitle: 2D array} sesuai SHEET_MAP. */
-export function toSheets(tables: DbTables): SheetsOut {
+function toSheets(tables: DbTables): SheetsOut {
   const out: SheetsOut = {};
   for (const [table, def] of Object.entries(SHEET_MAP)) {
     const rows = tables[table] || [];

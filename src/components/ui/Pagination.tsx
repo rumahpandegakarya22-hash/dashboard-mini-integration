@@ -2,9 +2,9 @@
 
 import OriginSelect from './OriginSelect';
 
-export const PAGE_SIZES = [10, 20, 30];
+const PAGE_SIZES = [10, 20, 30];
 
-export interface PaginationProps {
+interface PaginationProps {
   total: number;
   page: number;
   pageSize: number;

@@ -9,7 +9,7 @@ import type { cukupUntukYoY, dekomposisiPendapatan, yoy } from '@/lib/bi/evaluas
 import { teksMetrik } from '@/components/bi/kelayakan/format';
 import { Catatan, Kartu, KORELASI } from './Catatan';
 
-export interface DataPertumbuhan {
+interface DataPertumbuhan {
   kecukupan: ReturnType<typeof cukupUntukYoY>;
   yoyPendapatan: ReturnType<typeof yoy>;
   yoyOkupansi: ReturnType<typeof yoy>;

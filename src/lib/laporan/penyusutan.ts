@@ -28,7 +28,7 @@ export const KATEGORI: Record<KategoriAset, KategoriInfo> = {
   'Peralatan Operasional': { umurBulanDefault: 48,  bebanKode: 6104, akumKode: 1904, akumBaru: 1592 }, // 4 th
 };
 
-export interface Aset {
+interface Aset {
   id: number;
   nama: string;
   kategori: KategoriAset;
@@ -88,7 +88,7 @@ async function kaliMap(): Promise<Map<number, number>> {
   return new Map(r.rows.map((x) => [Number(x[0]), Number(x[1])]));
 }
 
-export interface AsetRingkas extends Aset {
+interface AsetRingkas extends Aset {
   per_bulan: number;
   akumulasi: number;
   nilai_buku: number;

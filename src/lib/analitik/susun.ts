@@ -5,7 +5,7 @@ import { selisihMenit } from '../core/validate';
 import { parseDate } from '../dashboard/format';
 import { bulatkan, distribusi, pareto, teksAngka, type Distribusi } from './statistik';
 
-export interface Bulan {
+interface Bulan {
   kode: string;
   dari: string;
   sampai: string;
@@ -36,12 +36,12 @@ export interface Tiket {
   status: string;
 }
 
-export interface Seri {
+interface Seri {
   nama: string;
   nilai: (number | null)[];
 }
 
-export type Satuan = 'angka' | 'rupiah' | 'persen';
+type Satuan = 'angka' | 'rupiah' | 'persen';
 
 export interface SpekGrafik {
   id: string;
@@ -84,7 +84,7 @@ export function daftarBulan(akhirKode: string, n: number): Bulan[] {
   });
 }
 
-export function rupiahPendek(v: number): string {
+function rupiahPendek(v: number): string {
   const a = Math.abs(v);
   if (a >= 1e9) return `${teksAngka(v / 1e9)} M`;
   if (a >= 1e6) return `${teksAngka(v / 1e6)} jt`;

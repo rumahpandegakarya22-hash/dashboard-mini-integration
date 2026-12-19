@@ -35,7 +35,7 @@ export async function eksporPenghuni(db: Client, id: string): Promise<Record<str
   return hasil;
 }
 
-export type HasilAnonim = { diubah: Record<string, number>; berkas: string[] };
+type HasilAnonim = { diubah: Record<string, number>; berkas: string[] };
 
 /**
  * Melepas identitas penghuni yang SUDAH keluar. Menolak penghuni yang masih aktif.

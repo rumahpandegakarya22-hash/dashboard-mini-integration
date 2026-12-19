@@ -37,10 +37,3 @@ export async function getPenerimaLaporan(): Promise<string[]> {
   const res = await turso().execute({ sql: 'SELECT value FROM app_config WHERE key = ?', args: [KUNCI_EMAIL_LAPORAN] });
   return penerimaDariConfig(res.rows[0]?.[0] as string | null | undefined);
 }
-
-export async function getAllConfig(): Promise<Record<string, string>> {
-  const res = await turso().execute('SELECT key, value FROM app_config');
-  const out: Record<string, string> = {};
-  for (const row of res.rows) out[row[0] as string] = row[1] as string;
-  return out;
-}

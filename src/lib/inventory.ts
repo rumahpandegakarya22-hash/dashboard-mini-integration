@@ -13,7 +13,7 @@ import { getInventoryClient, invalidateInventoryCache } from './dashboard/invent
 /** User layanan di tabel `users` DB Inventory. Nama staf asli masuk ke notes. */
 export const SERVICE_USER_ID = 'svc-miniapp';
 
-export interface InventoryMaterial {
+interface InventoryMaterial {
   id: number;
   name: string;
   unit: string;

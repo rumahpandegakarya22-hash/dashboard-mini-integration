@@ -15,7 +15,7 @@ import { MEREK } from '@/config/merek';
    tanggalnya sendiri.
    ========================================================================= */
 
-export interface BarisTautan {
+interface BarisTautan {
   d: Date;
   ket: string;
 }

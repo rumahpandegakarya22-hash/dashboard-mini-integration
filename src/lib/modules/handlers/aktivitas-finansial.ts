@@ -7,7 +7,7 @@ import { catatPengeluaran, type OpsiJurnal, type PengeluaranParams } from './beb
 import type { SubmitHandler } from '../types';
 import { fmtTanggal } from '../../format-tanggal';
 
-export type PemasukanParams = {
+type PemasukanParams = {
   tanggal: string;
   namaTransaksi: string;
   nominal: number;
@@ -16,7 +16,7 @@ export type PemasukanParams = {
   catatan: string;
 };
 
-export type AktivitasParsed =
+type AktivitasParsed =
   | { jenis: 'Pengeluaran'; p: PengeluaranParams; divisi: string }
   | { jenis: 'Pemasukan'; p: PemasukanParams };
 

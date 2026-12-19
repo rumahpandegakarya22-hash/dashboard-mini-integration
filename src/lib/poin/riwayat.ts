@@ -12,7 +12,7 @@ export interface CatatanLengkap extends Catatan {
   tangga?: Tingkat[] | null;
 }
 
-export type SanksiCatatan = RencanaSanksi & { id: number };
+type SanksiCatatan = RencanaSanksi & { id: number };
 
 /**
  * Total sebelum dan sesudah tiap catatan beserta sanksinya, dihitung per tanggal kejadian.

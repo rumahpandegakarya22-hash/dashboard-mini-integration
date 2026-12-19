@@ -5,7 +5,7 @@ import type { KonteksEtl } from './jalankan';
 type Hasil = { masuk: number; gagal: number };
 const TGL = "GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'";
 const adalahTgl = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s);
-export const kunciTgl = (s: unknown): number | null => (adalahTgl(s) ? Number(s.slice(0, 10).replaceAll('-', '')) : null);
+const kunciTgl = (s: unknown): number | null => (adalahTgl(s) ? Number(s.slice(0, 10).replaceAll('-', '')) : null);
 export const potongTgl = (s: unknown): string | null => (adalahTgl(s) ? s.slice(0, 10) : null);
 
 function rentang(dari: string, sampai: string): string[] {
@@ -76,9 +76,9 @@ async function kunciAkun(k: KonteksEtl): Promise<Map<number, { key: number; cape
 
 // ---- okupansi ----
 
-export interface Hunian { noKamar: string; mulai: string; selesai: string | null }
-export interface VersiKamar { noKamar: string; dari: string; sampai: string | null; rentable: boolean; roomKey?: number }
-export interface KamarHari { tanggal: string; noKamar: string; available: boolean; occupied: boolean; bentrok: boolean; roomKey?: number }
+interface Hunian { noKamar: string; mulai: string; selesai: string | null }
+interface VersiKamar { noKamar: string; dari: string; sampai: string | null; rentable: boolean; roomKey?: number }
+interface KamarHari { tanggal: string; noKamar: string; available: boolean; occupied: boolean; bentrok: boolean; roomKey?: number }
 
 /** Satu baris per kamar-hari yang kamarnya ada. Terisi bila mulai <= d < selesai (hari keluar dihitung kosong). */
 export function hitungOkupansi(hunian: Hunian[], kamar: VersiKamar[], dari: string, sampai: string): KamarHari[] {

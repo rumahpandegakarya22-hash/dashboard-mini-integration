@@ -33,7 +33,7 @@ function blokLogo(): string {
     : `<div class="logo-placeholder">LOGO</div>`;
 }
 
-export function rp(n: number): string {
+function rp(n: number): string {
   return 'Rp ' + Math.abs(Math.round(n)).toLocaleString('id-ID');
 }
 

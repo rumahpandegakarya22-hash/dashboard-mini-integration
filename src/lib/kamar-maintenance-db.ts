@@ -14,10 +14,10 @@ export type SumberMaintenance = 'manual' | 'pengaduan' | 'inspeksi' | 'work_orde
 export type StatusKamar = 'Maintenance' | 'Terisi' | 'Booking' | 'Kosong';
 
 /** Status booking yang masih menahan kamar (belum check-in dan belum batal). */
-export const STATUS_BOOKING_AKTIF = ['Pending', 'Konfirmasi'];
+const STATUS_BOOKING_AKTIF = ['Pending', 'Konfirmasi'];
 
 /** Kategori pengaduan Teman Rara yang berarti kerusakan fisik kamar/fasilitas. */
-export const KATEGORI_PENGADUAN_KERUSAKAN = ['Listrik', 'Air', 'AC', 'Fasilitas'];
+const KATEGORI_PENGADUAN_KERUSAKAN = ['Listrik', 'Air', 'AC', 'Fasilitas'];
 
 /** Apakah pengaduan ini kerusakan di kamar pelapor. Kelompok NULL = baris lama, tetap dihitung. */
 export function kerusakanKamar(p: Record<string, unknown>): boolean {
@@ -35,7 +35,7 @@ async function hitung(db: Client, sql: string, args: (string | number)[]): Promi
   return Number(r.rows[0]?.[0] ?? 0);
 }
 
-export async function statusSeharusnya(db: Client, noKamar: string): Promise<StatusKamar> {
+async function statusSeharusnya(db: Client, noKamar: string): Promise<StatusKamar> {
   await pastikanSkemaKamar(db);
   const terbuka = await hitung(db, 'SELECT COUNT(*) FROM kamar_maintenance WHERE no_kamar = ? AND ditutup_pada IS NULL', [noKamar]);
   if (terbuka > 0) return 'Maintenance';
@@ -107,7 +107,7 @@ export async function tutupMaintenanceKamar(
   return selaraskanStatus(db, kamar);
 }
 
-export interface HasilSelarasSemua {
+interface HasilSelarasSemua {
   perubahan: { no: string; dari: string; ke: StatusKamar }[];
   /** Kamar bertulis Maintenance tanpa pemicu terbuka (mis. diisi manual): tidak diubah, perlu dicek. */
   dilewati: string[];

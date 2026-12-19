@@ -2,7 +2,7 @@
 
 import { ArrowRight } from 'lucide-react';
 
-export type FlowArrows = 'both' | 'right' | 'none';
+type FlowArrows = 'both' | 'right' | 'none';
 
 export default function FlowButton({
   children,

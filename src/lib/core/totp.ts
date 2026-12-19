@@ -3,7 +3,7 @@
 
 import speakeasy from 'speakeasy';
 
-export interface TotpSecret {
+interface TotpSecret {
   base32: string;
   otpauthUrl: string;
 }

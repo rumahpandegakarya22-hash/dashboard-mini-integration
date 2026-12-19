@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { angkaId, bacaAngka } from '@/lib/bi/kalkulator/format';
 
-export interface InputAngkaProps {
+interface InputAngkaProps {
   label: string;
   value: number;
   onChange: (v: number) => void;

@@ -24,7 +24,7 @@ export function urlBerkas(fileUrl: string | null | undefined): string | null {
   return m ? `/api/ops/berkas/${m[1]}` : v;
 }
 
-export interface PenghuniRingkas {
+interface PenghuniRingkas {
   id_penghuni: string;
   nama: string;
   no_kamar: string;

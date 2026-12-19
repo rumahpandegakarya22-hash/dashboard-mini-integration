@@ -326,7 +326,7 @@ export async function buildArusKas(dari: string, sampai: string): Promise<Lapora
 
 /* =======================  NERACA  ======================= */
 
-export interface NeracaSisi { kiri: Baris[]; kanan: Baris[]; }
+interface NeracaSisi { kiri: Baris[]; kanan: Baris[]; }
 export interface NeracaTable { judul: string; sisi: NeracaSisi; }
 
 export async function buildNeraca(sampai: string): Promise<NeracaTable> {

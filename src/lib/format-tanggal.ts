@@ -2,7 +2,7 @@
    Isi database tetap ISO (YYYY-MM-DD) supaya urutan, filter periode, dan laporan keuangan benar —
    file ini hanya mengubah TAMPILAN. Murni (tanpa dependensi) sehingga aman dipakai di server & klien. */
 
-export const BULAN_3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const BULAN_3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 const dua = (n: number) => String(n).padStart(2, '0');
 export const susun = (hari: number, bulan0: number, tahun: number) => `${dua(hari)} ${BULAN_3[bulan0]} ${tahun}`;
