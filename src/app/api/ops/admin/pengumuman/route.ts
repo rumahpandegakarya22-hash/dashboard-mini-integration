@@ -47,7 +47,12 @@ async function kirimNotifikasi(id: string): Promise<string | null> {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${secret}` },
       body: JSON.stringify({ id })
     });
-    if (res.ok) return null;
+    if (res.ok) {
+      const hasil = await res.json().then((j) => j?.data).catch(() => null);
+      if (hasil?.dilewati) return `Tersimpan, tapi push tidak dikirim: ${hasil.dilewati}.`;
+      if (hasil && !hasil.terkirim) return 'Tersimpan, tapi push terkirim ke 0 perangkat.';
+      return null;
+    }
     const detail = await res.json().then((j) => (typeof j?.error === 'string' ? j.error : null)).catch(() => null);
     console.error('[pengumuman] notify HTTP', res.status, res.url, detail);
     if (res.status === 401) return 'Tersimpan, tapi notifikasi ditolak: OPS_SHARED_SECRET di Ops dan Teman Rara tidak sama.';
