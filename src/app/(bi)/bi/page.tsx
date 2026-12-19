@@ -1,23 +1,42 @@
+import { ArrowDownRight, ArrowUpRight, Building2, CircleAlert, Percent, Wallet, Banknote, type LucideIcon } from 'lucide-react';
 import { biDb } from '@/lib/bi/db';
 import { ambilLokasi, bacaPilihan } from '@/lib/bi/lokasi';
 import { ambilBulanan } from '@/lib/bi/ringkasan';
 import { statusBasi, terakhirDiperbarui, terakhirBerhasil, langkahBermasalah, BATAS_BASI_HARI } from '@/lib/bi/status';
 import { nowWib } from '@/lib/core/validate';
-import { fmtNum } from '@/lib/dashboard/format';
 import BiShell from '@/components/bi/BiShell';
 import TombolSegarkan from '@/components/bi/TombolSegarkan';
+import RingkasanGrafik, { type TitikBulan } from '@/components/bi/RingkasanGrafik';
+import { persen, rpPenuh } from '@/components/bi/format';
+import { Badge } from '@/components/bi/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/bi/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/bi/ui/table';
 
 export const dynamic = 'force-dynamic';
 
-const rp = (n: number | null) => (n === null ? '–' : `Rp ${fmtNum(Math.round(n))}`);
-const pct = (n: number | null) => (n === null ? '–' : `${(Math.round(n * 10) / 10).toLocaleString('id-ID')}%`);
+/** Selisih terhadap bulan sebelumnya; null bila salah satu tidak ada atau dasarnya nol. */
+const selisih = (now: number | null, lalu: number | null) => (now === null || lalu === null || lalu === 0 ? null : ((now - lalu) / Math.abs(lalu)) * 100);
 
-function Kartu({ label, nilai }: { label: string; nilai: string }) {
+function Kpi({ label, nilai, delta, ikon: Ikon }: { label: string; nilai: string; delta: number | null; ikon: LucideIcon }) {
   return (
-    <article className="stat-card">
-      <span className="stat-card__head"><span className="stat-card__label">{label}</span></span>
-      <span className="stat-card__value">{nilai}</span>
-    </article>
+    <Card data-testid="kpi">
+      <CardContent className="flex flex-col gap-2 p-5">
+        <div className="flex items-center justify-between text-muted-foreground">
+          <span className="text-xs font-medium">{label}</span>
+          <Ikon className="size-4" aria-hidden />
+        </div>
+        <span className="tabular text-2xl font-semibold tracking-tight">{nilai}</span>
+        <span className="flex h-5 items-center text-xs">
+          {delta === null ? <span className="text-muted-foreground">Belum ada pembanding</span> : (
+            <span className={`flex items-center gap-1 font-medium ${delta >= 0 ? 'text-success' : 'text-destructive'}`}>
+              {delta >= 0 ? <ArrowUpRight className="size-3.5" aria-hidden /> : <ArrowDownRight className="size-3.5" aria-hidden />}
+              {Math.abs(Math.round(delta * 10) / 10).toLocaleString('id-ID')}%
+              <span className="font-normal text-muted-foreground">vs bulan lalu</span>
+            </span>
+          )}
+        </span>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -32,62 +51,78 @@ export default async function BiRingkasan({ searchParams }: { searchParams: Prom
   const masalah = await langkahBermasalah(bi);
   const basi = statusBasi(terakhir, nowWib().slice(0, 10));
   const rencana = pilihan.mode === 'satu' && pilihan.lokasi.status === 'rencana';
-  const [terbaru] = rows;
+  const [terbaru, lalu] = rows;
+  const titik: TitikBulan[] = [...rows].reverse().map((r) => ({
+    bulan: r.bulan, okupansi: r.okupansiPct, revpar: r.revpar, pendapatan: r.pendapatan, beban: r.bebanOpex, noi: r.noi,
+    collection: r.collectionRate, margin: r.pendapatan ? ((r.noi ?? 0) / r.pendapatan) * 100 : null
+  }));
 
   return (
     <BiShell daftar={daftar} aktif={aktif}>
-      <section style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 24 }}>
-        <TombolSegarkan />
-        <span>
-          {terakhir ? `Terakhir diperbarui ${terakhir.slice(0, 16)} UTC` : berhasil ? `Pembaruan terakhir tidak lengkap; data yang berhasil dimuat terakhir ${berhasil.slice(0, 16)} UTC` : 'Data belum pernah diperbarui'}
-          {basi.basi && (
-            <b role="status" style={{ marginLeft: 8, color: 'var(--warn, #b9770e)' }}>
-              {basi.hari === null ? 'Tekan “Segarkan data” untuk memulai.' : `Data sudah ${basi.hari} hari (batas ${BATAS_BASI_HARI} hari).`}
-            </b>
-          )}
-        </span>
-      </section>
-      {masalah.length > 0 && (
-        <p role="alert" style={{ color: 'var(--danger, #c0392b)' }}>
-          {masalah.map((m) => `Langkah ${m.langkah} berhenti: ${m.pesan}`).join(' · ')}
-        </p>
-      )}
+      <div className="flex flex-col gap-4">
+        <Card>
+          <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-3 p-4">
+            <TombolSegarkan />
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted-foreground">
+                {terakhir ? `Terakhir diperbarui ${terakhir.slice(0, 16)} UTC` : berhasil ? `Pembaruan terakhir tidak lengkap; data yang berhasil dimuat terakhir ${berhasil.slice(0, 16)} UTC` : 'Data belum pernah diperbarui'}
+              </span>
+              {basi.basi && (
+                <Badge variant="warning" role="status">
+                  {basi.hari === null ? 'Tekan “Segarkan data” untuk memulai.' : `Data sudah ${basi.hari} hari (batas ${BATAS_BASI_HARI} hari).`}
+                </Badge>
+              )}
+            </div>
+          </CardContent>
+        </Card>
 
-      {rencana ? (
-        <p>{pilihan.mode === 'satu' && `${pilihan.lokasi.nama} berstatus rencana: belum ada data operasional.`}</p>
-      ) : !terbaru ? (
-        <p>Belum ada data bulanan. Tekan “Segarkan data”.</p>
-      ) : (
-        <>
-          <h2 style={{ fontSize: 16 }}>Bulan {terbaru.bulan}</h2>
-          <div className="stat-grid" style={{ marginBottom: 24 }}>
-            <Kartu label="Okupansi" nilai={pct(terbaru.okupansiPct)} />
-            <Kartu label="RevPAR" nilai={rp(terbaru.revpar)} />
-            <Kartu label="Pendapatan" nilai={rp(terbaru.pendapatan)} />
-            <Kartu label="NOI" nilai={rp(terbaru.noi)} />
+        {masalah.length > 0 && (
+          <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>{masalah.map((m) => `Langkah ${m.langkah} berhenti: ${m.pesan}`).join(' · ')}</span>
           </div>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr>{['Bulan', 'Okupansi', 'RevPAR', 'Pendapatan', 'Beban', 'NOI', 'Collection'].map((h) => <th key={h} style={{ textAlign: 'left', padding: '6px 10px' }}>{h}</th>)}</tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.bulan}>
-                    <td style={{ padding: '6px 10px' }}>{r.bulan}</td>
-                    <td style={{ padding: '6px 10px' }}>{pct(r.okupansiPct)}</td>
-                    <td style={{ padding: '6px 10px' }}>{rp(r.revpar)}</td>
-                    <td style={{ padding: '6px 10px' }}>{rp(r.pendapatan)}</td>
-                    <td style={{ padding: '6px 10px' }}>{rp(r.bebanOpex)}</td>
-                    <td style={{ padding: '6px 10px' }}>{rp(r.noi)}</td>
-                    <td style={{ padding: '6px 10px' }}>{pct(r.collectionRate)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+        )}
+
+        {rencana ? (
+          <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">{pilihan.mode === 'satu' && `${pilihan.lokasi.nama} berstatus rencana: belum ada data operasional.`}</CardContent></Card>
+        ) : !terbaru ? (
+          <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">Belum ada data bulanan. Tekan “Segarkan data”.</CardContent></Card>
+        ) : (
+          <>
+            <h3 className="text-sm font-medium text-muted-foreground">Bulan {terbaru.bulan}</h3>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <Kpi label="Okupansi" nilai={persen(terbaru.okupansiPct)} delta={selisih(terbaru.okupansiPct, lalu?.okupansiPct ?? null)} ikon={Building2} />
+              <Kpi label="RevPAR" nilai={rpPenuh(terbaru.revpar)} delta={selisih(terbaru.revpar, lalu?.revpar ?? null)} ikon={Percent} />
+              <Kpi label="Pendapatan" nilai={rpPenuh(terbaru.pendapatan)} delta={selisih(terbaru.pendapatan, lalu?.pendapatan ?? null)} ikon={Wallet} />
+              <Kpi label="NOI" nilai={rpPenuh(terbaru.noi)} delta={selisih(terbaru.noi, lalu?.noi ?? null)} ikon={Banknote} />
+            </div>
+            <RingkasanGrafik data={titik} />
+            <Card>
+              <CardHeader><CardTitle>Rincian per bulan</CardTitle><CardDescription>Bulan terbaru di atas.</CardDescription></CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>{['Bulan', 'Okupansi', 'RevPAR', 'Pendapatan', 'Beban', 'NOI', 'Collection'].map((h, i) => <TableHead key={h} className={i ? 'text-right' : ''}>{h}</TableHead>)}</TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((r) => (
+                      <TableRow key={r.bulan} className="tabular">
+                        <TableCell className="font-medium">{r.bulan}</TableCell>
+                        <TableCell className="text-right">{persen(r.okupansiPct)}</TableCell>
+                        <TableCell className="text-right">{rpPenuh(r.revpar)}</TableCell>
+                        <TableCell className="text-right">{rpPenuh(r.pendapatan)}</TableCell>
+                        <TableCell className="text-right">{rpPenuh(r.bebanOpex)}</TableCell>
+                        <TableCell className="text-right">{rpPenuh(r.noi)}</TableCell>
+                        <TableCell className="text-right">{persen(r.collectionRate)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </>
+        )}
+      </div>
     </BiShell>
   );
 }

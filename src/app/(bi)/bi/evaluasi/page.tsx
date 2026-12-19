@@ -25,7 +25,7 @@ export default async function BiEvaluasi({ searchParams }: { searchParams: Promi
   if (!lokasi || lokasi.status === 'rencana') {
     return (
       <BiShell daftar={daftar} aktif={aktif}>
-        <p>{lokasi?.nama ?? 'Lokasi ini'} masih rencana: belum ada data operasional, jadi evaluasi tidak menampilkan angka. Gunakan Studi Kelayakan untuk merencanakannya.</p>
+        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{lokasi?.nama ?? 'Lokasi ini'} masih rencana: belum ada data operasional, jadi evaluasi tidak menampilkan angka. Gunakan Studi Kelayakan untuk merencanakannya.</p>
       </BiShell>
     );
   }
@@ -52,7 +52,7 @@ export default async function BiEvaluasi({ searchParams }: { searchParams: Promi
   const dikecualikan = new Set([...kec.terganggu, ...kec.kurangProspek]);
   return (
     <BiShell daftar={daftar} aktif={aktif}>
-      <h2 style={{ fontSize: 16, marginTop: 0 }}>Evaluasi: {lokasi.nama}</h2>
+      <h2 className="mb-4 text-base font-semibold">Evaluasi: {lokasi.nama}</h2>
       <EvaluasiTabs tab={[
         { id: 'pertumbuhan', judul: 'Pertumbuhan', isi: <TabPertumbuhan d={{ kecukupan: kecYoy, yoyPendapatan: yoy(aggLengkap, 'pendapatan'), yoyOkupansi: yoy(aggLengkap, 'okupansi'), dekomposisi: bulanTerakhir && dekom ? { bulan: bulanTerakhir.bulan, hasil: dekom } : null }} /> },
         { id: 'harga', judul: 'Harga vs Segmen', isi: <TabHargaSegmen d={{

@@ -10,6 +10,11 @@ import type { InputKelayakan } from '@/lib/bi/kelayakan/tipe';
 import FormInput from './FormInput';
 import HasilKelayakan from './HasilKelayakan';
 import BandingSkenario from './BandingSkenario';
+import { Button } from '@/components/bi/ui/button';
+import { Card, CardContent } from '@/components/bi/ui/card';
+import { Input } from '@/components/bi/ui/input';
+import { Label } from '@/components/bi/ui/label';
+import { cn } from '@/lib/utils';
 
 const API = '/api/bi/kelayakan';
 type Pesan = { ok: boolean; teks: string } | null;
@@ -74,43 +79,51 @@ export default function KelayakanBisnis({ lokasi, operasional, awal }: { lokasi:
   const simulasi = () => jalan(async () => { setHasilMc(hitungSemua(input, spek, { iterasi: 2000, seed: 1 })); });
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <section style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
-        <label className="kalk-field">
-          <span className="kalk-field__label">Skenario tersimpan</span>
-          <select value={aktifId ?? ''} onChange={(e) => { const s = daftar.find((x) => x.id === Number(e.target.value)); if (s) buka(s); else { setAktifId(null); } }}>
-            <option value="">— Skenario baru —</option>
-            {daftar.map((s) => <option key={s.id} value={s.id}>{s.nama}</option>)}
-          </select>
-        </label>
-        <label className="kalk-field">
-          <span className="kalk-field__label">Nama</span>
-          <input type="text" maxLength={80} value={input.nama} onChange={(e) => ubah((i) => { i.nama = e.target.value; })} />
-        </label>
-        <button type="button" className="kalk-btn" disabled={sibuk} onClick={() => simpan(false)}>Simpan</button>
-        <button type="button" className="kalk-btn ghost" disabled={sibuk} onClick={() => simpan(true)}>Simpan sebagai baru</button>
-        {aktifId !== null && <button type="button" className="kalk-btn danger" disabled={sibuk} onClick={hapus}>Hapus</button>}
-        <span style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="kalk-btn ghost" onClick={() => dariTemplate('kosong')}>Template: Kosong</button>
-          <button type="button" className="kalk-btn ghost" onClick={() => dariTemplate('reposisi_kost')}>Template: Reposisi kost premium</button>
-          <button type="button" className="kalk-btn ghost" disabled={sibuk || !operasional} title={operasional ? '' : 'Pilih lokasi operasional (Properti A) di filter'} onClick={isiAngkaAwal}>Isi angka awal dari data</button>
-        </span>
+    <div className="kalk-form flex flex-col gap-4">
+      <section>
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-4">
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className="flex min-w-0 flex-col gap-1.5">
+                <Label asChild><span>Skenario tersimpan</span></Label>
+                <select value={aktifId ?? ''} onChange={(e) => { const s = daftar.find((x) => x.id === Number(e.target.value)); if (s) buka(s); else { setAktifId(null); } }}>
+                  <option value="">— Skenario baru —</option>
+                  {daftar.map((s) => <option key={s.id} value={s.id}>{s.nama}</option>)}
+                </select>
+              </label>
+              <label className="flex min-w-0 flex-col gap-1.5">
+                <Label asChild><span>Nama</span></Label>
+                <Input type="text" maxLength={80} value={input.nama} onChange={(e) => ubah((i) => { i.nama = e.target.value; })} />
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" disabled={sibuk} onClick={() => simpan(false)}>Simpan</Button>
+              <Button type="button" size="sm" variant="outline" disabled={sibuk} onClick={() => simpan(true)}>Simpan sebagai baru</Button>
+              {aktifId !== null && <Button type="button" size="sm" variant="destructive" disabled={sibuk} onClick={hapus}>Hapus</Button>}
+              <span className="ml-auto flex flex-wrap gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => dariTemplate('kosong')}>Template: Kosong</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => dariTemplate('reposisi_kost')}>Template: Reposisi kost premium</Button>
+                <Button type="button" size="sm" variant="outline" disabled={sibuk || !operasional} title={operasional ? '' : 'Pilih lokasi operasional (Properti A) di filter'} onClick={isiAngkaAwal}>Isi angka awal dari data</Button>
+              </span>
+            </div>
+            <p role="status" className={cn('min-h-4 text-xs', pesan?.ok ? 'text-success' : 'text-destructive')}>{pesan?.teks ?? ' '}</p>
+          </CardContent>
+        </Card>
       </section>
-      <p role="status" className={pesan ? (pesan.ok ? 'kalk-ok' : 'kalk-err') : 'kalk-status-kosong'}>{pesan?.teks ?? ' '}</p>
 
       <FormInput input={input} ubah={ubah} spek={spek} setSpek={(s) => { setSpek(s); setHasilServer(null); setHasilMc(null); }} />
 
-      <section>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
-          <h2 style={{ fontSize: 16, margin: 0 }}>Hasil</h2>
-          <button type="button" className="kalk-btn ghost" disabled={sibuk || spek.length === 0} onClick={simulasi}>Jalankan simulasi</button>
-          {hasilServer && !hasilMc && <span className="muted" style={{ fontSize: 12 }}>dihitung server</span>}
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-base font-semibold">Hasil</h2>
+          <Button type="button" size="sm" variant="outline" disabled={sibuk || spek.length === 0} onClick={simulasi}>Jalankan simulasi</Button>
+          {hasilServer && !hasilMc && <span className="text-xs text-muted-foreground">dihitung server</span>}
         </div>
         <HasilKelayakan hasil={tampil} />
       </section>
 
-      <section>
-        <h2 style={{ fontSize: 16 }}>Bandingkan skenario tersimpan</h2>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-base font-semibold">Bandingkan skenario tersimpan</h2>
         <BandingSkenario daftar={daftar} />
       </section>
     </div>
