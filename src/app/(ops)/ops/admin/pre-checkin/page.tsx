@@ -3,6 +3,7 @@ import { DoorOpen } from 'lucide-react';
 import { getAuthState } from '@/lib/core/auth';
 import { guardOps } from '@/lib/core/routing';
 import KondisiKamarPanel from '@/components/KondisiKamarPanel';
+import { ambilUploadNonaktif, PRE_CHECKIN } from '@/lib/upload-wajib';
 
 export default async function PreCheckInPage() {
   const s = await getAuthState();
@@ -14,6 +15,8 @@ export default async function PreCheckInPage() {
     return <div className="card"><p className="muted">Tidak punya akses.</p></div>;
   }
 
+  const fotoWajib = !(await ambilUploadNonaktif()).has(PRE_CHECKIN);
+
   return (
     <>
       <header className="page-head">
@@ -23,7 +26,7 @@ export default async function PreCheckInPage() {
           <p className="page-head-sub">Form kondisi kamar sebelum penghuni masuk</p>
         </div>
       </header>
-      <KondisiKamarPanel fase="awal" />
+      <KondisiKamarPanel fase="awal" fotoWajib={fotoWajib} />
     </>
   );
 }

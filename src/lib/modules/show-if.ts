@@ -13,6 +13,11 @@ export function berkasKurang(fields: FieldDef[], values: Record<string, unknown>
   return fields.find((f) => f.type === 'file' && f.required && terlihat(f, teks) && !String(values[f.name] ?? '').trim());
 }
 
+/** Salinan field dengan semua upload dijadikan opsional (owner mematikan kewajiban upload). */
+export function tanpaUploadWajib(fields: FieldDef[]): FieldDef[] {
+  return fields.map((f) => (f.type === 'file' ? { ...f, required: false } : f));
+}
+
 /** Kosongkan field showIf yang jadi tersembunyi setelah `diubah` berganti nilai. */
 export function resetTersembunyi(fields: FieldDef[], values: Record<string, string>, diubah: string): Record<string, string> {
   const next = { ...values };

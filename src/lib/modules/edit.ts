@@ -628,7 +628,8 @@ const kamarSiapEdit: CustomEditCfg = {
 export const EDIT_CONFIGS: Record<string, EditCfg> = {
   'daily-task': dailyTaskEdit,
   'wo-inspeksi': workOrderEdit('Inspeksi'),
-  'wo-admin': workOrderEdit('Admin', 'Finance'),
+  'wo-admin': workOrderEdit('Admin', 'Finance', 'Sales', 'Marketing'),
+  'wo-owner': workOrderEdit('Owner'),
   'wo-cleaning': workOrderEdit('Cleaning'),
   'penghuni-baru': penghuniBaruEdit,
   checkout: checkoutEdit,

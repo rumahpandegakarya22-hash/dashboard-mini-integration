@@ -6,6 +6,7 @@ import { canAccess } from '@/lib/core/roles';
 import { MODULES } from '@/lib/modules/registry';
 import { HANDLERS } from '@/lib/modules/handlers';
 import { berkasKurang } from '@/lib/modules/show-if';
+import { fieldEfektif } from '@/lib/upload-wajib';
 import { claimRequestId, rateLimitOk, redis, nsKey } from '@/lib/core/redis';
 import { writeAudit } from '@/lib/core/audit';
 
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ mod
   const values: Record<string, unknown> = body?.values || {};
   if (!requestId) return NextResponse.json({ error: 'request_id wajib disertakan.' }, { status: 400 });
 
-  const kurang = berkasKurang(mod.fields ?? [], values);
+  const kurang = berkasKurang(await fieldEfektif(mod.id, mod.fields ?? []), values);
   if (kurang) return NextResponse.json({ error: `${kurang.label} wajib diunggah.` }, { status: 400 });
 
   const claimed = await claimRequestId(requestId);

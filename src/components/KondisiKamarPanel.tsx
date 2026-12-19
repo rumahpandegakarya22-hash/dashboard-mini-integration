@@ -13,6 +13,8 @@ import { GlassDateField } from '@/components/ui/GlassCalendar';
 
 interface Props {
   fase: 'awal' | 'akhir';
+  /** false bila owner mematikan kewajiban foto (halaman Upload Wajib). */
+  fotoWajib?: boolean;
 }
 
 type KondisiStatus = 'Draft' | 'Menunggu' | 'Disetujui' | 'Ditolak';
@@ -122,7 +124,7 @@ const STATUS_BADGE: Record<KondisiStatus, { label: string; color: string }> = {
   Ditolak: { label: 'Ditolak', color: '#dc2626' },
 };
 
-export default function KondisiKamarPanel({ fase }: Props) {
+export default function KondisiKamarPanel({ fase, fotoWajib = true }: Props) {
   const [rows, setRows] = useState<KamarRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<KamarRow | null>(null);
@@ -238,12 +240,12 @@ export default function KondisiKamarPanel({ fase }: Props) {
 
   async function handleSubmit() {
     if (!selected) return;
-    if (fase === 'awal' && !fotoUrl) {
+    if (fotoWajib && fase === 'awal' && !fotoUrl) {
       setSubmitError('Foto Kamar wajib diunggah.');
       return;
     }
     const tanpaFoto = itemTanpaFoto(formItems, KONDISI_ITEMS.filter((it) => itemFotos[it.key]).map((it) => ({ item_no: it.no, url: itemFotos[it.key] })));
-    if (tanpaFoto.length > 0) {
+    if (fotoWajib && tanpaFoto.length > 0) {
       setSubmitError(`Foto wajib untuk ${tanpaFoto.length} item yang belum difoto (nomor ${tanpaFoto.join(', ')}).`);
       return;
     }
@@ -420,7 +422,7 @@ export default function KondisiKamarPanel({ fase }: Props) {
                       Kondisi
                     </th>
                     <th style={{ textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid var(--border)' }}>
-                      Foto <span className="req">*</span>
+                      Foto {fotoWajib && <span className="req">*</span>}
                     </th>
                   </tr>
                 </thead>
@@ -514,7 +516,7 @@ export default function KondisiKamarPanel({ fase }: Props) {
 
             {fase === 'awal' && !isReadonly && (
               <div className="field">
-                <label>Foto Kamar <span className="req">*</span></label>
+                <label>Foto Kamar {fotoWajib && <span className="req">*</span>}</label>
                 <FileUploadCard
                   judul="Foto Kondisi Kamar"
                   deskripsi="Ambil foto kondisi kamar saat check-in"
