@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { History } from 'lucide-react';
 import { getSessionUser } from '@/lib/core/auth';
 import RiwayatPembayaranPanel from '@/components/RiwayatPembayaranPanel';
+import RiwayatPenghuniPanel from '@/components/RiwayatPenghuniPanel';
 import { bukuBaru } from '@/lib/laporan/sumber';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,6 @@ export default async function RiwayatPembayaranPage() {
   const user = await getSessionUser();
   const ALLOWED = new Set(['owner', 'admin', 'finance', 'sales']);
   if (!user || !ALLOWED.has(user.role)) redirect('/ops');
-  if (bukuBaru()) redirect('/ops/keuangan');
 
   return (
     <>
@@ -21,7 +21,7 @@ export default async function RiwayatPembayaranPage() {
           <p className="page-head-sub">Riwayat pembayaran per penghuni</p>
         </div>
       </header>
-      <RiwayatPembayaranPanel />
+      {bukuBaru() ? <RiwayatPenghuniPanel /> : <RiwayatPembayaranPanel />}
     </>
   );
 }
