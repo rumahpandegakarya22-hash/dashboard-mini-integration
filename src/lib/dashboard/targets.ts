@@ -7,9 +7,9 @@
 import { fmtRpShort } from '@/lib/dashboard/views/finance';
 
 /** 'peringatan' bukan divisi: batas management by exception milik Owner, disimpan di tabel yang sama. */
-export type DivisiTarget = 'admin' | 'finance' | 'sales' | 'marketing' | 'operasional' | 'peringatan';
+type DivisiTarget = 'admin' | 'finance' | 'sales' | 'marketing' | 'operasional' | 'peringatan';
 
-export interface TargetDef {
+interface TargetDef {
   kunci: string;
   divisi: DivisiTarget;
   label: string;

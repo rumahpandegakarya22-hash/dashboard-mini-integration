@@ -3,14 +3,14 @@
 
 import { motion } from 'framer-motion';
 
-export interface DonutSegment {
+interface DonutSegment {
   label?: string;
   value: number;
   color: string;
   disp?: string | number;
 }
 
-export interface DonutProps {
+interface DonutProps {
   segments: DonutSegment[];
   center?: { label: string; value: string | number };
 }

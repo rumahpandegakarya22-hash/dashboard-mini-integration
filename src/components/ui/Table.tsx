@@ -133,7 +133,7 @@ function Cell({ col, row }: { col: TableCol; row: TableRow }) {
   }
 }
 
-export interface TableProps {
+interface TableProps {
   cols: TableCol[];
   data: TableRow[];
   title?: React.ReactNode;

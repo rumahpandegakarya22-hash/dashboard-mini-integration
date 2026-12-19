@@ -263,12 +263,12 @@ function blokRekap(subtotal: number | null, pajak: number | null, diskon: number
 const capStatus = (teks: string) =>
   `<div class="watermark" style="left:0;right:0;top:95mm;width:auto;opacity:1;text-align:center;transform:rotate(-20deg);font:700 22mm Arial,sans-serif;letter-spacing:2mm;color:rgba(200,120,30,.22);z-index:2;">${teks}</div>`;
 
-export type Pembayaran = { jenis: string; tanggal: string; nominal: number };
-export type Cicil = { ke: number; nominal: number; jatuhTempo: string };
+type Pembayaran = { jenis: string; tanggal: string; nominal: number };
+type Cicil = { ke: number; nominal: number; jatuhTempo: string };
 export type StatusBayar = { dibayar: number; sisa: number; jatuhTempo?: string | null; riwayat?: Pembayaran[]; jadwal?: Cicil[] };
 
 /** Diisi saat dokumennya kwitansi; kosong berarti invoice. */
-export type Kwitansi = { nomor: string; tanggal: string; ke: number };
+type Kwitansi = { nomor: string; tanggal: string; ke: number };
 
 const POTONGAN: Record<string, string> = { potong_dp: 'Potong DP', deposit_potong: 'Potong deposit' };
 

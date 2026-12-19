@@ -5,7 +5,7 @@
    ========================================================================= */
 
 /** tanggalJam: boleh tanggal saja, jam saja, atau keduanya (disimpan sebagai "YYYY-MM-DD|HH:mm"). */
-export type JenisIsian = 'hari' | 'tanggal' | 'bulan' | 'jam' | 'tanggalJam' | 'rupiah' | 'teks' | 'teksPanjang';
+type JenisIsian = 'hari' | 'tanggal' | 'bulan' | 'jam' | 'tanggalJam' | 'rupiah' | 'teks' | 'teksPanjang';
 
 export interface Isian {
   /** Kunci unik (label huruf kecil): label yang sama di beberapa tempat jadi satu isian. */
@@ -83,7 +83,7 @@ export function formatTanggal(iso: string, denganHari: boolean): string {
   return denganHari ? `${HARI[d.getDay()]}, ${tgl}` : tgl;
 }
 
-export function formatBulan(ym: string): string {
+function formatBulan(ym: string): string {
   const m = /^(\d{4})-(\d{2})$/.exec(ym);
   return m ? `${BULAN[Number(m[2]) - 1]} ${m[1]}` : ym;
 }
@@ -100,7 +100,7 @@ export function formatRupiah(v: string): string {
 }
 
 /** Potongan hasil: teks biasa, atau nilai isian (terisi/kosong) supaya pratinjau bisa menyorotnya. */
-export interface Segmen {
+interface Segmen {
   teks: string;
   /** Isian terisi (nilai dari admin). */
   isian?: boolean;
@@ -173,7 +173,7 @@ export function segmenPesan(isi: string, nilaiMentah: Record<string, string>): S
   return segmen;
 }
 
-export interface HasilPesan {
+interface HasilPesan {
   teks: string;
   /** Label isian wajib yang belum diisi. */
   kosong: string[];

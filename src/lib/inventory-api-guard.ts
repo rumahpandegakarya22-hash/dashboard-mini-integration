@@ -10,9 +10,9 @@ import { canUseInventory } from './core/roles';
  * Role dipetakan ke dua tingkat app lama: owner = OWNER (boleh
  * mengelola), sisanya STAFF (baca + catat pemakaian).
  */
-export type InvRole = 'OWNER' | 'STAFF';
+type InvRole = 'OWNER' | 'STAFF';
 
-export interface InvAuth {
+interface InvAuth {
   user: SessionUser;
   role: InvRole;
 }

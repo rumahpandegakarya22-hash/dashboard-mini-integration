@@ -14,7 +14,7 @@
 
 import type { DashboardRole } from './dashboard-access';
 
-export interface NavPage {
+interface NavPage {
   id: string;
   label: string;
   /** "dash" = overview (ikon bulat), "page" = halaman data (ikon caret). */
@@ -23,7 +23,7 @@ export interface NavPage {
   crumb: string;
 }
 
-export interface RoleNav {
+interface RoleNav {
   label: string;
   sidebarName: string;
   pages: NavPage[];

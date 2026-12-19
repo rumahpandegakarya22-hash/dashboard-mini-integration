@@ -107,7 +107,7 @@ export function filterPembayaran(pembayaran: PembayaranRow[], nama?: string): Pe
 
 /* --------------------------------------------------------- inventory ---- */
 
-export interface StokMenipisRow {
+interface StokMenipisRow {
   name: string;
   category: string;
   stok: string;
@@ -115,7 +115,7 @@ export interface StokMenipisRow {
   kurang: string;
 }
 
-export interface StokTerpakaiRow {
+interface StokTerpakaiRow {
   name: string;
   jumlah: string;
   frekuensi: number;

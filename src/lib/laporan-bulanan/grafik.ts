@@ -8,7 +8,7 @@ import type { Periode } from './types';
 export { donutKartu, type Segmen };
 
 export interface Titik { label: string; nilai: number }
-export interface Seri { nama: string; warna: string; titik: Titik[] }
+interface Seri { nama: string; warna: string; titik: Titik[] }
 
 const angkaId = (n: number) => (Math.round(n * 10) / 10).toLocaleString('id-ID');
 const fmt = (n: number, uang: boolean) => (uang ? rupiahRingkas(n) : angkaId(n));

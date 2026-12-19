@@ -28,7 +28,7 @@ import { buildCalk } from '@/lib/laporan/calk';
 import { bukuBaru } from '@/lib/laporan/sumber';
 import { MEREK } from '@/config/merek';
 
-export interface LaporanDef {
+interface LaporanDef {
   id: string;
   keluarga: 'keuangan' | 'kerja' | 'kinerja' | 'owner';
   judul: string;
@@ -205,7 +205,7 @@ export interface DepsGenerate {
   sekarang(): Date;
 }
 
-export interface HasilGenerate {
+interface HasilGenerate {
   namaFile: string;
   pdf: Buffer;
   driveUrl?: string;

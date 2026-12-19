@@ -29,7 +29,7 @@ function tautanDrive(s: string): boolean {
   }
 }
 
-export const MasukanSkema = z.object({
+const MasukanSkema = z.object({
   idPenghuni: z.string().trim().min(1, 'Penghuni wajib dipilih.'),
   kode: z.string().trim().min(1, 'Kode pelanggaran wajib dipilih.'),
   tanggal: z.string().refine(tanggalSah, 'Tanggal kejadian tidak valid.'),
@@ -322,7 +322,7 @@ export async function selesaikanSanksi(id: number, ctx: Konteks): Promise<void> 
   await ctx.db.execute({ sql: `UPDATE sanksi_penghuni SET status = 'selesai' WHERE id = ?`, args: [id] });
 }
 
-export type KeputusanTinjauan =
+type KeputusanTinjauan =
   | { jenis: 'sanksi'; id: number; batalkan: boolean }
   /** `id` = id catatan. `buat` false = diabaikan (dicatat sebagai sanksi dibatalkan, tidak ditanya lagi). */
   | { jenis: 'kurang'; id: number; sanksiJenis: RencanaSanksi['jenis']; ambang: number; buat: boolean };

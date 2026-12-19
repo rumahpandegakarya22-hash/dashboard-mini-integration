@@ -8,7 +8,7 @@ import { useBox } from './useBox';
 
 const LINE_COLORS =['var(--teal)', 'var(--text-2)', '#e0a13a'];
 
-export interface AreaLineProps {
+interface AreaLineProps {
   seriesList: number[][] | number[];
   xLabels: string[];
   names?: string[];

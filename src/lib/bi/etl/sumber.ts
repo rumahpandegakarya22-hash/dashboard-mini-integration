@@ -23,5 +23,4 @@ export const KONTRAK: Record<string, string[]> = {
   kamar_harga_log: ['id', 'no_kamar', 'tipe_kamar', 'tier', 'harga_lama', 'harga_baru', 'diubah_pada']
 };
 
-/* Pencatatan lama yang sudah dipensiunkan. Tidak boleh dibaca ETL; hanya berkas ini yang menyebutnya. */
-export const TABEL_WARISAN = ['payment', 'jurnal_transaksi', 'coa', 'income_non_rent'] as const;
+/* Tabel pencatatan lama (payment, jurnal_transaksi, coa, income_non_rent) sudah dipensiunkan; ETL tidak boleh membacanya. */

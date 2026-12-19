@@ -7,7 +7,7 @@ import KameraCapture from './KameraCapture';
 import { useNamaPengunggah } from '@/components/PengunggahContext';
 
 
-export function formatFileSize(b: number) {
+function formatFileSize(b: number) {
   if (b === 0) return '0 KB';
   const k = 1024;
   const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];

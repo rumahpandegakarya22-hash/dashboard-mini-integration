@@ -1,8 +1,8 @@
 import type { Client } from '@libsql/client';
 
 /** Isi data lama audit_log dikosongkan setelah 12 bulan (memuat data pribadi); barisnya dihapus setelah 24 bulan. */
-export const BULAN_ISI_AUDIT = 12;
-export const BULAN_LOG = 24;
+const BULAN_ISI_AUDIT = 12;
+const BULAN_LOG = 24;
 
 const mundur = (bulan: number, dari: Date) => {
   const d = new Date(dari);

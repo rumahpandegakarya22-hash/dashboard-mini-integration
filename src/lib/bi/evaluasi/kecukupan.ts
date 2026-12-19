@@ -1,6 +1,6 @@
 import type { Client } from '@libsql/client';
 
-export interface LaporanKecukupan {
+interface LaporanKecukupan {
   bulanAgregat: number; bulanPertama: string | null;
   perubahanHargaPerTipe: { tipe: string; log: number; snapshot: number; rekonstruksi: number }[];
   prospekDenganBudget: number; prospekTanpaBudget: number;

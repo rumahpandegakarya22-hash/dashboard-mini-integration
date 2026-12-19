@@ -3,7 +3,7 @@
 import { ArrowRight } from 'lucide-react';
 
 
-export type FlowArrows = 'both' | 'right' | 'none';
+type FlowArrows = 'both' | 'right' | 'none';
 
 const ARROW =
   'absolute w-4 h-4 fill-none z-[9] transition-all duration-[800ms] ease-[cubic-bezier(0.34,1.56,0.64,1)]';

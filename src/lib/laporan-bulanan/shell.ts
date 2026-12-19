@@ -80,7 +80,7 @@ const cssOwner = (p: Palet): string => `
   p.meta { text-align: center; font-size: 9pt; color: #7a7170; padding-bottom: 10pt; border-bottom: 1px solid #808080; margin-bottom: 8pt; }
 `;
 
-export type TemaDokumen = 'dokumen' | 'kinerja' | TemaWarna;
+type TemaDokumen = 'dokumen' | 'kinerja' | TemaWarna;
 
 // Dokumen cetak selalu terang: tanpa ini pratinjau di browser mode gelap berlatar gelap dengan teks gelap.
 const CSS_TERANG = `:root { color-scheme: light; } html, body { background: #fff; }`;

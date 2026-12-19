@@ -13,7 +13,7 @@ const TIER = new Set(TIER_KOLOM.map(([t]) => t));
 const TGL = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface LogRow { no_kamar: number; tipe_kamar: string | null; tier: string; harga_lama: number | null; harga_baru: number | null; diubah_pada: string }
-export interface PerubahanHarga { tipeKamar: string; tier: string; diubahPada: string; hargaLama: number | null; hargaBaru: number }
+interface PerubahanHarga { tipeKamar: string; tier: string; diubahPada: string; hargaLama: number | null; hargaBaru: number }
 
 /** Update massal satu tipe (N kamar, satu waktu) dicatat trigger N baris; di sini jadi satu perubahan. */
 export function ringkasLog(rows: LogRow[]): PerubahanHarga[] {

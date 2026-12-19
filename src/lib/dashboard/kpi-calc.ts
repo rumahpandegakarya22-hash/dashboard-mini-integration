@@ -122,7 +122,7 @@ export function revpar(pendapatanSewa: number, kamar: number, hari: number): num
 
 /* --------------------------------------------------------------- sales ---- */
 
-export interface Hunian {
+interface Hunian {
   kamar: string;
   mulai: string;
   selesai: string | null;

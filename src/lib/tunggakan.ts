@@ -5,7 +5,7 @@ import { saldoTagihan } from './akuntansi/tagihan';
 import { bukuBaru } from './laporan/sumber';
 import { AKUN_DEPOSIT, dendaTerbuka } from './deposit';
 
-export const HARI_TENGGANG = 7;
+const HARI_TENGGANG = 7;
 
 export interface Tunggakan {
   /** false = belum pernah ada pembayaran sewa, jadi sewa tertunggak tidak bisa dihitung. `sewa` = 0. */

@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 
 export type HasilCron = { id: string; status: 'dibuat' | 'dilewati' | 'gagal' | 'ditunda'; error?: string };
 
-export interface DepsCron {
+interface DepsCron {
   laporan: { id: string }[];
   kode: string;
   sudahAda(id: string): Promise<boolean>;

@@ -37,7 +37,7 @@ export interface DashboardSessionUser {
   kepala: boolean;
 }
 
-export type UserStatus = 'pending' | 'active' | 'disabled';
+type UserStatus = 'pending' | 'active' | 'disabled';
 
 /**
  * Status auth gabungan utk gating halaman: login Clerk → approval → step-up 2FA.
@@ -277,15 +277,6 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
 });
 
 /**
- * User Dashboard terautentikasi PENUH (login + status active + role valid +
- * lolos step-up 2FA bila aktif). Padanan `requireAuth` Express lama.
- */
-export async function getDashboardUser(): Promise<DashboardSessionUser | null> {
-  const s = await getAuthState();
-  return s.needsTotp || s.perluSetup2fa ? null : s.dashboardUser;
-}
-
-/**
  * User terautentikasi PENUH (login Clerk + status active + role + lolos step-up
  * 2FA bila aktif). Dipakai semua API route bisnis — kontrak sama dgn versi lama.
  */
@@ -312,7 +303,7 @@ export async function getClerkSessionUser(): Promise<{ user: User; sessionId: st
 
 // ---- kelola user (panel admin Owner) — via Clerk Backend API ----
 
-export interface AdminUserRow {
+interface AdminUserRow {
   id: string;
   username: string;
   name: string;
@@ -380,7 +371,7 @@ export async function reactivateUser(userId: string, role?: Role): Promise<void>
 // berubah (§8.1). Perhatikan: yang lama memakai `username` sbg identifier, bukan
 // Clerk userId — dipertahankan supaya klien lama tetap kompatibel.
 
-export interface DashboardAdminUserRow {
+interface DashboardAdminUserRow {
   username: string;
   name: string;
   role: DashboardRole | null;

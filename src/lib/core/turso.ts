@@ -18,7 +18,6 @@ export function turso(): Client {
 
 /** Divisi valid di tabel daily_tasks & work order (CHECK constraint di DB). */
 export const DIVISI_DB = ['Admin', 'Cleaning', 'Finance', 'Inspeksi', 'Maintenance', 'Marketing', 'Sales'] as const;
-export type DivisiDb = (typeof DIVISI_DB)[number];
 
 /** Status task/work order (CHECK constraint daily_tasks di DB). */
 export const TASK_STATUS = ['Pending', 'In Progress', 'Complete'] as const;

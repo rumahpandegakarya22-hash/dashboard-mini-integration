@@ -25,9 +25,9 @@ export interface DataKinerjaMarketing {
   kpi: BarisKpi[];
 }
 
-export interface LeadMentah { tanggal: string; sumber: string | null; status: string | null; platform?: string | null }
-export interface KontenMentah { tanggal: string; platform: string | null; likes: number; komentar: number; shareSaves: number; reach: number; tipe?: string | null; judul?: string | null }
-export interface PromoMentah {
+interface LeadMentah { tanggal: string; sumber: string | null; status: string | null; platform?: string | null }
+interface KontenMentah { tanggal: string; platform: string | null; likes: number; komentar: number; shareSaves: number; reach: number; tipe?: string | null; judul?: string | null }
+interface PromoMentah {
   mulai: string; selesai: string | null; budget: number; spend: number; targetLeads: number; leadsAktual: number; booking: number;
   nama?: string | null; platform?: string | null;
 }
@@ -43,7 +43,7 @@ export function tanggalIso(v: string | null | undefined): string {
 }
 
 // Dipakai Kinerja Marketing dan Owner agar hitungan leads/konten sama.
-export function tanggalDalamPeriode(t: string | null | undefined, dari: string, sampai: string): boolean {
+function tanggalDalamPeriode(t: string | null | undefined, dari: string, sampai: string): boolean {
   const i = tanggalIso(t);
   return i >= dari && i <= sampai;
 }

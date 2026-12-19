@@ -21,7 +21,7 @@ export async function kamarTerisi(tanggal: string): Promise<number> {
   return angka(r.rows[0]?.n);
 }
 
-export type RoleKpi = 'admin_finance' | 'sales' | 'marketing' | 'operasional' | 'owner';
+type RoleKpi = 'admin_finance' | 'sales' | 'marketing' | 'operasional' | 'owner';
 
 /**
  * Angka KPI satu periode untuk scorecard laporan. `role` membatasi kelompok KPI yang dihitung.

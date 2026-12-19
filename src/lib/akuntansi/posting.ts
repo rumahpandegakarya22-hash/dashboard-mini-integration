@@ -3,7 +3,7 @@ import type { Client, Transaction } from '@libsql/client';
 import { parseDateISO } from '../core/validate';
 import { JENIS_MODUL, skemaTransaksi, susunBaris, type Baris, type InputTransaksi } from './jenis';
 
-export type KodeGalat = 'INVALID' | 'MIRIP' | 'TERKUNCI' | 'KAS_MINUS' | 'SUDAH_BATAL';
+type KodeGalat = 'INVALID' | 'MIRIP' | 'TERKUNCI' | 'KAS_MINUS' | 'SUDAH_BATAL';
 export class AkuntansiError extends Error {
   constructor(public kode: KodeGalat, pesan: string) { super(pesan); }
 }

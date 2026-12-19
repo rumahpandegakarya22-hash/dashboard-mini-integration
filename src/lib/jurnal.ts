@@ -97,9 +97,9 @@ export function irisPerBulan(mulai: string, akhir: string, nominal: number): { m
 }
 
 /** Penanda akhir irisan di keterangan; dibaca dashboard untuk mengakui pendapatan sampai tanggal berjalan. */
-export const penandaAkhir = (akhir: string) => ` [s/d ${akhir}]`;
+const penandaAkhir = (akhir: string) => ` [s/d ${akhir}]`;
 
-export type InputJurnalSewa = {
+type InputJurnalSewa = {
   kodeKas: number;
   nama: string;
   noKamar: string;

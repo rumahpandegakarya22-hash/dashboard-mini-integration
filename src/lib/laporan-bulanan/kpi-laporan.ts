@@ -7,7 +7,7 @@ import { esc, rupiah } from './format';
    file ini hanya memberi target KPI dan menentukan status tercapai/belum.
    Murni, tanpa database. */
 
-export type StatusKpi = 'tercapai' | 'belum' | 'info';
+type StatusKpi = 'tercapai' | 'belum' | 'info';
 export interface BarisKpi { nama: string; nilai: string; target: string; status: StatusKpi }
 
 export interface DataKpi {

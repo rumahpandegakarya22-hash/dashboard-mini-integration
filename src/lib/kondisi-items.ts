@@ -29,4 +29,3 @@ export const KONDISI_ITEMS = [
 
 export type KondisiValue = 'Baik' | 'Perlu Perbaikan' | 'Rusak' | 'N/A';
 export const KONDISI_OPTIONS: KondisiValue[] = ['Baik', 'Perlu Perbaikan', 'Rusak', 'N/A'];
-export type KondisiItemKey = typeof KONDISI_ITEMS[number]['key'];

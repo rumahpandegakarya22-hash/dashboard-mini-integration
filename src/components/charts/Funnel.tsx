@@ -3,7 +3,7 @@
 
 import { motion } from 'framer-motion';
 
-export interface FunnelStage {
+interface FunnelStage {
   label?: string;
   value: number;
   /** Lebar bentuk bila beda skala dari nilai (mis. View ribuan vs Leads puluhan). */

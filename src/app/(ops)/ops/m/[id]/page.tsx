@@ -9,6 +9,7 @@ import { bacaWoId } from '@/lib/akuntansi/dari-wo';
 import { isEditable } from '@/lib/modules/edit';
 import { MEREK } from '@/config/merek';
 import { punyaPanel, panelFirst } from '@/lib/modules/panel';
+import { fieldEfektif } from '@/lib/upload-wajib';
 import { moduleIcon } from '@/components/module-icons';
 import Accordion from '@/components/Accordion';
 import DynamicForm from '@/components/DynamicForm';
@@ -77,6 +78,9 @@ export default async function ModulePage({
     );
   }
 
+  // Owner bisa mematikan kewajiban upload per form (halaman Upload Wajib).
+  const fields = mod.ready && mod.fields ? await fieldEfektif(mod.id, mod.fields) : mod.fields;
+
   return (
     <>
       <header className="page-head">
@@ -94,7 +98,7 @@ export default async function ModulePage({
         )}
       </header>
 
-      {mod.ready && mod.fields ? (
+      {mod.ready && fields ? (
         <>
           {punyaPanel(mod.id) ? (
             <>
@@ -106,7 +110,7 @@ export default async function ModulePage({
                 <div className="form-col">
                   <DynamicForm
                     moduleId={mod.id}
-                    fields={mod.fields}
+                    fields={fields}
                     hasPreview={mod.hasPreview}
                     autoFillTrigger={mod.autoFillTrigger}
                     initialValues={Object.keys(initialValues).length > 0 ? initialValues : undefined}
@@ -119,7 +123,7 @@ export default async function ModulePage({
             <div className="form-col">
               <DynamicForm
                 moduleId={mod.id}
-                fields={mod.fields}
+                fields={fields}
                 hasPreview={mod.hasPreview}
                 autoFillTrigger={mod.autoFillTrigger}
                 initialValues={Object.keys(initialValues).length > 0 ? initialValues : undefined}

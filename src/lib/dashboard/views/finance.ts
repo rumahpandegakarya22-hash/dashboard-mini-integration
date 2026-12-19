@@ -272,13 +272,13 @@ export function findTransaksiGrid(sheets: Record<string, SheetGrid>): SheetGrid 
 
 /* ------------------------------------------------------- deret per tanggal */
 
-export interface SeriesSet {
+interface SeriesSet {
   name: string;
   rows: Record<string, any>[];
   dateKey: string;
 }
 
-export interface SeriesResult {
+interface SeriesResult {
   labels: string[];
   seriesList: number[][];
   names: string[];

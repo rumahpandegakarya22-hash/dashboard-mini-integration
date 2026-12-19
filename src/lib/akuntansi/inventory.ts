@@ -10,7 +10,7 @@ import { AkuntansiError, dalamTransaksi, saldoAkun, tanggalTerbuka, tulisTransak
 const tolak = (pesan: string): never => { throw new AkuntansiError('INVALID', pesan); };
 const WIB = (detik: number) => new Date((detik + 7 * 3600) * 1000).toISOString().slice(0, 10);
 
-export interface BelumBernilai { id: number; nama: string; tanpaHarga: number }
+interface BelumBernilai { id: number; nama: string; tanpaHarga: number }
 
 const mulaiInventory = async (db: Client) =>
   String((await db.execute("SELECT value FROM app_config WHERE key = 'inventory_mulai'")).rows[0]?.value ?? '');

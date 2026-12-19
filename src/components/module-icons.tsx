@@ -25,6 +25,7 @@ import {  BarChart3,
   Megaphone,
   MessagesSquare,
   PackageMinus,
+  Paperclip,
   ReceiptText,
   Sparkles,
   Brush,
@@ -57,6 +58,7 @@ const MODULE_ICONS: Record<string, LucideIcon> = {
   'kegiatan-cleaning': Brush,
   'inspeksi-fasilitas': ClipboardCheck,
   'wo-admin': FileCog,
+  'wo-owner': FileCog,
   'wo-inspeksi': FileCog,
   'wo-cleaning': FileCog,
   'pengajuan-owner': FileCog,
@@ -77,7 +79,7 @@ export function moduleIcon(id: string): LucideIcon {
 
 /** Kelompok modul per divisi — urutan tampil di sidebar & beranda. */
 export const DIVISION_GROUPS: { label: string; ids: string[] }[] = [
-  { label: 'Umum', ids: ['daily-task', 'wo-admin', 'pengajuan-owner'] },
+  { label: 'Umum', ids: ['daily-task', 'wo-admin', 'wo-owner', 'pengajuan-owner'] },
   {
     label: 'Administrasi',
     ids: ['pembayaran-sewa', 'feedback']
@@ -117,6 +119,7 @@ export const NAV_PENGATURAN: { href: string; label: string; icon: LucideIcon; ow
   { href: '/ops/admin/aturan-poin', label: 'Aturan Poin', icon: Scale },
   { href: '/ops/admin/aturan-kri', label: 'Aturan KRI', icon: Gauge, ownerOnly: true },
   { href: '/ops/admin/kamar', label: 'Kelola Harga Kamar', icon: Tag, ownerOnly: true },
+  { href: '/ops/admin/upload-wajib', label: 'Upload Wajib', icon: Paperclip, ownerOnly: true },
   { href: '/ops/admin/users', label: 'Kelola User', icon: Users, ownerOnly: true }
 ];
 

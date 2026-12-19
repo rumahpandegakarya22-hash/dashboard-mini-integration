@@ -2,8 +2,8 @@
 import type { Client } from '@libsql/client';
 import { AkuntansiError } from './posting';
 
-export type Kelompok = 'Aset' | 'Liabilitas' | 'Ekuitas' | 'Pendapatan' | 'Beban';
-export type ArusKas = 'Operasi' | 'Investasi' | 'Pendanaan';
+type Kelompok = 'Aset' | 'Liabilitas' | 'Ekuitas' | 'Pendapatan' | 'Beban';
+type ArusKas = 'Operasi' | 'Investasi' | 'Pendanaan';
 export interface Akun {
   kode: number; nama: string; kelompok: Kelompok; arusKas: ArusKas;
   kasBank: boolean; aktif: boolean; sistem: boolean; indukKode: number | null; terpakai: boolean;

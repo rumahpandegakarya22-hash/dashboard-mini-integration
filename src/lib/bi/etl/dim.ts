@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Client, InStatement } from '@libsql/client';
 import type { KonteksEtl } from './jalankan';
 
-export interface DimDateRow {
+interface DimDateRow {
   date_key: number; date: string; day: number; week: number; month: number; quarter: number; year: number; is_weekend: number;
 }
 

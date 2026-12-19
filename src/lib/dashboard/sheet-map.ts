@@ -9,11 +9,11 @@
    dengan detektor frontend — JANGAN diubah tanpa mengubah detektornya.
    ========================================================================= */
 
-export interface SheetColumn {
+interface SheetColumn {
   col: string;
   header: string;
 }
-export interface SheetDef {
+interface SheetDef {
   title: string;
   columns: SheetColumn[];
 }

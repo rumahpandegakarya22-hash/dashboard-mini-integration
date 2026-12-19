@@ -21,7 +21,7 @@ import {
 } from './icons';
 
 
-export interface DashboardShellProps {
+interface DashboardShellProps {
   role: DashboardRole;
   /** Kepala divisi: boleh melihat menu Target KPI. */
   kepala?: boolean;

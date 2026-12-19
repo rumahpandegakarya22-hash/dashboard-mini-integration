@@ -23,7 +23,7 @@ async function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
    sheet yang longgar, tidak relevan lagi karena kolom sekarang dirujuk by nama
    dari skema database. */
 
-export interface Room {
+interface Room {
   id: string;
   tipe: string;
   hargaBulan: number;
@@ -67,12 +67,12 @@ async function fetchRoomsUncached(): Promise<Room[]> {
 }
 
 /** Master kamar (Turso `kamar`). */
-export async function getRooms(): Promise<Room[]> {
+async function getRooms(): Promise<Room[]> {
   return cached('rooms', fetchRoomsUncached);
 }
 
 /** Kamar yang boleh dipilih untuk booking baru: bukan Terisi, Booking, atau Maintenance. */
-export async function getAvailableRooms(): Promise<Room[]> {
+async function getAvailableRooms(): Promise<Room[]> {
   const rooms = await getRooms();
   return rooms.filter((r) => !['terisi', 'booking', 'maintenance'].includes(r.status.toLowerCase()));
 }
@@ -83,23 +83,12 @@ export async function getRoomFresh(roomId: string): Promise<Room | undefined> {
   return rooms.find((r) => r.id === roomId);
 }
 
-/** Update status kamar di Turso `kamar` (dipakai Modul 3 & 4).
- *  Dulu menulis sel Status di sheet Daftar Kamar & Harga lewat updateRange. */
 /** Cache master kamar (1 menit) harus dibuang setiap kali status kamar berubah. */
 export async function invalidateRoomsCache(): Promise<void> {
   await redis.del(nsKey('master:rooms'));
 }
 
-export async function updateRoomStatus(roomId: string, newStatus: string): Promise<void> {
-  const res = await turso().execute({
-    sql: 'UPDATE kamar SET status = ? WHERE CAST(no_kamar AS TEXT) = ?',
-    args: [newStatus, roomId]
-  });
-  if (res.rowsAffected === 0) throw new Error(`Kamar ${roomId} tidak ditemukan untuk update status.`);
-  await invalidateRoomsCache();
-}
-
-export interface Account {
+interface Account {
   kode: string;
   nama: string;
   tipe: string;
@@ -111,7 +100,7 @@ export interface Account {
  * Daftar Akun (Turso-only, arahan 2026-07-19): dari tabel `coa` (122 akun, diverifikasi live) —
  * bukan lagi sheet "Daftar Akun". Shape Account dipertahankan agar dropdown & sumber-dana tak berubah.
  */
-export async function getAccounts(): Promise<Account[]> {
+async function getAccounts(): Promise<Account[]> {
   return cached('accounts', async () => {
     const res = await turso().execute('SELECT kode, nama_akun, tipe_akun, saldo_normal FROM coa ORDER BY kode');
     return res.rows.map((r) => {
@@ -128,7 +117,7 @@ export async function getAccounts(): Promise<Account[]> {
   });
 }
 
-export interface Tenant {
+interface Tenant {
   id: string; // ID Penghuni Aktif, format "KTD-x" — BUKAN nomor kamar (dikoreksi user 8 Jul)
   kamar: string; // nomor kamar polos (mis. "5"), kolom terpisah dari id
   nama: string;
@@ -189,7 +178,7 @@ export async function invalidateTenantsCache(): Promise<void> {
  * Daftar Kas/Bank (Turso-only, arahan 2026-07-19): akun coa dengan grup_laporan 'Kas & Bank'
  * (live: Uang Kas, Aset Bank, Rekening Ops, Rekening Profit) — bukan lagi sheet "Pengaturan".
  */
-export async function getKasList(): Promise<string[]> {
+async function getKasList(): Promise<string[]> {
   return cached('kaslist', async () => {
     const res = await turso().execute("SELECT nama_akun FROM coa WHERE grup_laporan = 'Kas & Bank' ORDER BY kode");
     return res.rows.map((r) => String(r.nama_akun ?? '').trim()).filter(Boolean);
@@ -207,7 +196,7 @@ const TIPE_AKUN_OPTIONS = [
   'Beban'
 ];
 
-export interface SumberDana {
+interface SumberDana {
   tipe: string; // nilai tipeAkun yang memunculkan opsi ini (difilter client via dependsOn/filterBy)
   id: string; // nama akun — ditulis apa adanya ke kolom Akun Kredit sheet Transaksi
   label: string;
@@ -220,7 +209,7 @@ export interface SumberDana {
  * - Penyusutan tidak lewat form ini: menu Aset Tetap memposting Dr Beban Penyusutan / Cr Akumulasi Penyusutan.
  * - Tipe lain: kas/bank (perilaku lama).
  */
-export async function getSumberDana(): Promise<SumberDana[]> {
+async function getSumberDana(): Promise<SumberDana[]> {
   const [kas, accounts] = await Promise.all([getKasList(), getAccounts()]);
   const rows: SumberDana[] = [];
   const pushKas = (tipe: string) => kas.forEach((k) => rows.push({ tipe, id: k, label: k }));
@@ -251,7 +240,7 @@ export async function getSumberDana(): Promise<SumberDana[]> {
  * Parameter `sheetName` dipertahankan agar signature tidak berubah, tapi TIDAK
  * dipakai lagi: seluruh nilai berasal dari satu tab SETTING per file.
  */
-export async function getSettingList(grup: string, _sheetName: string, column: string): Promise<string[]> {
+async function getSettingList(grup: string, _sheetName: string, column: string): Promise<string[]> {
   return cached(`setting:${grup}:${column}`, async () => {
     const res = await turso().execute({
       sql: `SELECT nilai FROM settings
@@ -263,20 +252,15 @@ export async function getSettingList(grup: string, _sheetName: string, column: s
   });
 }
 
-/** Hapus cache dropdown settings (5 menit) setelah daftar pilihan diubah lewat halaman Pengaturan. */
-export async function invalidateSettingCache(grup: string, column: string): Promise<void> {
-  await redis.del(nsKey(`master:setting:${grup}:${column}`));
-}
-
 /** Status Booking (dropdown) — settings grup LOG_SALES. */
-export async function getStatusBookingOptions(): Promise<{ id: string; label: string }[]> {
+async function getStatusBookingOptions(): Promise<{ id: string; label: string }[]> {
   const list = await getSettingList('LOG_SALES', 'SETTING', 'Status Booking');
   // id diseragamkan dengan ejaan yang dicocokkan trigger database.
   return list.map((v) => normalizeStatusBooking(v)).map((v) => ({ id: v, label: v }));
 }
 
 /** Sumber Leads (dropdown) — settings grup LOG_SALES. */
-export async function getSumberLeadsOptions(): Promise<{ id: string; label: string }[]> {
+async function getSumberLeadsOptions(): Promise<{ id: string; label: string }[]> {
   const list = await getSettingList('LOG_SALES', 'SETTING', 'Sumber Leads');
   return list.map((v) => ({ id: v, label: v }));
 }
@@ -299,14 +283,14 @@ async function getGenericSettingOptions(type: string): Promise<{ id: string; lab
   return list.map((v) => ({ id: v, label: v }));
 }
 
-export interface InvoiceSewaPenghuni {
+interface InvoiceSewaPenghuni {
   noKamar: string;
   nama: string;
   email: string;
   tipe: string;
 }
 
-export interface InvoiceSewaMaster {
+interface InvoiceSewaMaster {
   penghuni: InvoiceSewaPenghuni[];
   durasiOptions: number[];
   harga: Record<string, Record<number, number>>; // harga[tipe][durasiBulan] = Rp/bulan
@@ -424,48 +408,6 @@ async function fetchTanggalMasukByKamarUncached(): Promise<Record<string, string
 
 export async function getTanggalMasukByKamar(): Promise<Record<string, string>> {
   return cached('tanggal-masuk-by-kamar', fetchTanggalMasukByKamarUncached);
-}
-
-export interface InvoiceDpPenghuni {
-  noKamar: string;
-  nama: string;
-  email: string;
-  tipe: string;
-  hargaKamar: number;
-}
-
-/**
- * Master Invoice DP — SUMBER TUNGGAL: `active_tenant` + `kamar` (dulu spreadsheet
- * INVOICE_DP "Sheet1").
- *
- * `hargaKamar` = tarif sewa 1 bulan kamar tsb (`kamar.harga_bulan`). Nominal DP
- * TIDAK disimpan: dihitung 50% dari hargaKamar di pembayaran-sewa-preview
- * (`Math.round(p.hargaKamar / 2)`, label "Harga/unit (DP 50%)") — aturan 50% itu
- * memang sudah dipakai kode sejak awal dan dikonfirmasi Owner 2026-07-21.
- *
- * CATATAN DATA LAMA: invoice DP historis tipe Eco tercatat Rp300.000, padahal
- * 50% × 850.000 = 425.000. Penyebabnya sheet DP lama menyimpan "Harga Kamar" Eco
- * berbeda dari tarif kamar sebenarnya. Invoice lama TIDAK diubah; aturan 50%
- * berlaku untuk invoice baru.
- */
-async function fetchInvoiceDpMasterUncached(): Promise<InvoiceDpPenghuni[]> {
-  const res = await turso().execute(
-    `SELECT t.no_kamar, t.nama_lengkap, t.email, k.tipe_kamar, k.harga_bulan
-     FROM active_tenant t LEFT JOIN kamar k ON CAST(k.no_kamar AS TEXT) = CAST(t.no_kamar AS TEXT)
-     WHERE COALESCE(t.nama_lengkap, '') != '' AND COALESCE(t.no_kamar, '') != ''
-     ORDER BY CAST(t.no_kamar AS INTEGER)`
-  );
-  return res.rows.map((r) => ({
-    noKamar: String(r.no_kamar ?? '').trim(),
-    nama: String(r.nama_lengkap ?? '').trim(),
-    email: String(r.email ?? '').trim(),
-    tipe: String(r.tipe_kamar ?? '').trim(),
-    hargaKamar: Number(r.harga_bulan ?? 0)
-  }));
-}
-
-export async function getInvoiceDpMaster(): Promise<InvoiceDpPenghuni[]> {
-  return cached('invoice-dp', fetchInvoiceDpMasterUncached);
 }
 
 /** Checkout yang kamarnya belum ditandai siap sewa (modul Kamar Siap Sewa). */

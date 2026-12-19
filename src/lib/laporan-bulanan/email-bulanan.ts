@@ -3,10 +3,10 @@ import type { HasilCron } from './cron';
 import { esc, waktuWib } from './format';
 import { MEREK } from '@/config/merek';
 
-export type KeluargaEmail = 'owner' | 'keuangan' | 'kerja' | 'kinerja';
+type KeluargaEmail = 'owner' | 'keuangan' | 'kerja' | 'kinerja';
 export interface ItemEmail { id: string; keluarga: KeluargaEmail }
 
-export interface HasilEmail {
+interface HasilEmail {
   status: 'terkirim' | 'dilewati' | 'ditunda' | 'gagal';
   alasan?: string;
   error?: string;

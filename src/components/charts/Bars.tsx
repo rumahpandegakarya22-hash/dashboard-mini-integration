@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { fmtNum, niceTicks } from '@/lib/dashboard/format';
 import { useBox } from './useBox';
 
-export interface BarsProps {
+interface BarsProps {
   cats: string[];
   vals: number[];
   /** id unik untuk <linearGradient> — harus unik per halaman. */

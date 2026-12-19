@@ -8,7 +8,7 @@ const TAMPIL: Record<StatusKri, { ikon: LucideIcon; label: string }> = {
   aman: { ikon: CircleCheck, label: 'Aman' },
 };
 
-export const selisihTeks = (sisa: number) => (sisa < 0 ? `lewat ${-sisa} hari` : sisa === 0 ? 'hari ini' : `${sisa} hari lagi`);
+const selisihTeks = (sisa: number) => (sisa < 0 ? `lewat ${-sisa} hari` : sisa === 0 ? 'hari ini' : `${sisa} hari lagi`);
 
 /** `hasil` null = gagal dibaca. */
 export default function RisikoPerawatanDaftar({ hasil }: { hasil: HasilKri[] | null }) {

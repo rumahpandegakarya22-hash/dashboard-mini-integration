@@ -1,7 +1,7 @@
 import { turso } from './turso';
 import type { SessionUser } from './auth';
 
-export interface AuditEntry {
+interface AuditEntry {
   requestId: string;
   // Hanya username dan role yang ditulis; role bisa dari sisi Ops maupun Dashboard.
   user: Pick<SessionUser, 'username'> & { role: string };

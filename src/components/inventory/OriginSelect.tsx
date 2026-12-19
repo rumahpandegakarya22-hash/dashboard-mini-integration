@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown } from 'lucide-react';
 
-export interface OriginOption {
+interface OriginOption {
   value: string;
   label: string;
   disabled?: boolean;

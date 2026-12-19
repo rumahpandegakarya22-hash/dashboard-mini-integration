@@ -5,7 +5,7 @@ import { salinDariTemanRara } from '@/lib/teman-rara-checkin';
 import { salinBarangKePenghuni } from '@/lib/barang-tambahan';
 import { tautkanDp } from '@/lib/tautkan-dp';
 
-export type HasilCheckin = { ok: true; warning?: string } | { ok: false; status: number; error: string };
+type HasilCheckin = { ok: true; warning?: string } | { ok: false; status: number; error: string };
 
 /** Check-in satu booking: syarat inspeksi disetujui + booking Konfirmasi. Trigger DB membuat data penghuni. */
 export async function checkinBooking(no_booking: string): Promise<HasilCheckin> {

@@ -52,7 +52,7 @@ export function distribusi(data: number[], bulat: boolean): Distribusi | null {
   };
 }
 
-export interface BarisPareto {
+interface BarisPareto {
   label: string;
   nilai: number;
   kumulatif: number;

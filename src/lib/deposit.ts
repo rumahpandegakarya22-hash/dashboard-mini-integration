@@ -16,7 +16,7 @@ type Db = Pick<Transaction, 'execute'>;
 
 const AKTIF = 'void_dari IS NULL AND dibalik_oleh IS NULL';
 
-export async function jurnal(db: Db, p: { tanggal: string; debit: number; kredit: number; nominal: number; keterangan: string; grup: string }): Promise<number> {
+async function jurnal(db: Db, p: { tanggal: string; debit: number; kredit: number; nominal: number; keterangan: string; grup: string }): Promise<number> {
   const r = await db.execute({
     sql: `INSERT INTO jurnal_transaksi (tanggal, akun_debit_kode, akun_kredit_kode, nominal, keterangan, kategori, grup_id)
           VALUES (?, ?, ?, ?, ?, 'Operasional', ?)`,
@@ -38,7 +38,7 @@ async function cekAkunKas(db: Db, kode: number): Promise<number> {
 
 const SISA_DENDA = `s.denda - COALESCE((SELECT SUM(nominal) FROM jurnal_transaksi WHERE grup_id = 'DENDA-' || s.id AND ${AKTIF}), 0)`;
 
-export interface DendaTerbuka { id: number; idPenghuni: string; penghuni: string; nama: string; sisa: number }
+interface DendaTerbuka { id: number; idPenghuni: string; penghuni: string; nama: string; sisa: number }
 
 export async function dendaTerbuka(db: Db, idPenghuni?: string): Promise<DendaTerbuka[]> {
   const r = await db.execute({
@@ -54,7 +54,7 @@ export async function dendaTerbuka(db: Db, idPenghuni?: string): Promise<DendaTe
 }
 
 /** Catat pembayaran denda (boleh sebagian). Lunas → sanksi ditutup. */
-export async function bayarSanksi(db: Db, s: DendaTerbuka, nominal: number, debit: number, tanggal: string): Promise<void> {
+async function bayarSanksi(db: Db, s: DendaTerbuka, nominal: number, debit: number, tanggal: string): Promise<void> {
   const id = await jurnal(db, {
     tanggal, debit, kredit: AKUN_DEPOSIT.denda, nominal,
     keterangan: `Denda ${s.nama} - ${s.penghuni}`, grup: `DENDA-${s.id}`

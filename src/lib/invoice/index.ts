@@ -8,7 +8,7 @@ import { turso } from '../core/turso';
 import { bukuBaru } from '../laporan/sumber';
 import { MEREK } from '@/config/merek';
 
-export type HasilKirimInvoice = { terkirim: boolean; email?: string; pesan: string };
+type HasilKirimInvoice = { terkirim: boolean; email?: string; pesan: string };
 
 /** Aturan pemilik: dokumen baru keluar kalau sudah ada pembayaran; sebelum itu tagihan hanya tercatat. */
 const BELUM_DIBAYAR: HasilKirimInvoice = { terkirim: false, pesan: 'Belum ada pembayaran, jadi invoice belum dikirim.' };

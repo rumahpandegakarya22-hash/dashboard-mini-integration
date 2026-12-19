@@ -9,7 +9,7 @@ import type { KpiData } from '@/lib/dashboard/kpi';
 import { persenBatas, persenCapai, teksTarget, type TargetMap } from '@/lib/dashboard/targets';
 
 const koma = (n: number) => String(n).replace('.', ',');
-export const persen = (v: number | null | undefined): string => (v == null ? '—' : `${koma(v)} %`);
+const persen = (v: number | null | undefined): string => (v == null ? '—' : `${koma(v)} %`);
 const angka = (v: number | null | undefined, satuan: string): string => (v == null ? '—' : `${koma(Math.round(v * 10) / 10)} ${satuan}`);
 const rupiah = (v: number | null | undefined): string => (v == null ? '—' : fmtRpShort(v));
 const skala5 = (v: number | null | undefined) => (v == null ? null : Math.round((v / 5) * 100));
@@ -39,7 +39,7 @@ export function diskonSub(t: Turunan, T: TargetMap): string {
   return `${persen(t.diskonPct)} dari pendapatan · ${teksTarget(T, 'diskon_pct').toLowerCase()}`;
 }
 
-export interface AdminBase {
+interface AdminBase {
   aktif: number;
   kosong: number;
   jatuhTempo: number;

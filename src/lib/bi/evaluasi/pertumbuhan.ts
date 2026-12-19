@@ -1,5 +1,5 @@
 export interface AggBulan { bulan: string; pendapatan: number; pendapatanSewa: number; bebanOpex: number; noi: number; hariTerisi: number; hariTersedia: number }
-export type MetrikYoY = 'pendapatan' | 'noi' | 'okupansi';
+type MetrikYoY = 'pendapatan' | 'noi' | 'okupansi';
 
 const nilaiMetrik = (r: AggBulan, m: MetrikYoY): number | null =>
   m === 'okupansi' ? (r.hariTersedia > 0 ? (r.hariTerisi / r.hariTersedia) * 100 : null) : r[m];

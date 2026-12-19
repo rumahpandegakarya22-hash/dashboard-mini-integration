@@ -16,7 +16,7 @@ const OPSI_PIC = opsi(['A', 'B', 'C']);
 const OPSI_STATUS_MAINTENANCE = opsi(['Selesai', 'Proses', 'Tertunda', 'Menunggu Vendor']);
 const OPSI_SUMBER_LAPORAN_KOREKTIF = opsi(['Inspeksi Rutin', 'Laporan Penghuni', 'Laporan Staf', 'Lainnya']);
 
-export interface ModuleMeta {
+interface ModuleMeta {
   id: string;
   title: string;
   /** Ikon dirender dari peta lucide di src/components/module-icons.tsx (bukan emoji). */
@@ -427,7 +427,7 @@ export const MODULES: ModuleMeta[] = [
       },
       {
         name: 'divisi',
-        label: 'Divisi Pengeluar Biaya',
+        label: 'Divisi Pengguna',
         type: 'select',
         required: true,
         showIf: { field: 'jenisAktivitas', equals: 'Pengeluaran' },
@@ -1192,14 +1192,9 @@ export const MODULES: ModuleMeta[] = [
  * Bukti foto diunggah ke Drive via /api/upload (value = URL Drive).
  */
 function makeWorkOrderModules(): ModuleMeta[] {
-  const KATEGORI = [
-    'Elektrikal dan Elektronik',
-    'Sanitasi dan Plumbing',
-    'Sipil dan Bangunan',
-    'Furniture dan Interior',
-    'Fasum dan Keamanan',
-    'Kebersihan'
-  ].map((v) => ({ value: v, label: v }));
+  // Kategori work order = jenis pekerjaan (bukan kategori teknis perawatan yang dipakai untuk pelaporan).
+  const TUJUAN_SEMUA = ['Admin', 'Finance', 'Owner', 'Cleaning', 'Maintenance', 'Inspeksi', 'Sales', 'Marketing'];
+  const KATEGORI = ['Pekerjaan', 'Dokumen', 'Keuangan', 'Laporan'].map((v) => ({ value: v, label: v }));
   const PRIORITAS = ['Tinggi', 'Sedang', 'Rendah', 'Darurat'].map((v) => ({ value: v, label: v }));
 
   const fieldsFor = (tujuan: string[]): FieldDef[] => [
@@ -1225,7 +1220,7 @@ function makeWorkOrderModules(): ModuleMeta[] {
       type: 'select',
       required: true,
       options: tujuan.map((v) => ({ value: v, label: v })),
-      helpText: 'Work order akan muncul di joblist divisi ini.'
+      helpText: 'Tujuan divisi permohonan work order.'
     },
     { name: 'targetDeadline', label: 'Target Deadline', type: 'date', required: true },
     { name: 'catatan', label: 'Catatan', type: 'textarea', required: false },
@@ -1242,22 +1237,32 @@ function makeWorkOrderModules(): ModuleMeta[] {
     }
   ];
 
+  /** Form work order berlampiran dokumen (Admin/Finance dan Owner): tanpa kamar, kategori administratif. */
+  const fieldsDokumen = (tujuan: string[], kategori: string[]): FieldDef[] =>
+    fieldsFor(tujuan)
+      .filter((f) => f.name !== 'kamar')
+      .map((f): FieldDef => {
+        if (f.name === 'lokasiItem') return { ...f, label: 'Perihal', placeholder: 'Contoh: Kuitansi listrik November' };
+        if (f.name === 'kategori') return { ...f, options: kategori.map((v) => ({ value: v, label: v })) };
+        if (f.name === 'buktiFoto') return { ...f, label: 'Lampiran Dokumen', kamera: false, uploadKind: 'work-order-dokumen', accept: 'application/pdf,image/jpeg', placeholder: 'Unggah dokumen (JPG/PDF)' };
+        return f;
+      });
+
   return [
     {
       id: 'wo-admin',
-      title: 'Input Work Order',
+      title: 'Input Work Order untuk Divisi Lain',
       ready: true,
-      fields: fieldsFor(['Admin', 'Finance', 'Owner'])
-        .filter((f) => f.name !== 'kamar')
-        .map((f): FieldDef => {
-          if (f.name === 'lokasiItem') return { ...f, label: 'Perihal', placeholder: 'Contoh: Kuitansi listrik November' };
-          if (f.name === 'kategori') return { ...f, options: ['Keuangan', 'Dokumen'].map((v) => ({ value: v, label: v })) };
-          if (f.name === 'buktiFoto') return { ...f, label: 'Lampiran Dokumen', kamera: false, uploadKind: 'work-order-dokumen', accept: 'application/pdf,image/jpeg', placeholder: 'Unggah dokumen (JPG/PDF)' };
-          return f;
-        })
+      fields: fieldsDokumen(TUJUAN_SEMUA, ['Pekerjaan', 'Dokumen', 'Keuangan', 'Laporan'])
     },
-    { id: 'wo-inspeksi', title: 'Input Work Order', ready: true, fields: fieldsFor(['Cleaning', 'Maintenance']) },
-    { id: 'wo-cleaning', title: 'Input Work Order', ready: true, fields: fieldsFor(['Maintenance', 'Inspeksi']) },
+    {
+      id: 'wo-owner',
+      title: 'Input Work Order Owner',
+      ready: true,
+      fields: fieldsDokumen(['Admin', 'Finance', 'Cleaning', 'Maintenance', 'Inspeksi', 'Sales', 'Marketing'], ['Persetujuan', 'Dokumen', 'Keuangan'])
+    },
+    { id: 'wo-inspeksi', title: 'Input Work Order', ready: true, fields: fieldsFor(TUJUAN_SEMUA) },
+    { id: 'wo-cleaning', title: 'Input Work Order', ready: true, fields: fieldsFor(TUJUAN_SEMUA) },
     {
       id: 'pengajuan-owner',
       title: 'Pengajuan ke Owner',
@@ -1267,7 +1272,7 @@ function makeWorkOrderModules(): ModuleMeta[] {
         .map((f): FieldDef => {
           if (f.name === 'petugas') return { ...f, label: 'Nama Pengaju', placeholder: 'Nama Anda' };
           if (f.name === 'lokasiItem') return { ...f, label: 'Perihal', placeholder: 'Contoh: Beli alat pel baru' };
-          if (f.name === 'kategori') return { ...f, options: ['Keuangan', 'Dokumen', 'Lainnya'].map((v) => ({ value: v, label: v })) };
+          if (f.name === 'kategori') return { ...f, options: ['Keuangan', 'Dokumen', 'Laporan'].map((v) => ({ value: v, label: v })) };
           if (f.name === 'buktiFoto') return { ...f, label: 'Lampiran Dokumen', kamera: false, uploadKind: 'pengajuan', accept: 'application/pdf,image/jpeg', placeholder: 'Unggah dokumen (JPG/PDF)' };
           return f;
         })

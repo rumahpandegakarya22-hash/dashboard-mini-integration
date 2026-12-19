@@ -28,7 +28,7 @@ export function isOpsRole(r: unknown): r is Exclude<Role, 'pengawas'> {
 export const isFullView = (r: unknown): boolean => r === 'owner' || r === 'pengawas';
 
 /** Kunci lama yang masih tersimpan di Clerk sebelum migrasi → kunci baru. */
-export const LEGACY_ROLE_ALIAS: Record<string, Role> = {
+const LEGACY_ROLE_ALIAS: Record<string, Role> = {
   admin_finance: 'admin',
   staff_admin: 'admin',
   staff_finance: 'finance',
@@ -70,7 +70,8 @@ export const MODULE_ACCESS: Record<string, Role[]> = {
   'inspeksi-kebersihan': ['operasional'],
   'kegiatan-cleaning': ['operasional'],
   'inspeksi-fasilitas': ['operasional'],
-  'wo-admin': ['admin', 'finance'],
+  'wo-admin': ['admin', 'finance', 'sales', 'marketing'],
+  'wo-owner': ['owner'],
   'wo-inspeksi': ['operasional'],
   'wo-cleaning': ['operasional'],
   'pengajuan-owner': ['operasional', 'sales', 'marketing'],
@@ -83,8 +84,8 @@ export const MODULE_ACCESS: Record<string, Role[]> = {
 };
 
 export function canAccess(role: Role, moduleId: string): boolean {
-  // Owner tidak mengajukan persetujuan ke dirinya sendiri.
-  if (role === 'owner') return moduleId !== 'pengajuan-owner';
+  // Owner tidak mengajukan persetujuan ke dirinya sendiri dan memakai form work order sendiri (wo-owner).
+  if (role === 'owner') return moduleId !== 'pengajuan-owner' && moduleId !== 'wo-admin';
   return (MODULE_ACCESS[moduleId] || []).includes(role);
 }
 

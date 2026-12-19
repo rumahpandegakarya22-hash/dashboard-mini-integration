@@ -26,7 +26,7 @@ test('work order admin masuk ke finance, sales tidak memakainya', async ({ reque
 test('kartu bisa digeser dan detailnya dibuka', async ({ page, context, request, baseURL }) => {
   test.skip(!process.env.E2E_CHANNEL, 'butuh browser: E2E_CHANNEL=chrome');
   const wo = kirim('operasional', 'wo-inspeksi', {
-    ...dasar, lokasiItem: 'Kamar 2 keran', kategori: 'Sanitasi dan Plumbing', tujuanDivisi: 'Maintenance', buktiFoto: 'https://drive.google.com/file/d/uji/view'
+    ...dasar, lokasiItem: 'Kamar 2 keran', kategori: 'Pekerjaan', tujuanDivisi: 'Maintenance', buktiFoto: 'https://drive.google.com/file/d/uji/view'
   });
   const res = await request.post(wo.url, wo.opsi);
   expect(res.status(), await res.text()).toBe(200);
@@ -67,7 +67,7 @@ test('kartu bisa digeser dan detailnya dibuka', async ({ page, context, request,
 test('sentuh: usapan biasa tidak memindahkan, tahan lalu geser memindahkan', async ({ browser, request, baseURL }) => {
   test.skip(!process.env.E2E_CHANNEL, 'butuh browser: E2E_CHANNEL=chrome');
   const wo = kirim('operasional', 'wo-inspeksi', {
-    ...dasar, lokasiItem: 'Uji sentuh', kategori: 'Sanitasi dan Plumbing', tujuanDivisi: 'Maintenance', buktiFoto: 'https://drive.google.com/file/d/uji/view'
+    ...dasar, lokasiItem: 'Uji sentuh', kategori: 'Pekerjaan', tujuanDivisi: 'Maintenance', buktiFoto: 'https://drive.google.com/file/d/uji/view'
   });
   expect((await request.post(wo.url, wo.opsi)).status()).toBe(200);
 
@@ -114,10 +114,10 @@ test('Owner: papan hanya tugas untuk Owner, logbook hanya prioritas tinggi', asy
   const minta = kirim('admin', 'wo-admin', { ...dasar, lokasiItem: 'Minta persetujuan', kategori: 'Keuangan', tujuanDivisi: 'Owner', buktiFoto: 'https://drive.google.com/file/d/uji/view' });
   const res = await request.post(minta.url, minta.opsi);
   expect(res.status(), await res.text()).toBe(200);
-  const rendah = kirim('operasional', 'wo-inspeksi', { ...dasar, prioritas: 'Rendah', targetDeadline: '2035-01-10', lokasiItem: 'Hal sepele', kategori: 'Sipil dan Bangunan', tujuanDivisi: 'Maintenance', buktiFoto: 'https://drive.google.com/file/d/uji/view' });
+  const rendah = kirim('operasional', 'wo-inspeksi', { ...dasar, prioritas: 'Rendah', targetDeadline: '2035-01-10', lokasiItem: 'Hal sepele', kategori: 'Pekerjaan', tujuanDivisi: 'Maintenance', buktiFoto: 'https://drive.google.com/file/d/uji/view' });
   expect((await request.post(rendah.url, rendah.opsi)).status()).toBe(200);
 
-  const beres = kirim('operasional', 'wo-inspeksi', { ...dasar, lokasiItem: 'Sudah beres', kategori: 'Sipil dan Bangunan', tujuanDivisi: 'Maintenance', buktiFoto: 'https://drive.google.com/file/d/uji/view' });
+  const beres = kirim('operasional', 'wo-inspeksi', { ...dasar, lokasiItem: 'Sudah beres', kategori: 'Pekerjaan', tujuanDivisi: 'Maintenance', buktiFoto: 'https://drive.google.com/file/d/uji/view' });
   expect((await request.post(beres.url, beres.opsi)).status()).toBe(200);
   await context.addCookies([{ name: 'dev_role', value: 'operasional', url: baseURL! }]);
   await page.goto('/ops');

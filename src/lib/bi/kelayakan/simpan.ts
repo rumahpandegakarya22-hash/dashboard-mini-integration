@@ -4,10 +4,10 @@ import type { SpekVariabel } from './monte-carlo';
 import type { InputKelayakan } from './tipe';
 
 export const ITERASI_MC = 2000;
-export const MAKS_SKENARIO = 100;
+const MAKS_SKENARIO = 100;
 const TEMPLATE = 'kelayakan';
 
-export interface BerkasSkenario { input: InputKelayakan; spekMc: SpekVariabel[] }
+interface BerkasSkenario { input: InputKelayakan; spekMc: SpekVariabel[] }
 
 /** Hasil selalu dihitung ulang di sini; klien tidak bisa mengirim hasil. Seed = id supaya angkanya stabil. */
 export async function simpanSkenario(

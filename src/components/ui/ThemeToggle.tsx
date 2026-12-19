@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
-export const THEME_KEY = 'ktd-theme';
-export type Theme = 'light' | 'dark';
+const THEME_KEY = 'ktd-theme';
+type Theme = 'light' | 'dark';
 
 function currentTheme(): Theme {
   if (typeof document === 'undefined') return 'dark';

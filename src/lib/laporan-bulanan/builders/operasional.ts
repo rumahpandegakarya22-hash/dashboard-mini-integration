@@ -6,7 +6,7 @@ import { ambilJoblistSelesai, hitungJoblistBelum } from './joblist-selesai';
 import { ambilKpiLaporan } from './kpi';
 import { hitungKemunculan, jumlahPerKunci, perMinggu, type Titik } from '../grafik';
 
-export type SubOperasional = 'Maintenance' | 'Inspeksi' | 'Kebersihan';
+type SubOperasional = 'Maintenance' | 'Inspeksi' | 'Kebersihan';
 type StatusDb = DailyTaskRow['status'];
 
 export interface DataKerjaOperasional {
@@ -18,8 +18,8 @@ export interface DataKerjaOperasional {
   }[];
 }
 
-export interface BarisPreventif { tgl: string; fasilitas: string; jenis: string; prioritas: string; biaya: number; status: string }
-export interface BarisKorektif { tgl: string; lokasi: string; kerusakan: string; prioritas: string; biaya: number; status: string }
+interface BarisPreventif { tgl: string; fasilitas: string; jenis: string; prioritas: string; biaya: number; status: string }
+interface BarisKorektif { tgl: string; lokasi: string; kerusakan: string; prioritas: string; biaya: number; status: string }
 
 export interface DataKinerjaOperasional {
   periode: Periode;
@@ -36,10 +36,10 @@ export interface DataKinerjaOperasional {
   kpi: BarisKpi[];
 }
 
-export interface BarisInspeksi { tanggal: string; area: string; kondisi: string; kategori: string; tindakLanjut: string; petugas: string }
-export interface InspeksiMentah { tindakLanjut: string | null; tanggal?: string; area?: string | null; kondisi?: string | null; kategori?: string | null; petugas?: string | null }
-export interface PreventifMentah { tanggal: string; fasilitas: string; jenis: string; prioritas: string; biaya: number; status: string }
-export interface KorektifMentah { tanggal: string; lokasi: string; kerusakan: string; prioritas: string; biaya: number; status: string }
+interface BarisInspeksi { tanggal: string; area: string; kondisi: string; kategori: string; tindakLanjut: string; petugas: string }
+interface InspeksiMentah { tindakLanjut: string | null; tanggal?: string; area?: string | null; kondisi?: string | null; kategori?: string | null; petugas?: string | null }
+interface PreventifMentah { tanggal: string; fasilitas: string; jenis: string; prioritas: string; biaya: number; status: string }
+interface KorektifMentah { tanggal: string; lokasi: string; kerusakan: string; prioritas: string; biaya: number; status: string }
 
 // Nilai daily_tasks.divisi di database -> nama bagian di laporan.
 const SUB_DB: [SubOperasional, string][] = [

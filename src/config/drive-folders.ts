@@ -24,7 +24,7 @@
 
 import type { DashboardRole } from './dashboard-access';
 
-export const DRIVE_FOLDER_BY_ROLE: Record<DashboardRole, string | undefined> = {
+const DRIVE_FOLDER_BY_ROLE: Record<DashboardRole, string | undefined> = {
   owner: process.env.DRIVE_FOLDER_ROLE_OWNER,
   pengawas: undefined, // baca saja, tanpa pembuatan dokumen
   admin: process.env.DRIVE_FOLDER_ROLE_ADMIN,

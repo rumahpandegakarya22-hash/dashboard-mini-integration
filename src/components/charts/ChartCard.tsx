@@ -1,5 +1,5 @@
 
-export interface LegendItem {
+interface LegendItem {
   /** warna */
   c: string;
   /** teks */
@@ -20,7 +20,7 @@ export function ChartLegend({ items }: { items: LegendItem[] }) {
 }
 
 /** Empty-state: placeholder, BUKAN data dummy, saat periode tak punya data. */
-export function EmptyChart({ msg }: { msg?: string }) {
+function EmptyChart({ msg }: { msg?: string }) {
   return <div className="chart-empty">{msg || 'Tidak ada data pada periode ini'}</div>;
 }
 

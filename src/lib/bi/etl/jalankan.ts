@@ -9,8 +9,8 @@ import { muatAgregat } from './agregat';
 import { muatKeuangan, muatMaintenance, muatOkupansi, muatSewa } from './fakta';
 
 export type KonteksEtl = { src: Client; bi: Client; sumberId: number; locationKey: number; hariIni: string; runId: number };
-export type Langkah = { id: string; judul: string; tabel: string[]; jalan(k: KonteksEtl): Promise<{ masuk: number; gagal: number }> };
-export type HasilLangkah = { id: string; status: 'ok' | 'gagal' | 'berhenti'; masuk: number; gagal: number; pesan?: string; berikut: string | null };
+type Langkah = { id: string; judul: string; tabel: string[]; jalan(k: KonteksEtl): Promise<{ masuk: number; gagal: number }> };
+type HasilLangkah = { id: string; status: 'ok' | 'gagal' | 'berhenti'; masuk: number; gagal: number; pesan?: string; berikut: string | null };
 
 export class EtlSibuk extends Error {
   constructor() { super('Pembaruan data sedang berjalan.'); }

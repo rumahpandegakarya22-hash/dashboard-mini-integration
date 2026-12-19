@@ -9,19 +9,19 @@ export interface NavModule {
   title: string;
 }
 
-export interface NavItem {
+interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
 }
 
-export interface NavSection {
+interface NavSection {
   key: string;
   label: string;
   items: NavItem[];
 }
 
-export interface NavFlags {
+interface NavFlags {
   isOwner: boolean;
   canKelola?: boolean;
   canFinance?: boolean;

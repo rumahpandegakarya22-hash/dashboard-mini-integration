@@ -1,6 +1,6 @@
 import type { BookingRow, LeadRow, Pill, SurveyRow } from './types';
 
-export interface ProspekRow {
+interface ProspekRow {
   check: boolean;
   name: string;
   tahap: Pill;

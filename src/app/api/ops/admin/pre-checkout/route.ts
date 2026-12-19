@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { itemTanpaFoto } from '@/lib/foto-kondisi';
+import { ambilUploadNonaktif, PRE_CHECKOUT } from '@/lib/upload-wajib';
 import { bukaMaintenanceKamar, tutupMaintenanceRef } from '@/lib/kamar-maintenance';
 import { MEREK } from '@/config/merek';
 
@@ -71,8 +72,9 @@ export async function POST(req: Request) {
     return items[key] ?? 'Baik';
   });
 
+  const fotoWajib = !(await ambilUploadNonaktif()).has(PRE_CHECKOUT);
   const tanpaFoto = itemTanpaFoto(items, item_fotos);
-  if (tanpaFoto.length > 0) {
+  if (fotoWajib && tanpaFoto.length > 0) {
     return NextResponse.json({ error: `Foto wajib untuk ${tanpaFoto.length} item checklist yang belum difoto (nomor ${tanpaFoto.join(', ')}).` }, { status: 400 });
   }
 
