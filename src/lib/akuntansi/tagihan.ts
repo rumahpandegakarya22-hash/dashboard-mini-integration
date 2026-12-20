@@ -1,7 +1,7 @@
 /* Tagihan penghuni: terbit, pelunasan, pembatalan. */
 import type { Client, Transaction } from '@libsql/client';
 import { parseDateISO } from '../core/validate';
-import { irisPerBulan, tambahBulan } from '../jurnal';
+import { tambahBulan } from '../jurnal';
 import { AkuntansiError, balikTransaksi, dalamTransaksi, tulisTransaksi, periodeTertutup } from './posting';
 
 export interface TagihanBaru {
@@ -48,18 +48,15 @@ export async function terbitTagihan(tx: Transaction, t: TagihanBaru): Promise<nu
   let n = 0;
   for (let i = 0; i < bulan; i++) {
     const awal = tambahBulan(t.periodeAwal!, i);
-    const akhir = kurangiHari(tambahBulan(t.periodeAwal!, i + 1));
     for (const [akun, total, nama] of [[4001, sewa, 'Sewa'], [4006, listrik, 'Listrik']] as const) {
       const rata = Math.floor(total / bulan);
       const porsi = i === bulan - 1 ? total - rata * (bulan - 1) : rata;
       if (porsi <= 0) continue;
-      for (const s of irisPerBulan(awal, akhir, porsi)) {
-        await tulisTransaksi(tx, {
-          ...kepala, id: `${id}-A${++n}`, tanggal: (await periodeTertutup(tx, s.mulai)) ? t.tanggal : s.mulai, jenis: 'akui_pendapatan',
-          keterangan: `Pengakuan sewa bln-${i + 1} ${nama} ${t.nomor} (${t.noKamar})`,
-          baris: [{ akun: 2004, debit: s.nominal, kredit: 0 }, { akun, debit: 0, kredit: s.nominal }]
-        });
-      }
+      await tulisTransaksi(tx, {
+        ...kepala, id: `${id}-A${++n}`, tanggal: (await periodeTertutup(tx, awal)) ? t.tanggal : awal, jenis: 'akui_pendapatan',
+        keterangan: `Pengakuan sewa bln-${i + 1} ${nama} ${t.nomor} (${t.noKamar})`,
+        baris: [{ akun: 2004, debit: porsi, kredit: 0 }, { akun, debit: 0, kredit: porsi }]
+      });
     }
   }
 
@@ -212,9 +209,11 @@ async function balikJurnalLama(tx: Transaction, transaksiId: string, p: { alasan
   const lama = inv.rows[0] ? await tx.execute({ sql: 'SELECT id FROM jurnal_transaksi WHERE grup_id = ? ORDER BY id', args: [String(inv.rows[0].no_inv)] }) : { rows: [] };
   if (!lama.rows.length) tolak('Jurnal riwayat invoice ini tidak terhubung. Koreksi lewat penyesuaian.');
   for (const x of lama.rows) {
-    const id = `LAMA-${x.id}`;
-    const ada = await tx.execute({ sql: 'SELECT 1 FROM akt_transaksi t WHERE t.id = ? AND NOT EXISTS (SELECT 1 FROM akt_transaksi r WHERE r.membalik_id = t.id)', args: [id] });
-    if (ada.rows.length) await balikTransaksi(tx, id, p);
+    // Pengakuan sewa lama yang digabung per bulan sewa diganti jurnal GAB-LAMA-<id irisan pertama>.
+    for (const id of [`LAMA-${x.id}`, `GAB-LAMA-${x.id}`]) {
+      const ada = await tx.execute({ sql: 'SELECT 1 FROM akt_transaksi t WHERE t.id = ? AND NOT EXISTS (SELECT 1 FROM akt_transaksi r WHERE r.membalik_id = t.id)', args: [id] });
+      if (ada.rows.length) await balikTransaksi(tx, id, p);
+    }
   }
 }
 

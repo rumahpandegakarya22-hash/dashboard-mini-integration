@@ -36,10 +36,10 @@ test('pembulatan diserap bulan terakhir', async () => {
   assert.deepEqual((await perBulan(db, 4001)).map((x) => x[1]), [33_333, 33_333, 33_334]);
 });
 
-test('periode di tengah bulan dipecah per bulan kalender', async () => {
+test('periode di tengah bulan diakui utuh di tanggal mulai bulan sewa', async () => {
   const db = await siapTagihan();
   await terbit(db, sewa({ periodeAwal: '2026-12-22', jumlahBulan: 1, sewa: 3_100_000, listrik: 0, diskon: 0 }));
-  assert.deepEqual(await perBulan(db, 4001), [['2026-12', 1_000_000], ['2027-01', 2_100_000]]);
+  assert.deepEqual(await perBulan(db, 4001), [['2026-12', 3_100_000]]);
 });
 
 test('denda langsung jadi pendapatan', async () => {
