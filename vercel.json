@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/pantau",
       "schedule": "30 20 * * *"
+    },
+    {
+      "path": "/api/cron/jatuh-tempo",
+      "schedule": "0 1 * * *"
     }
   ]
 }
