@@ -46,6 +46,13 @@ test('rincian pembayaran hanya untuk cicilan, dan cap LUNAS bila seluruhnya suda
   assert.ok(!renderInvoiceSewa(inv as never, undefined, { dibayar: 1000, sisa: 0, riwayat: [riwayat[1]] }).includes('Sudah dibayar'));
 });
 
+test('invoice sewa pertama yang dipotong DP menampilkan potongan DP walau lunas sekali bayar', () => {
+  const riwayat = [{ jenis: 'potong_dp', tanggal: '2026-11-01', nominal: 400 }, { jenis: 'terima_tagihan', tanggal: '2026-11-01', nominal: 600 }];
+  const html = renderInvoiceSewa(inv as never, undefined, { dibayar: 1000, sisa: 0, riwayat });
+  for (const teks of ['Potong DP', 'Rp 400', 'Rp 600', 'Sudah dibayar', 'Sisa tagihan']) assert.ok(html.includes(teks), teks);
+  assert.ok(!html.includes('>LUNAS<') && !html.includes('Cicilan'), 'bukan cicilan, jadi tanpa cap dan label cicilan');
+});
+
 test('invoice yang dicicil bertanggal pembayaran terakhir, bukan "-"', () => {
   const html = renderInvoiceSewa({ ...inv, tanggal_pembayaran: null } as never, undefined,
     { dibayar: 400, sisa: 600, riwayat: [{ jenis: 'terima_tagihan', tanggal: '2026-11-01', nominal: 400 }] });

@@ -25,7 +25,9 @@ const W = {
   garis: '#c9c5be'
 };
 
-const ALAMAT = MEREK.alamat.split(',').map((x) => x.trim()).filter(Boolean);
+// Dua baris: bagian pertama (jalan), lalu sisanya (kota, provinsi) dalam satu baris.
+const [JALAN, ...WILAYAH] = MEREK.alamat.split(',').map((x) => x.trim()).filter(Boolean);
+const ALAMAT = [JALAN, WILAYAH.join(', ')].filter(Boolean);
 const TELEPON = MEREK.telepon;
 const EMAIL_KONTAK = MEREK.emailKontak;
 
@@ -114,7 +116,7 @@ function gaya(): string {
   .nama-kost { font-size:21pt; line-height:1.15; }
   .label { font-size:11pt; padding-top:5mm; }
   .alamat { font-size:10pt; line-height:1.5; padding-top:1.5mm; }
-  .telepon { font-size:10pt; padding-top:4mm; }
+  .telepon { font-size:10pt; padding-top:1.5mm; }
 
   /* Blok kanan rata KIRI, mulai di 62,9% lebar halaman — diukur dari posisi
      "Kepada:" (x=749) dan "INVOICE" (x=750) pada gambar desain selebar 1191px. */
@@ -242,9 +244,10 @@ function layout(o: { noInv: string; tanggal: string; kepada: string; items: stri
 </html>`;
 }
 
-function blokKepada(nama: string, baris: string[]): string {
+function blokKepada(nama: string, baris: string[], hp?: string | null): string {
   return (
     `<div class="nilai kepada-nama">${esc(nama)}</div>` +
+    (hp ? `<div class="kepada-detail nilai">${esc(hp)}</div>` : '') +
     baris.map((b) => `<div class="kepada-detail nilai">${esc(b)}</div>`).join('')
   );
 }
@@ -276,7 +279,8 @@ const POTONGAN: Record<string, string> = { potong_dp: 'Potong DP', deposit_poton
 function blokPembayaran(b: StatusBayar, selalu: boolean): string {
   const riwayat = b.riwayat ?? [];
   const cicilan = !!b.jadwal?.length || dicicil(b.sisa, riwayat);
-  if (!riwayat.length || (!cicilan && !selalu)) return '';
+  const adaPotongan = riwayat.some((r) => r.jenis in POTONGAN);
+  if (!riwayat.length || (!cicilan && !selalu && !adaPotongan)) return '';
   let ke = 0;
   const lunas = riwayat.map((r) => barisItem({
     nama: `${POTONGAN[r.jenis] ?? (cicilan ? `Cicilan ${++ke}` : 'Pembayaran')} · ${tanggalId(r.tanggal)} · Lunas`,
@@ -326,7 +330,7 @@ export function renderInvoiceSewa(inv: InvoiceSewa, voidAlasan?: string, bayar?:
     noInv: k?.nomor ?? inv.no_inv,
     // Selama dicicil tanggal_pembayaran masih kosong: pakai tanggal pembayaran terakhir.
     tanggal: tanggalId(k?.tanggal ?? inv.tanggal_pembayaran ?? b?.riwayat?.at(-1)?.tanggal ?? null),
-    kepada: blokKepada(inv.nama, [`Nomor Kamar: ${inv.no_kamar}`]),
+    kepada: blokKepada(inv.nama, [`Nomor Kamar: ${inv.no_kamar}`], inv.no_hp),
     items,
     note: catatan(`Pembayaran sewa kamar nomor <span class="nilai">${esc(inv.no_kamar)}</span>`, inv.periode_awal, inv.periode_akhir, b, k),
     rekap: blokRekap(inv.subtotal, inv.pajak, inv.diskon, inv.grand_total),
@@ -343,7 +347,7 @@ export function renderInvoiceTagihan(inv: InvoiceTagihan, bayar: StatusBayar, k?
     riwayat: blokPembayaran(bayar, !!k),
     noInv: k?.nomor ?? inv.no_inv,
     tanggal: tanggalId(k?.tanggal ?? inv.tanggal),
-    kepada: blokKepada(inv.nama, [`Nomor Kamar: ${inv.no_kamar}`]),
+    kepada: blokKepada(inv.nama, [`Nomor Kamar: ${inv.no_kamar}`], inv.no_hp),
     items: barisItem({ nama, hargaUnit: rp(Math.floor(inv.subtotal / bulan)), jumlah: String(bulan), total: rp(inv.subtotal) }),
     note: catatan(`Pembayaran ${esc(nama.toLowerCase())}, nomor kamar <span class="nilai">${esc(inv.no_kamar)}</span>`, inv.periode_awal, inv.periode_akhir, bayar, k),
     rekap: blokRekap(inv.subtotal, inv.pajak, inv.diskon, inv.grand_total)
@@ -366,7 +370,7 @@ export function renderInvoiceDp(inv: InvoiceDp, voidAlasan?: string): string {
   return layout({
     noInv: inv.no_inv,
     tanggal: tanggalId(inv.tanggal_pembayaran),
-    kepada: blokKepada(inv.nama, [`Tipe Kamar: ${inv.tipe_kamar || '-'}`, `Nomor: ${inv.no_kamar}`]),
+    kepada: blokKepada(inv.nama, [`Tipe Kamar: ${inv.tipe_kamar || '-'}`, `Nomor: ${inv.no_kamar}`], inv.no_hp),
     items,
     note: 'Harap bukti disimpan untuk proses check-in.',
     rekap: blokRekap(inv.subtotal, inv.pajak, inv.diskon, inv.grand_total),
