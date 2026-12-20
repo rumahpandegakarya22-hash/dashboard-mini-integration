@@ -9,6 +9,7 @@ import '@/styles/origin-ui.css';
 import '@/styles/theme-bi.css';
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
+import { headers } from 'next/headers';
 import { ClerkProvider } from '@clerk/nextjs';
 import Providers from '@/components/Providers';
 import { MEREK } from '@/config/merek';
@@ -36,9 +37,11 @@ export const viewport: Viewport = {
   ]
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Nonce dibuat di proxy.ts. Tanpa ini, <script> Clerk diblokir CSP strict-dynamic.
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
-    <ClerkProvider>
+    <ClerkProvider nonce={nonce} dynamic>
       <html lang="id" suppressHydrationWarning>
         <body>
           <Script id="ktd-theme-init" strategy="beforeInteractive">
