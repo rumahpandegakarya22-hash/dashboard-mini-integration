@@ -52,6 +52,35 @@ test('bayar penuh langsung lunas; bayar di atas total tidak menerbitkan apa pun'
   assert.equal((await invoice(db))[0].t, '2026-12-10');
 });
 
+test('DP hanya memotong tagihan sewa pertama; perpanjangan bulan berikutnya tidak dipotong', async () => {
+  const db = await siap();
+  await catatDp(db, { noInv: 'DP/1', nama: 'Uji', email: '', noKamar: 'A1', tipe: 'A', hargaKamar: 1_000_000, subtotal: 500_000, diskon: 0, pajak: 0, grandTotal: 500_000 },
+    { oleh: 'u', tanggal: '2026-12-01', kas: 1002, lampiranId: 'f' });
+  const penuh = (id: string) => ({ id, kas: 1002, nominal: 1_000_000, lampiranId: 'f' });
+  // Tagihan pertama terbit tanpa DP tertaut (DP belum dipilih), lalu DP tertaut ke penghuni.
+  await terbitSewa(db, raw(), { ...P, bayar: penuh('b1') });
+  await db.execute("UPDATE invoice_dp SET id_penghuni = 'P1' WHERE no_inv = 'DP/1'");
+  const r = await terbitSewa(db, raw({ noInv: 'INV/2', periodeAwal: '2027-01-01', periodeAkhir: '2027-02-01' }), { ...P, bayar: penuh('b2') });
+  assert.equal(r.sisa, 0);
+  assert.equal(await saldoAkun(db, 2004), 500_000, 'DP tidak boleh terpakai di tagihan kedua');
+  const pakai = await db.execute("SELECT COUNT(*) AS c FROM akt_transaksi WHERE jenis = 'potong_dp'");
+  assert.equal(Number(pakai.rows[0].c), 0);
+});
+
+test('memilih DP pada tagihan sewa yang bukan pertama ditolak tanpa menyisakan apa pun', async () => {
+  const db = await siap();
+  await catatDp(db, { noInv: 'DP/1', nama: 'Uji', email: '', noKamar: 'A1', tipe: 'A', hargaKamar: 1_000_000, subtotal: 500_000, diskon: 0, pajak: 0, grandTotal: 500_000 },
+    { oleh: 'u', tanggal: '2026-12-01', kas: 1002, lampiranId: 'f' });
+  const penuh = (id: string) => ({ id, kas: 1002, nominal: 1_000_000, lampiranId: 'f' });
+  await terbitSewa(db, raw(), { ...P, bayar: penuh('b1') });
+  await assert.rejects(
+    terbitSewa(db, raw({ noInv: 'INV/2', periodeAwal: '2027-01-01', periodeAkhir: '2027-02-01' }), { ...P, dp: 'DP/1', bayar: penuh('b2') }),
+    /tagihan sewa pertama/
+  );
+  assert.equal((await invoice(db)).length, 1);
+  assert.equal(await saldoAkun(db, 2004), 500_000);
+});
+
 test('DP yang dipilih ditautkan lalu dipotong', async () => {
   const db = await siap();
   await catatDp(db, { noInv: 'DP/1', nama: 'Uji', email: '', noKamar: 'A1', tipe: 'A', hargaKamar: 1_000_000, subtotal: 500_000, diskon: 0, pajak: 0, grandTotal: 500_000 },

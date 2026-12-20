@@ -30,6 +30,13 @@ export async function terbitSewa(
       args: [p.idPenghuni, raw.periodeAkhir, raw.periodeAwal]
     });
     if (bentrok.rows.length) tolak(`Periode tumpang tindih dengan ${bentrok.rows[0].no_inv}.`);
+    // DP hanya memotong sewa pertama (check-in). Perpanjangan bulan berikutnya tidak dipotong DP.
+    const sebelumnya = await tx.execute({
+      sql: 'SELECT 1 FROM invoice_sewa WHERE id_penghuni = ? AND void_pada IS NULL AND no_inv <> ? LIMIT 1',
+      args: [p.idPenghuni, raw.noInv]
+    });
+    const pertama = !sebelumnya.rows.length;
+    if (p.dp && !pertama) tolak('DP hanya untuk tagihan sewa pertama penghuni.');
     // Diperiksa sebelum menerbitkan supaya salah ketik tidak menyisakan tagihan.
     if (p.bayar) {
       await cekUang(tx, p.bayar);
@@ -60,7 +67,7 @@ export async function terbitSewa(
       });
       if (!r.rowsAffected) tolak('DP tidak ditemukan atau milik penghuni lain.');
     }
-    await potongDp(tx, { tagihanId: id, idPenghuni: p.idPenghuni, tanggal: p.tanggal, oleh: p.oleh });
+    if (pertama) await potongDp(tx, { tagihanId: id, idPenghuni: p.idPenghuni, tanggal: p.tanggal, oleh: p.oleh });
     // Aturan pemilik: tagihan hanya terbit bersama pembayarannya (lunas atau cicilan berjadwal), kecuali DP sudah menutupnya.
     // Diperiksa sesudah DP dipotong dan masih di transaksi ini, jadi yang salah membatalkan penerbitan.
     const sisa = Number((await tx.execute({ sql: 'SELECT sisa FROM akt_tagihan_saldo WHERE tagihan_id = ?', args: [id] })).rows[0].sisa);
