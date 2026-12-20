@@ -47,6 +47,7 @@ export async function bacaJatuhTempo(db: Client, hariAhead: number): Promise<Bar
 const esc = (s: unknown) => String(s ?? '-').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const rp = (n: unknown) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 const BATAS_PESAN = 3800;
+const ddmmyyyy = (iso: string) => iso.slice(0, 10).split('-').reverse().join('-');
 
 /** Daftar pesan Telegram (HTML); kosong bila tidak ada baris. */
 export function susunPesanJatuhTempo(rows: BarisJatuhTempo[], hariAhead: number, hariIni: string): string[] {
@@ -64,11 +65,11 @@ export function susunPesanJatuhTempo(rows: BarisJatuhTempo[], hariAhead: number,
     total += sisa > 0 ? sisa : Number(r.tarif || 0);
     hitung++;
     const ket = d < 0 ? `telat ${-d} hari` : d === 0 ? 'hari ini' : `H-${d}`;
-    const baris = `${dasar} — ${esc(r.jatuh_tempo)} (${ket}) — ${rp(r.tarif)}/bln${cicil}`;
+    const baris = `${dasar} — ${ddmmyyyy(r.jatuh_tempo)} (${ket}) — ${rp(r.tarif)}/bln${cicil}`;
     (d < 0 ? g.late : d === 0 ? g.today : jauh ? g.open : g.soon).push(baris);
   }
 
-  const lines = [`<b>📅 Jatuh Tempo Sewa — ${hariIni}</b>`, `${hitung} kamar · estimasi tagihan ${rp(total)}`, ''];
+  const lines = [`<b>📅 Jatuh Tempo Sewa — ${ddmmyyyy(hariIni)}</b>`, `${hitung} kamar · estimasi tagihan ${rp(total)}`, ''];
   const bagian = (judul: string, a: string[]) => { if (a.length) lines.push(`<b>${judul} (${a.length})</b>`, ...a, ''); };
   bagian('🔴 Sudah lewat', g.late);
   bagian('🟠 Hari ini', g.today);

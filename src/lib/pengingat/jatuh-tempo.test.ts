@@ -16,12 +16,18 @@ test('baris dikelompokkan: lewat, hari ini, dekat, sisa tagihan, belum ada invoi
     b({ kamar: '4', jatuh_tempo: '2027-02-01', sisa: 300_000, dicicil: 200_000 }),
     b({ kamar: '5', nama: 'A<B>&C', jatuh_tempo: null, sisa: 100_000 })
   ], 7, '2026-12-20');
-  assert.match(p, /<b>🔴 Sudah lewat \(1\)<\/b>\n• Kamar 1 — Ani — 2026-12-18 \(telat 2 hari\)/);
+  assert.match(p, /<b>🔴 Sudah lewat \(1\)<\/b>\n• Kamar 1 — Ani — 18-12-2026 \(telat 2 hari\)/);
   assert.match(p, /🟠 Hari ini \(1\)/);
   assert.match(p, /\(H-3\)/);
   assert.match(p, /🧾 Masih ada sisa tagihan \(1\)[\s\S]*sisa tagihan Rp 300\.000 \(sudah dicicil Rp 200\.000\)/);
   assert.match(p, /⚪ Belum ada invoice terbayar \(1\)[\s\S]*A&lt;B&gt;&amp;C/);
   assert.match(p, /4 kamar · estimasi tagihan Rp 2\.950\.000/);
+});
+
+test('tanggal di pesan berformat DD-MM-YYYY', () => {
+  const [p] = susunPesanJatuhTempo([b({ jatuh_tempo: '2026-12-23' })], 7, '2026-12-20');
+  assert.match(p, /Jatuh Tempo Sewa — 20-12-2026/);
+  assert.match(p, /23-12-2026 \(H-3\)/);
 });
 
 test('pesan panjang dipecah di bawah 3800 karakter', () => {
