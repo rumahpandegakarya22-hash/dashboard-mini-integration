@@ -27,3 +27,19 @@ export function validasiTarif(
   }
   return { ok: true, nilai };
 }
+
+/** harga[tipe][durasiBulan] = Rp per bulan. Baris dengan tipe kosong dan total <= 0 dilewati. */
+export function petakanHargaTipe(
+  rows: { tipe: string; harga: Record<string, number> }[]
+): Record<string, Record<number, number>> {
+  const hasil: Record<string, Record<number, number>> = {};
+  for (const { tipe, harga } of rows) {
+    if (!tipe) continue;
+    hasil[tipe] = {};
+    for (const { bulan, kolom } of DURASI_TARIF) {
+      const total = Number(harga[kolom] ?? 0);
+      if (total > 0) hasil[tipe][bulan] = Math.round(total / bulan);
+    }
+  }
+  return hasil;
+}

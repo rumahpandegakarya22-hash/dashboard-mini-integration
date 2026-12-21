@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalisasiNamaTipe, validasiTarif, DURASI_TARIF } from './susun';
+import { normalisasiNamaTipe, validasiTarif, petakanHargaTipe, DURASI_TARIF } from './susun';
 
 const lengkap = {
   harga_bulan: 1_000_000,
@@ -38,4 +38,25 @@ test('validasi menerima enam tarif lengkap dan mengembalikan angka bulat', () =>
     assert.equal(r.nilai.harga_bulan, 1_000_000);
     assert.deepEqual(Object.keys(r.nilai), DURASI_TARIF.map((d) => d.kolom));
   }
+});
+
+test('master invoice: tarif diambil dari tipe, bukan dari baris kamar pertama', () => {
+  const harga = petakanHargaTipe([
+    { tipe: 'Eco', harga: { ...lengkap, harga_bulan: 850_000, harga_3bulan: 2_400_000 } },
+    { tipe: 'Classic', harga: lengkap }
+  ]);
+  assert.equal(harga.Eco[1], 850_000);
+  assert.equal(harga.Eco[3], 800_000);
+  assert.equal(harga.Classic[2], 950_000);
+  assert.equal(harga.Classic[12], Math.round(10_000_000 / 12));
+});
+
+test('kamar tanpa tipe_id tidak ikut daftar tarif', () => {
+  const harga = petakanHargaTipe([
+    { tipe: '', harga: lengkap },
+    { tipe: 'Eco', harga: { ...lengkap, harga_9bulan: 0 } }
+  ]);
+  assert.deepEqual(Object.keys(harga), ['Eco']);
+  assert.equal(harga.Eco[9], undefined);
+  assert.equal(harga.Eco[6], Math.round(5_500_000 / 6));
 });

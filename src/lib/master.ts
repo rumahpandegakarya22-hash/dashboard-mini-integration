@@ -4,6 +4,7 @@ import { turso } from './core/turso';
 import { fasilitasKri } from './kri/db';
 import { fetchMaterials } from './inventory';
 import { normalizeRoomId } from './core/validate';
+import { DURASI_TARIF, petakanHargaTipe } from './tipe-kamar/susun';
 
 /* File ini SUDAH BEBAS Google Sheets sejak master tarif invoice ikut pindah ke
    tabel `kamar` (2026-07-21). Seluruh master kini dari Turso. */
@@ -296,16 +297,6 @@ interface InvoiceSewaMaster {
   harga: Record<string, Record<number, number>>; // harga[tipe][durasiBulan] = Rp/bulan
 }
 
-/** Durasi sewa yang punya kolom tarif sendiri di tabel `kamar`. */
-export const DURASI_TIER: { bulan: number; kolom: string }[] = [
-  { bulan: 1, kolom: 'harga_bulan' },
-  { bulan: 2, kolom: 'harga_2bulan' },
-  { bulan: 3, kolom: 'harga_3bulan' },
-  { bulan: 6, kolom: 'harga_6bulan' },
-  { bulan: 9, kolom: 'harga_9bulan' },
-  { bulan: 12, kolom: 'harga_tahun' }
-];
-
 /**
  * Master Invoice SEWA — SUMBER TUNGGAL: tabel Turso `kamar` + `active_tenant`.
  *
@@ -315,26 +306,22 @@ export const DURASI_TIER: { bulan: number; kolom: string }[] = [
  * diverifikasi terhadap invoice nyata: Eco 1bln 850rb & 3bln 800rb, Classic 3bln
  * 1,2jt semuanya cocok dgn tier `kamar`. Dua sumber kebenaran untuk angka yang
  * sama persis adalah akar masalah yang sedang dihapus migrasi ini, jadi tarif
- * kini HANYA dari `kamar` dan bisa diubah Owner lewat UI Kelola Harga Kamar.
+ * kini HANYA dari `tipe_kamar` (lewat kamar.tipe_id) dan bisa diubah Owner lewat UI Kelola Harga Kamar.
  *
  * harga[tipe][durasi] = Rp PER BULAN (kolom tier dibagi jumlah bulannya).
  */
 async function fetchInvoiceSewaMasterUncached(): Promise<InvoiceSewaMaster> {
   const kamarRes = await turso().execute(
-    `SELECT no_kamar, tipe_kamar, harga_bulan, harga_2bulan, harga_3bulan, harga_6bulan, harga_9bulan, harga_tahun
-     FROM kamar ORDER BY no_kamar`
+    `SELECT k.no_kamar, t.nama AS tipe_kamar, t.harga_bulan, t.harga_2bulan, t.harga_3bulan, t.harga_6bulan, t.harga_9bulan, t.harga_tahun
+     FROM kamar k JOIN tipe_kamar t ON t.id = k.tipe_id ORDER BY k.no_kamar`
   );
 
-  const harga: Record<string, Record<number, number>> = {};
-  for (const r of kamarRes.rows) {
-    const tipe = String(r.tipe_kamar ?? '').trim();
-    if (!tipe || harga[tipe]) continue; // tarif seragam per tipe — cukup baris pertama
-    harga[tipe] = {};
-    for (const { bulan, kolom } of DURASI_TIER) {
-      const total = Number((r as Record<string, unknown>)[kolom] ?? 0);
-      if (total > 0) harga[tipe][bulan] = Math.round(total / bulan);
-    }
-  }
+  const harga = petakanHargaTipe(
+    kamarRes.rows.map((r) => ({
+      tipe: String(r.tipe_kamar ?? '').trim(),
+      harga: Object.fromEntries(DURASI_TARIF.map(({ kolom }) => [kolom, Number(r[kolom] ?? 0)]))
+    }))
+  );
 
   const tenantRes = await turso().execute(
     `SELECT t.no_kamar, t.nama_lengkap, t.email, k.tipe_kamar
@@ -349,7 +336,7 @@ async function fetchInvoiceSewaMasterUncached(): Promise<InvoiceSewaMaster> {
     tipe: String(r.tipe_kamar ?? '').trim()
   }));
 
-  const durasiOptions = DURASI_TIER.map((d) => d.bulan)
+  const durasiOptions = DURASI_TARIF.map((d) => d.bulan)
     .filter((b) => Object.values(harga).some((h) => h[b] > 0))
     .sort((a, b) => a - b);
   return { penghuni, durasiOptions, harga };
