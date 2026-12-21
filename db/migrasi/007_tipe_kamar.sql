@@ -1,3 +1,5 @@
+BEGIN;
+
 CREATE TABLE tipe_kamar (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   nama         TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -11,9 +13,9 @@ CREATE TABLE tipe_kamar (
   fasilitas    TEXT
 );
 
--- Trigger sementara: RAISE hanya valid di dalam trigger. Berhenti jika satu tipe punya harga_bulan berbeda antar kamar.
+-- Trigger pengaman (dibuat lalu dihapus; Turso menolak TEMP TRIGGER): RAISE hanya valid di dalam trigger. Berhenti jika satu tipe punya harga_bulan berbeda antar kamar.
 -- json_extract dengan path rusak dipakai agar pesan error memuat nama tipe (RAISE hanya menerima teks tetap).
-CREATE TEMP TRIGGER cek_harga_tipe_kamar AFTER INSERT ON tipe_kamar
+CREATE TRIGGER cek_harga_tipe_kamar AFTER INSERT ON tipe_kamar
 WHEN (SELECT COUNT(DISTINCT harga_bulan) FROM main.kamar WHERE TRIM(tipe_kamar) = NEW.nama) > 1
 BEGIN
   SELECT json_extract('{}', '$ harga beda antar kamar pada tipe: ' || NEW.nama);
@@ -32,3 +34,5 @@ ALTER TABLE kamar ADD COLUMN tipe_id INTEGER REFERENCES tipe_kamar(id);
 
 UPDATE kamar SET tipe_id = (SELECT id FROM tipe_kamar WHERE nama = TRIM(kamar.tipe_kamar))
 WHERE TRIM(COALESCE(tipe_kamar, '')) != '';
+
+COMMIT;

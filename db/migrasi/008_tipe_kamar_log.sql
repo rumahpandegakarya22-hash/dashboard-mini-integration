@@ -1,3 +1,5 @@
+BEGIN;
+
 CREATE TABLE kamar_harga_log_baru (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   no_kamar    INTEGER,
@@ -40,3 +42,5 @@ BEGIN
   INSERT INTO kamar_harga_log (no_kamar, tipe_id, tipe_kamar, tier, harga_lama, harga_baru)
   SELECT NULL, NEW.id, NEW.nama, '12', OLD.harga_tahun, NEW.harga_tahun WHERE OLD.harga_tahun IS NOT NEW.harga_tahun;
 END;
+
+COMMIT;
