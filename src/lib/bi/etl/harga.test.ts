@@ -8,8 +8,10 @@ import type { KonteksEtl } from './jalankan';
 async function siap() {
   const src = await dbUjiOps();
   const bi = await dbUjiBi();
+  await src.execute("INSERT INTO tipe_kamar (nama, harga_bulan, harga_3bulan) VALUES ('Standar', 1700000, 4500000)");
+  const tid = Number((await src.execute("SELECT id FROM tipe_kamar WHERE nama = 'Standar'")).rows[0].id);
   for (const n of [1, 2]) {
-    await src.execute({ sql: "INSERT INTO kamar (id_kamar, no_kamar, tipe_kamar, harga_bulan, harga_3bulan) VALUES (?, ?, 'Standar', 1700000, 4500000)", args: [`K${n}`, n] });
+    await src.execute({ sql: "INSERT INTO kamar (id_kamar, no_kamar, tipe_kamar, tipe_id, harga_bulan, harga_3bulan) VALUES (?, ?, 'Standar', ?, 1, 1)", args: [`K${n}`, n, tid] });
   }
   const k = (hariIni = '2026-12-17'): KonteksEtl => ({ src, bi, sumberId: 1, locationKey: 1, hariIni, runId: 1 });
   return { src, bi, k };
@@ -56,8 +58,8 @@ test('snapshot hanya menambah baris bila tarif berbeda', async () => {
   const n = await jumlah(bi);
   await muatHarga(k('2026-12-18'));
   assert.equal(await jumlah(bi), n);
-  await src.execute('DROP TRIGGER trg_kamar_harga_log');
-  await src.execute('UPDATE kamar SET harga_bulan = 1800000');
+  await src.execute('DROP TRIGGER trg_tipe_kamar_harga_log');
+  await src.execute("UPDATE tipe_kamar SET harga_bulan = 1800000 WHERE nama = 'Standar'");
   await muatHarga(k('2026-12-20'));
   const r = await seri(bi);
   assert.deepEqual(r.map((x) => [x.valid_from, x.valid_to, Number(x.nominal)]), [['2026-12-17', '2026-12-20', 1700000], ['2026-12-20', null, 1800000]]);

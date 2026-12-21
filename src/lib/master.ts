@@ -42,9 +42,9 @@ interface Room {
  *  Kolom kini eksplisit, jadi findHeader() tidak diperlukan lagi di sini. */
 async function fetchRoomsUncached(): Promise<Room[]> {
   const res = await turso().execute(
-    `SELECT no_kamar, tipe_kamar, harga_bulan, harga_3bulan, harga_6bulan,
-            harga_9bulan, harga_tahun, status
-     FROM kamar ORDER BY no_kamar`
+    `SELECT k.no_kamar, k.tipe_kamar, t.harga_bulan, t.harga_3bulan, t.harga_6bulan,
+            t.harga_9bulan, t.harga_tahun, k.status
+     FROM kamar k JOIN tipe_kamar t ON t.id = k.tipe_id ORDER BY k.no_kamar`
   );
   return res.rows
     .filter((r) => String(r.no_kamar ?? '').trim() !== '')
