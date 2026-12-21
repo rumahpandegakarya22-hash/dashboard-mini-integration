@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CircleAlert, LoaderCircle, Plus, Save, Trash2 } from 'lucide-react';
 
 interface TipeRow {
@@ -54,13 +54,14 @@ export default function KamarHargaPanel() {
   const [draft, setDraft] = useState<Record<number, Record<string, number>>>({});
   const [meta, setMeta] = useState<Record<number, { nama: string; fasilitas: string }>>({});
   const [baru, setBaru] = useState({ nama: '', fasilitas: '', tarif: { ...KOSONG } });
+  const rowsRef = useRef<TipeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
 
   async function load() {
-    setLoading(true);
+    // Reload setelah aksi berjalan diam-diam: spinner hanya untuk muat pertama.
     setError('');
     try {
       const [t, k] = await Promise.all([
@@ -70,16 +71,32 @@ export default function KamarHargaPanel() {
       if (!t.r.ok) throw new Error(t.j.error || 'Gagal memuat tipe kamar.');
       if (!k.r.ok) throw new Error(k.j.error || 'Gagal memuat daftar kamar.');
       const data = (t.j.data as TipeRow[]).slice().sort((a, b) => a.hargaBulan - b.hargaBulan);
+      const kunci = (r: TipeRow) => JSON.stringify({ ...r, jumlahKamar: 0 });
+      const lama = new Map(rowsRef.current.map((r) => [r.id, kunci(r)]));
+      const ids = new Set(data.map((r) => r.id));
+      // Draft/meta dibangun ulang hanya untuk tipe baru atau yang datanya berubah di server.
+      const berubahIds = new Set(data.filter((r) => lama.get(r.id) !== kunci(r)).map((r) => r.id));
+      rowsRef.current = data;
       setRows(data);
       setKamar(k.j.data);
-      const d: Record<number, Record<string, number>> = {};
-      const m: Record<number, { nama: string; fasilitas: string }> = {};
-      for (const r of data) {
-        d[r.id] = Object.fromEntries(TIER.map((x) => [x.kolom, r[x.key] as number]));
-        m[r.id] = { nama: r.nama, fasilitas: r.fasilitas ?? '' };
-      }
-      setDraft(d);
-      setMeta(m);
+      setDraft((d0) => {
+        const d: Record<number, Record<string, number>> = {};
+        for (const r of data) {
+          d[r.id] = berubahIds.has(r.id) || !d0[r.id]
+            ? Object.fromEntries(TIER.map((x) => [x.kolom, r[x.key] as number]))
+            : d0[r.id];
+        }
+        return d;
+      });
+      setMeta((m0) => {
+        const m: Record<number, { nama: string; fasilitas: string }> = {};
+        for (const r of data) {
+          m[r.id] = berubahIds.has(r.id) || !m0[r.id] || !ids.has(r.id)
+            ? { nama: r.nama, fasilitas: r.fasilitas ?? '' }
+            : m0[r.id];
+        }
+        return m;
+      });
     } catch (e: any) {
       setError(e.message || 'Gagal memuat tipe kamar.');
     } finally {

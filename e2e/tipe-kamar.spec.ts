@@ -22,7 +22,7 @@ test('owner bisa buat tipe lalu melihatnya di daftar', async ({ request }) => {
 
 const TARIF = { harga_bulan: 1_500_000, harga_2bulan: 2_900_000, harga_3bulan: 4_300_000, harga_6bulan: 8_400_000, harga_9bulan: 12_300_000, harga_tahun: 16_000_000 };
 
-test('owner mengubah harga tipe dan kamar memakai harga baru', async ({ request }) => {
+test('owner mengubah harga tipe', async ({ request }) => {
   const nama = `Tipe Harga ${Date.now()}`;
   const { id } = await (await request.post(URL_API, { ...hdr('owner'), data: { nama, ...TARIF } })).json();
   try {
@@ -42,8 +42,11 @@ test('owner mengubah harga tipe dan kamar memakai harga baru', async ({ request 
 test('hapus tipe yang masih dipakai menampilkan pesan error', async ({ request }) => {
   const nama = `Tipe Dipakai ${Date.now()}`;
   const { id } = await (await request.post(URL_API, { ...hdr('owner'), data: { nama, ...TARIF } })).json();
-  const kamar = (await (await request.get('/api/ops/admin/kamar-tipe', hdr('owner'))).json()).data[0];
+  let kamar: { noKamar: number; tipeId: number | null } | undefined;
   try {
+    kamar = (await (await request.get('/api/ops/admin/kamar-tipe', hdr('owner'))).json()).data[0];
+    expect(kamar).toBeTruthy();
+    if (!kamar) return;
     const pasang = await request.patch('/api/ops/admin/kamar-tipe', { ...hdr('owner'), data: { noKamar: kamar.noKamar, tipeId: id } });
     expect(pasang.status()).toBe(200);
 
@@ -51,7 +54,7 @@ test('hapus tipe yang masih dipakai menampilkan pesan error', async ({ request }
     expect(hapus.status()).toBe(409);
     expect((await hapus.json()).error).toContain('Tipe masih dipakai oleh');
   } finally {
-    await request.patch('/api/ops/admin/kamar-tipe', { ...hdr('owner'), data: { noKamar: kamar.noKamar, tipeId: kamar.tipeId } });
+    if (kamar) await request.patch('/api/ops/admin/kamar-tipe', { ...hdr('owner'), data: { noKamar: kamar.noKamar, tipeId: kamar.tipeId } });
     await request.delete(`${URL_API}?id=${id}`, hdr('owner'));
   }
 });
