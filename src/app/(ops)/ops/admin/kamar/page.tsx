@@ -32,16 +32,16 @@ export default async function AdminKamarPage() {
         </span>
         <div>
           <h1 style={{ fontSize: '1.375rem' }}>Kelola Harga Kamar</h1>
-          <p className="page-head-sub">Rekening pembayaran dan tarif sewa per tipe &amp; durasi</p>
+          <p className="page-head-sub">Rekening pembayaran, tipe kamar, dan tarif sewa per durasi</p>
         </div>
       </header>
       <section aria-label="Rekening Pembayaran">
         <h2 className="section-title">Rekening Pembayaran</h2>
-        <p className="muted">Rekening tujuan di draft tagihan WhatsApp.</p>
+        <p className="muted" style={{ marginBottom: 12 }}>Rekening tujuan di draft tagihan WhatsApp.</p>
         <RekeningPanel />
       </section>
       <section aria-label="Harga Kamar">
-        <h2 className="section-title">Harga Kamar</h2>
+        <h2 className="section-title">Tipe &amp; Harga Kamar</h2>
         {/* Editor tarif = form, jadi ditahan di kolom nyaman-baca. */}
         <div className="form-col">
           <KamarHargaPanel />

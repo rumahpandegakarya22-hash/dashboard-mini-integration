@@ -1,7 +1,7 @@
 import type { Client, InStatement } from '@libsql/client';
 import type { KonteksEtl } from './jalankan';
 
-/* Satuan `nominal` = total paket, sama dengan kolom kamar.harga_* (lib/master.ts membagi dengan
+/* Satuan `nominal` = total paket, sama dengan kolom tipe_kamar.harga_* (lib/master.ts membagi dengan
    jumlah bulan untuk mendapat tarif per bulan). Dua sumber rekonstruksi bersatuan per bulan,
    jadi dikali jumlah bulannya: invoice_sewa.harga_sewa (total_sewa = harga_sewa × bulan,
    lib/invoice/edit.ts) dan booking.harga_disepakati (dibanding harga_bulan, handlers/penghuni-baru.ts). */
@@ -120,10 +120,9 @@ async function snapshot(k: KonteksEtl): Promise<number> {
     sql: 'SELECT tipe_kamar, tier, nominal FROM harga_kamar_riwayat WHERE location_key = ? AND valid_from <= ? ORDER BY valid_from, id', args: [k.locationKey, k.hariIni]
   })).rows) terakhir.set(`${r.tipe_kamar}|${r.tier}`, Number(r.nominal));
 
-  const kamar = (await k.src.execute(`SELECT tipe_kamar, ${TIER_KOLOM.map(([, c]) => c).join(', ')} FROM kamar
-    WHERE tipe_kamar IS NOT NULL AND TRIM(tipe_kamar) != '' ORDER BY no_kamar`)).rows;
+  const tipeRows = (await k.src.execute(`SELECT nama AS tipe_kamar, ${TIER_KOLOM.map(([, c]) => c).join(', ')} FROM tipe_kamar ORDER BY id`)).rows;
   const tarif = new Map<string, Record<string, unknown>>();
-  for (const r of kamar) if (!tarif.has(String(r.tipe_kamar).trim())) tarif.set(String(r.tipe_kamar).trim(), r);
+  for (const r of tipeRows) tarif.set(String(r.tipe_kamar).trim(), r);
 
   const stmts: InStatement[] = [];
   for (const [tipe, r] of tarif) {

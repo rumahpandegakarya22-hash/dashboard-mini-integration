@@ -1,4 +1,5 @@
 import { normalizePhone, normalizeRoomId, parseDateISO, parseRupiah, required } from '../../core/validate';
+import type { Client } from '@libsql/client';
 import { turso } from '../../core/turso';
 import { getTenantByLabel, getInvoiceSewaMaster, getListrikByKamar } from '../../master';
 import type { PreviewHandler } from '../types';
@@ -48,6 +49,16 @@ async function noInvUnik(kode: 'TDU' | 'DPU', noKamar: string, tanggalPeriode: s
   return `${base}-${Math.max(1, ...urut) + 1}`;
 }
 
+/** Harga bulanan kamar dibaca dari tipe_kamar (lewat kamar.tipe_id); null bila kamar tidak ada / belum bertipe. */
+export async function bacaHargaKamar(db: Client, noKamar: number | string): Promise<{ tipe: string; hargaBulan: number } | null> {
+  const r = await db.execute({
+    sql: 'SELECT k.tipe_kamar, t.harga_bulan FROM kamar k JOIN tipe_kamar t ON t.id = k.tipe_id WHERE k.no_kamar = ?',
+    args: [noKamar]
+  });
+  if (r.rows.length === 0) return null;
+  return { tipe: String(r.rows[0].tipe_kamar ?? ''), hargaBulan: Number(r.rows[0].harga_bulan ?? 0) };
+}
+
 /** DP: calon penghuni belum ada di active_tenant, jadi data diri diisi manual. */
 async function previewDpManual(values: Record<string, unknown>, tanggalBayar: string, pajak: number, diskon: number) {
   const nama = required(values.namaDp, 'Nama').trim();
@@ -57,11 +68,11 @@ async function previewDpManual(values: Record<string, unknown>, tanggalBayar: st
   const noKamar = normalizeRoomId(required(values.kamarDp, 'Nomor Kamar'));
   const tglMasuk = parseDateISO(String(values.tglMasukDp ?? ''));
 
-  const k = await turso().execute({ sql: 'SELECT tipe_kamar, harga_bulan FROM kamar WHERE no_kamar = ?', args: [noKamar] });
-  if (k.rows.length === 0) throw new Error(`Kamar ${noKamar} tidak ditemukan.`);
-  const tipe = String(k.rows[0].tipe_kamar ?? '');
-  const hargaKamar = Number(k.rows[0].harga_bulan ?? 0);
-  if (!hargaKamar) throw new Error(`Harga kamar ${noKamar} kosong di tabel kamar.`);
+  const k = await bacaHargaKamar(turso(), noKamar);
+  if (!k) throw new Error(`Kamar ${noKamar} tidak ditemukan.`);
+  const tipe = k.tipe;
+  const hargaKamar = k.hargaBulan;
+  if (!hargaKamar) throw new Error(`Harga kamar ${noKamar} kosong di tipe kamar.`);
 
   const dp = Math.round(hargaKamar / 2);
   const subtotal = dp;
