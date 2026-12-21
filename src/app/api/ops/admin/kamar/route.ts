@@ -3,7 +3,7 @@ import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { redis, nsKey } from '@/lib/core/redis';
 import { validasiTarif } from '@/lib/tipe-kamar/susun';
-import { listTipe, ubahTipe } from '@/lib/tipe-kamar/db';
+import { listTipe, ubahTarifTipe } from '@/lib/tipe-kamar/db';
 import { writeAudit } from '@/lib/core/audit';
 
 /**
@@ -76,17 +76,7 @@ export async function PATCH(req: NextRequest) {
   const lama = sebelum.rows[0];
   const nama = String(lama.nama);
 
-  const hasil = await ubahTipe(db, tipeId, {
-    nama,
-    hargaBulan: nilai.harga_bulan,
-    harga2bulan: nilai.harga_2bulan,
-    harga3bulan: nilai.harga_3bulan,
-    harga6bulan: nilai.harga_6bulan,
-    harga9bulan: nilai.harga_9bulan,
-    hargaTahun: nilai.harga_tahun,
-    luasM2: lama.luas_m2 == null ? null : Number(lama.luas_m2),
-    fasilitas: lama.fasilitas == null ? null : String(lama.fasilitas)
-  });
+  const hasil = await ubahTarifTipe(db, tipeId, nilai);
   if (!hasil.ok) return NextResponse.json({ error: hasil.error }, { status: 400 });
 
   // Master di-cache 5 menit — tanpa dibersihkan, harga baru tidak langsung

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { CircleAlert, LoaderCircle, Plus, Save, Trash2 } from 'lucide-react';
+import Bagian from '@/components/Bagian';
 
 interface TipeRow {
   id: number;
@@ -15,12 +16,43 @@ interface TipeRow {
   harga6bulan: number;
   harga9bulan: number;
   hargaTahun: number;
+  ukuran: string;
+  kasur: string;
+  spesifikasi: string[];
+  catatan: string | null;
 }
 
-interface KamarRow {
-  noKamar: number;
-  tipeId: number | null;
+/** Field teks tipe (di luar tarif), sebagai string form. Spesifikasi dipisah koma. */
+interface MetaForm {
+  nama: string;
+  fasilitas: string;
+  ukuran: string;
+  kasur: string;
+  spesifikasi: string;
+  catatan: string;
 }
+
+const metaKosong: MetaForm = {
+  nama: '', fasilitas: '', ukuran: '', kasur: '', spesifikasi: '', catatan: ''
+};
+
+const metaDariRow = (r: TipeRow): MetaForm => ({
+  nama: r.nama,
+  fasilitas: r.fasilitas ?? '',
+  ukuran: r.ukuran,
+  kasur: r.kasur,
+  spesifikasi: r.spesifikasi.join(', '),
+  catatan: r.catatan ?? ''
+});
+
+const bodyMeta = (m: MetaForm) => ({
+  nama: m.nama,
+  fasilitas: m.fasilitas,
+  ukuran: m.ukuran,
+  kasur: m.kasur,
+  spesifikasi: m.spesifikasi,
+  catatan: m.catatan
+});
 
 /** Kolom DB ← field form. Urutan = urutan tampil. */
 const TIER: { key: keyof TipeRow; kolom: string; label: string; bulan: number }[] = [
@@ -31,6 +63,63 @@ const TIER: { key: keyof TipeRow; kolom: string; label: string; bulan: number }[
   { key: 'harga9bulan', kolom: 'harga_9bulan', label: '9 bulan', bulan: 9 },
   { key: 'hargaTahun', kolom: 'harga_tahun', label: '12 bulan', bulan: 12 }
 ];
+
+const kolomForm = { display: 'flex', flexDirection: 'column', gap: 4 } as const;
+/** Detail kamar, satu field per baris. Label dan urutan mengikuti form Kamar & Harga di landing. */
+function FieldDetail({ m, ubah, tipe }: { m: MetaForm; ubah: (k: keyof MetaForm, v: string) => void; tipe: string }) {
+  return (
+    <>
+      <label style={kolomForm}>
+        <span className="muted">Nama tipe</span>
+        <input type="text" value={m.nama} onChange={(e) => ubah('nama', e.target.value)} aria-label={`Nama tipe ${tipe}`} />
+      </label>
+      <label style={kolomForm}>
+        <span className="muted">Fasilitas</span>
+        <input type="text" value={m.fasilitas} onChange={(e) => ubah('fasilitas', e.target.value)} aria-label={`Fasilitas tipe ${tipe}`} />
+      </label>
+      <label style={kolomForm}>
+        <span className="muted">Ukuran (contoh: 3 x 4 m)</span>
+        <input type="text" value={m.ukuran} onChange={(e) => ubah('ukuran', e.target.value)} aria-label={`Ukuran ${tipe}`} />
+      </label>
+      <label style={kolomForm}>
+        <span className="muted">Kasur (contoh: Kasur queen 160x200)</span>
+        <input type="text" value={m.kasur} onChange={(e) => ubah('kasur', e.target.value)} aria-label={`Kasur ${tipe}`} />
+      </label>
+      <label style={kolomForm}>
+        <span className="muted">Spesifikasi (pisah pakai koma)</span>
+        <textarea rows={2} value={m.spesifikasi} onChange={(e) => ubah('spesifikasi', e.target.value)} aria-label={`Spesifikasi ${tipe}`} />
+      </label>
+      <label style={kolomForm}>
+        <span className="muted">Catatan (opsional)</span>
+        <input type="text" value={m.catatan} onChange={(e) => ubah('catatan', e.target.value)} aria-label={`Catatan ${tipe}`} />
+      </label>
+    </>
+  );
+}
+
+/** Tarif per durasi, satu field per baris. */
+function FieldTarif({ nilai, ubah, tipe, perBulan }: { nilai: Record<string, number>; ubah: (kolom: string, v: string) => void; tipe: string; perBulan: boolean }) {
+  return (
+    <>
+      {TIER.map((t) => {
+        const total = nilai[t.kolom] ?? 0;
+        return (
+          <label key={t.kolom} style={kolomForm}>
+            <span className="muted">{t.label}</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={total ? total.toLocaleString('id-ID') : ''}
+              onChange={(e) => ubah(t.kolom, e.target.value)}
+              aria-label={`Harga ${t.label} tipe ${tipe}`}
+            />
+            {perBulan && <small className="muted">{total > 0 ? `${rp(Math.round(total / t.bulan))}/bln` : '—'}</small>}
+          </label>
+        );
+      })}
+    </>
+  );
+}
 
 const rp = (n: number) => 'Rp' + (Number.isFinite(n) ? n : 0).toLocaleString('id-ID');
 const angka = (v: string) => Math.round(Number(String(v).replace(/[^0-9]/g, ''))) || 0;
@@ -50,26 +139,27 @@ async function kirim(url: string, method: string, body?: unknown) {
 
 export default function KamarHargaPanel() {
   const [rows, setRows] = useState<TipeRow[]>([]);
-  const [kamar, setKamar] = useState<KamarRow[]>([]);
   const [draft, setDraft] = useState<Record<number, Record<string, number>>>({});
-  const [meta, setMeta] = useState<Record<number, { nama: string; fasilitas: string }>>({});
-  const [baru, setBaru] = useState({ nama: '', fasilitas: '', tarif: { ...KOSONG } });
+  const [meta, setMeta] = useState<Record<number, MetaForm>>({});
+  const [baru, setBaru] = useState<{ meta: MetaForm; tarif: Record<string, number> }>({
+    meta: { ...metaKosong },
+    tarif: { ...KOSONG }
+  });
   const rowsRef = useRef<TipeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const [terbuka, setTerbuka] = useState<Record<string, boolean>>({});
+  const buka = (k: string) => !!terbuka[k];
+  const ganti = (k: string) => setTerbuka((t) => ({ ...t, [k]: !t[k] }));
 
   async function load() {
     // Reload setelah aksi berjalan diam-diam: spinner hanya untuk muat pertama.
     setError('');
     try {
-      const [t, k] = await Promise.all([
-        fetch('/api/ops/admin/tipe-kamar').then((r) => r.json().then((j) => ({ r, j }))),
-        fetch('/api/ops/admin/kamar-tipe').then((r) => r.json().then((j) => ({ r, j })))
-      ]);
+      const t = await fetch('/api/ops/admin/tipe-kamar').then((r) => r.json().then((j) => ({ r, j })));
       if (!t.r.ok) throw new Error(t.j.error || 'Gagal memuat tipe kamar.');
-      if (!k.r.ok) throw new Error(k.j.error || 'Gagal memuat daftar kamar.');
       const data = (t.j.data as TipeRow[]).slice().sort((a, b) => a.hargaBulan - b.hargaBulan);
       const kunci = (r: TipeRow) => JSON.stringify({ ...r, jumlahKamar: 0 });
       const lama = new Map(rowsRef.current.map((r) => [r.id, kunci(r)]));
@@ -78,7 +168,6 @@ export default function KamarHargaPanel() {
       const berubahIds = new Set(data.filter((r) => lama.get(r.id) !== kunci(r)).map((r) => r.id));
       rowsRef.current = data;
       setRows(data);
-      setKamar(k.j.data);
       setDraft((d0) => {
         const d: Record<number, Record<string, number>> = {};
         for (const r of data) {
@@ -89,10 +178,10 @@ export default function KamarHargaPanel() {
         return d;
       });
       setMeta((m0) => {
-        const m: Record<number, { nama: string; fasilitas: string }> = {};
+        const m: Record<number, MetaForm> = {};
         for (const r of data) {
           m[r.id] = berubahIds.has(r.id) || !m0[r.id] || !ids.has(r.id)
-            ? { nama: r.nama, fasilitas: r.fasilitas ?? '' }
+            ? metaDariRow(r)
             : m0[r.id];
         }
         return m;
@@ -121,7 +210,9 @@ export default function KamarHargaPanel() {
 
   function metaBerubah(r: TipeRow): boolean {
     const m = meta[r.id];
-    return !!m && (m.nama !== r.nama || m.fasilitas !== (r.fasilitas ?? ''));
+    if (!m) return false;
+    const asli = metaDariRow(r);
+    return (Object.keys(asli) as (keyof MetaForm)[]).some((k) => m[k] !== asli[k]);
   }
 
   async function jalankan(kunci: string, fn: () => Promise<string>) {
@@ -150,8 +241,7 @@ export default function KamarHargaPanel() {
       const tarif = Object.fromEntries(TIER.map((t) => [t.kolom, r[t.key] as number]));
       await kirim('/api/ops/admin/tipe-kamar', 'PATCH', {
         id: r.id,
-        nama: m.nama,
-        fasilitas: m.fasilitas,
+        ...bodyMeta(m),
         luas_m2: r.luasM2,
         ...tarif
       });
@@ -167,29 +257,12 @@ export default function KamarHargaPanel() {
   const tambah = () =>
     jalankan('tambah', async () => {
       await kirim('/api/ops/admin/tipe-kamar', 'POST', {
-        nama: baru.nama,
-        fasilitas: baru.fasilitas,
+        ...bodyMeta(baru.meta),
         ...baru.tarif
       });
-      setBaru({ nama: '', fasilitas: '', tarif: { ...KOSONG } });
-      return `Tipe ${baru.nama} ditambahkan.`;
+      setBaru({ meta: { ...metaKosong }, tarif: { ...KOSONG } });
+      return `Tipe ${baru.meta.nama} ditambahkan.`;
     });
-
-  async function pilihTipe(noKamar: number, nilai: string) {
-    const tipeId = nilai === '' ? null : Number(nilai);
-    setBusy(`kamar-${noKamar}`);
-    setError('');
-    setOk('');
-    try {
-      await kirim('/api/ops/admin/kamar-tipe', 'PATCH', { noKamar, tipeId });
-      setOk(`Kamar ${noKamar} diatur ke ${tipeId === null ? 'tanpa tipe' : rows.find((r) => r.id === tipeId)?.nama}.`);
-      await load();
-    } catch (e: any) {
-      setError(e.message || 'Gagal menyimpan.');
-    } finally {
-      setBusy(null);
-    }
-  }
 
   if (loading) {
     return (
@@ -220,7 +293,7 @@ export default function KamarHargaPanel() {
 
       {rows.map((r) => {
         const d = draft[r.id] ?? {};
-        const m = meta[r.id] ?? { nama: r.nama, fasilitas: r.fasilitas ?? '' };
+        const m = meta[r.id] ?? metaDariRow(r);
         const dpBaru = Math.round((d.harga_bulan ?? 0) / 2);
         const dpLama = Math.round(r.hargaBulan / 2);
         const dirty = berubah(r);
@@ -236,136 +309,62 @@ export default function KamarHargaPanel() {
               </div>
             </div>
 
-            <div className="module-grid" style={{ marginTop: 12 }}>
-              {TIER.map((t) => {
-                const total = d[t.kolom] ?? 0;
-                return (
-                  <label key={t.kolom} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <span className="muted">{t.label}</span>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={total ? total.toLocaleString('id-ID') : ''}
-                      onChange={(e) => ubah(r.id, t.kolom, e.target.value)}
-                      aria-label={`Harga ${t.label} tipe ${r.nama}`}
-                    />
-                    <small className="muted">
-                      {total > 0 ? `${rp(Math.round(total / t.bulan))}/bln` : '—'}
-                    </small>
-                  </label>
-                );
-              })}
-            </div>
+            <Bagian judul="Detail kamar" buka={buka(`detail-${r.id}`)} ganti={() => ganti(`detail-${r.id}`)}>
+              <FieldDetail
+                m={m}
+                tipe={r.nama}
+                ubah={(k, v) => setMeta((x) => ({ ...x, [r.id]: { ...m, [k]: v } }))}
+              />
+              <div className="btn-row">
+                <button className="btn" disabled={!metaBerubah(r) || busy === `meta-${r.id}`} onClick={() => simpanMeta(r)}>
+                  {busy === `meta-${r.id}` ? <LoaderCircle size={16} className="spin" aria-hidden /> : <Save size={16} aria-hidden />}
+                  Simpan detail tipe
+                </button>
+                <button
+                  className="btn-plain"
+                  disabled={busy === `hapus-${r.id}`}
+                  onClick={() => window.confirm(`Hapus tipe ${r.nama}?`) && hapus(r)}
+                >
+                  <Trash2 size={16} aria-hidden /> Hapus tipe
+                </button>
+              </div>
+            </Bagian>
 
-            <div className="btn-row" style={{ marginTop: 12 }}>
-              <button className="btn" disabled={!dirty || busy === `harga-${r.id}`} onClick={() => simpan(r)}>
-                {busy === `harga-${r.id}` ? <LoaderCircle size={16} className="spin" aria-hidden /> : <Save size={16} aria-hidden />}
-                {busy === `harga-${r.id}` ? 'Menyimpan…' : dirty ? 'Simpan harga' : 'Belum ada perubahan'}
-              </button>
-            </div>
-
-            <div className="module-grid" style={{ marginTop: 16 }}>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span className="muted">Nama tipe</span>
-                <input
-                  type="text"
-                  value={m.nama}
-                  onChange={(e) => setMeta((x) => ({ ...x, [r.id]: { ...m, nama: e.target.value } }))}
-                  aria-label={`Nama tipe ${r.nama}`}
-                />
-              </label>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span className="muted">Fasilitas</span>
-                <input
-                  type="text"
-                  value={m.fasilitas}
-                  onChange={(e) => setMeta((x) => ({ ...x, [r.id]: { ...m, fasilitas: e.target.value } }))}
-                  aria-label={`Fasilitas tipe ${r.nama}`}
-                />
-              </label>
-            </div>
-            <div className="btn-row" style={{ marginTop: 12 }}>
-              <button className="btn" disabled={!metaBerubah(r) || busy === `meta-${r.id}`} onClick={() => simpanMeta(r)}>
-                {busy === `meta-${r.id}` ? <LoaderCircle size={16} className="spin" aria-hidden /> : <Save size={16} aria-hidden />}
-                Simpan nama &amp; fasilitas
-              </button>
-              <button
-                className="btn-plain"
-                disabled={busy === `hapus-${r.id}`}
-                onClick={() => window.confirm(`Hapus tipe ${r.nama}?`) && hapus(r)}
-              >
-                <Trash2 size={16} aria-hidden /> Hapus tipe
-              </button>
-            </div>
+            <Bagian judul="Harga" buka={buka(`harga-${r.id}`)} ganti={() => ganti(`harga-${r.id}`)}>
+              <FieldTarif nilai={d} ubah={(kolom, v) => ubah(r.id, kolom, v)} tipe={r.nama} perBulan />
+              <div className="btn-row">
+                <button className="btn" disabled={!dirty || busy === `harga-${r.id}`} onClick={() => simpan(r)}>
+                  {busy === `harga-${r.id}` ? <LoaderCircle size={16} className="spin" aria-hidden /> : <Save size={16} aria-hidden />}
+                  {busy === `harga-${r.id}` ? 'Menyimpan…' : dirty ? 'Simpan harga' : 'Belum ada perubahan'}
+                </button>
+              </div>
+            </Bagian>
           </section>
         );
       })}
 
       <section className="card" style={{ marginTop: 14 }}>
         <h2 style={{ fontSize: '1.0625rem' }}>Tambah tipe baru</h2>
-        <div className="module-grid" style={{ marginTop: 12 }}>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted">Nama tipe</span>
-            <input
-              type="text"
-              value={baru.nama}
-              onChange={(e) => setBaru((b) => ({ ...b, nama: e.target.value }))}
-              aria-label="Nama tipe baru"
-            />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted">Fasilitas</span>
-            <input
-              type="text"
-              value={baru.fasilitas}
-              onChange={(e) => setBaru((b) => ({ ...b, fasilitas: e.target.value }))}
-              aria-label="Fasilitas tipe baru"
-            />
-          </label>
-          {TIER.map((t) => (
-            <label key={t.kolom} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="muted">{t.label}</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={baru.tarif[t.kolom] ? baru.tarif[t.kolom].toLocaleString('id-ID') : ''}
-                onChange={(e) =>
-                  setBaru((b) => ({ ...b, tarif: { ...b.tarif, [t.kolom]: angka(e.target.value) } }))
-                }
-                aria-label={`Harga ${t.label} tipe baru`}
-              />
-            </label>
-          ))}
-        </div>
+        <Bagian judul="Detail kamar" buka={buka('detail-baru')} ganti={() => ganti('detail-baru')}>
+          <FieldDetail
+            m={baru.meta}
+            tipe="baru"
+            ubah={(k, v) => setBaru((b) => ({ ...b, meta: { ...b.meta, [k]: v } }))}
+          />
+        </Bagian>
+        <Bagian judul="Harga" buka={buka('harga-baru')} ganti={() => ganti('harga-baru')}>
+          <FieldTarif
+            nilai={baru.tarif}
+            ubah={(kolom, v) => setBaru((b) => ({ ...b, tarif: { ...b.tarif, [kolom]: angka(v) } }))}
+            tipe="baru"
+            perBulan={false}
+          />
+        </Bagian>
         <div className="btn-row" style={{ marginTop: 12 }}>
           <button className="btn" disabled={busy === 'tambah'} onClick={tambah}>
             {busy === 'tambah' ? <LoaderCircle size={16} className="spin" aria-hidden /> : <Plus size={16} aria-hidden />}
             Tambah tipe
           </button>
-        </div>
-      </section>
-
-      <section className="card" style={{ marginTop: 14 }}>
-        <h2 style={{ fontSize: '1.0625rem' }}>Tipe tiap kamar</h2>
-        <div className="module-grid" style={{ marginTop: 12 }}>
-          {kamar.map((k) => (
-            <label key={k.noKamar} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="muted">Kamar {k.noKamar}</span>
-              <select
-                value={k.tipeId ?? ''}
-                disabled={busy === `kamar-${k.noKamar}`}
-                onChange={(e) => pilihTipe(k.noKamar, e.target.value)}
-                aria-label={`Tipe kamar ${k.noKamar}`}
-              >
-                <option value="">— Tanpa tipe —</option>
-                {rows.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.nama}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
         </div>
       </section>
     </>

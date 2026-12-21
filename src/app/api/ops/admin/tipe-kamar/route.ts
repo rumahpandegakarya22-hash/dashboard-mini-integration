@@ -3,7 +3,7 @@ import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { redis, nsKey } from '@/lib/core/redis';
 import { writeAudit } from '@/lib/core/audit';
-import { normalisasiNamaTipe, validasiTarif } from '@/lib/tipe-kamar/susun';
+import { normalisasiNamaTipe, parseSpesifikasi, validasiTarif } from '@/lib/tipe-kamar/susun';
 import { buatTipe, hapusTipe, listTipe, ubahTipe, type InputTipe } from '@/lib/tipe-kamar/db';
 
 /** Kelola tipe kamar (Owner): daftar, buat, ubah, hapus. Body tarif memakai kunci snake_case seperti route kamar. */
@@ -59,7 +59,11 @@ function susunInput(body: Record<string, unknown>): { ok: true; input: InputTipe
       harga9bulan: n.harga_9bulan,
       hargaTahun: n.harga_tahun,
       luasM2: luas,
-      fasilitas: body.fasilitas == null ? null : String(body.fasilitas)
+      fasilitas: body.fasilitas == null ? null : String(body.fasilitas),
+      ukuran: String(body.ukuran ?? ''),
+      kasur: String(body.kasur ?? ''),
+      spesifikasi: parseSpesifikasi(body.spesifikasi),
+      catatan: body.catatan == null ? null : String(body.catatan)
     }
   };
 }

@@ -43,3 +43,33 @@ export function petakanHargaTipe(
   }
   return hasil;
 }
+
+/** Dipisah koma (dari input teks) atau array. Kosong = daftar kosong. */
+export function parseSpesifikasi(v: unknown): string[] {
+  if (Array.isArray(v)) return v.map((s) => String(s).trim()).filter(Boolean);
+  return String(v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+/** Aturan sama dengan form landing: ukuran dan kasur wajib. */
+export function validasiDetail(d: { ukuran: string; kasur: string }): { ok: true } | { ok: false; error: string } {
+  if (!d.ukuran.trim()) return { ok: false, error: 'Ukuran wajib diisi.' };
+  if (!d.kasur.trim()) return { ok: false, error: 'Kasur wajib diisi.' };
+  return { ok: true };
+}
+
+/** [1,2,3,5,7,8] -> "1–3, 5, 7–8". Urutan input tidak berpengaruh. */
+export function ringkasRentang(nomor: number[]): string {
+  const urut = [...new Set(nomor)].sort((a, b) => a - b);
+  const bagian: string[] = [];
+  let awal: number | null = null;
+  let akhir = 0;
+  for (const n of [...urut, Infinity]) {
+    if (awal !== null && n === akhir + 1) {
+      akhir = n;
+      continue;
+    }
+    if (awal !== null) bagian.push(awal === akhir ? String(awal) : `${awal}–${akhir}`);
+    awal = akhir = n;
+  }
+  return bagian.join(', ');
+}

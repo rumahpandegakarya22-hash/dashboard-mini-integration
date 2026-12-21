@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalisasiNamaTipe, validasiTarif, petakanHargaTipe, DURASI_TARIF } from './susun';
+import { normalisasiNamaTipe, validasiTarif, petakanHargaTipe, ringkasRentang, DURASI_TARIF } from './susun';
 
 const lengkap = {
   harga_bulan: 1_000_000,
@@ -59,4 +59,11 @@ test('kamar tanpa tipe_id tidak ikut daftar tarif', () => {
   assert.deepEqual(Object.keys(harga), ['Eco']);
   assert.equal(harga.Eco[9], undefined);
   assert.equal(harga.Eco[6], Math.round(5_500_000 / 6));
+});
+
+test('ringkasRentang menggabungkan nomor berurutan', () => {
+  assert.equal(ringkasRentang([1, 2, 3, 5, 7, 8]), '1–3, 5, 7–8');
+  assert.equal(ringkasRentang([8, 2, 1, 2, 3]), '1–3, 8');
+  assert.equal(ringkasRentang([4]), '4');
+  assert.equal(ringkasRentang([]), '');
 });

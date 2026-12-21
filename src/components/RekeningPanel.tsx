@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { barisRekening, validasiRekening, type Rekening } from '@/lib/pengingat/rekening';
 import { fmtWaktu } from '@/lib/format-tanggal';
+import Bagian from '@/components/Bagian';
 
 const KOSONG: Rekening = { bank: '', nomor: '', atasNama: '' };
 const KOLOM: { kunci: keyof Rekening; label: string; angka?: true }[] = [
@@ -22,6 +23,7 @@ export default function RekeningPanel() {
   const [data, setData] = useState<Data | null>(null);
   const [isian, setIsian] = useState<Rekening>(KOSONG);
   const [menyimpan, setMenyimpan] = useState(false);
+  const [buka, setBuka] = useState(false);
   const [pesan, setPesan] = useState<{ jenis: 'error' | 'info'; teks: string } | null>(null);
 
   const gagal = (e: unknown, cadangan: string) => setPesan({ jenis: 'error', teks: e instanceof Error ? e.message : cadangan });
@@ -61,7 +63,7 @@ export default function RekeningPanel() {
   const berubah = KOLOM.some((k) => isian[k.kunci] !== (data?.rekening?.[k.kunci] ?? ''));
 
   return (
-    <div className="form-col" style={{ maxWidth: 480 }}>
+    <div className="form-col">
       {pesan && (
         <div className={`banner ${pesan.jenis}`} role={pesan.jenis === 'error' ? 'alert' : 'status'}>
           <span>{pesan.teks}</span>
@@ -76,31 +78,33 @@ export default function RekeningPanel() {
 
       {data && (
         <form className="card" onSubmit={simpan}>
-          {!data.rekening && (
-            <div className="banner warn" role="status" style={{ marginTop: 0, marginBottom: 12 }}>
-              <span>Rekening belum diatur. Tombol WhatsApp di beranda nonaktif sampai diisi.</span>
-            </div>
-          )}
-          {KOLOM.map((k) => (
-            <div className="field" key={k.kunci}>
-              <label htmlFor={`rek-${k.kunci}`}>{k.label}</label>
-              <input
-                id={`rek-${k.kunci}`}
-                type="text"
-                inputMode={k.angka ? 'numeric' : 'text'}
-                maxLength={80}
-                required
-                value={isian[k.kunci]}
-                onChange={(e) => setIsian((s) => ({ ...s, [k.kunci]: e.target.value }))}
-              />
-            </div>
-          ))}
-          <button type="submit" className="btn" disabled={menyimpan || !berubah}>
-            {menyimpan ? 'Menyimpan…' : 'Simpan'}
-          </button>
-          {data.olehSiapa && (
-            <p className="help">Terakhir diubah oleh {data.olehSiapa}, {fmtWaktu(data.kapan)} WIB.</p>
-          )}
+          <Bagian rapat judul={data.rekening ? 'Rekening' : 'Rekening · belum diatur'} buka={buka} ganti={() => setBuka((b) => !b)}>
+            {!data.rekening && (
+              <div className="banner warn" role="status" style={{ marginTop: 0, marginBottom: 12 }}>
+                <span>Rekening belum diatur. Tombol WhatsApp di beranda nonaktif sampai diisi.</span>
+              </div>
+            )}
+            {KOLOM.map((k) => (
+              <div className="field" key={k.kunci}>
+                <label htmlFor={`rek-${k.kunci}`}>{k.label}</label>
+                <input
+                  id={`rek-${k.kunci}`}
+                  type="text"
+                  inputMode={k.angka ? 'numeric' : 'text'}
+                  maxLength={80}
+                  required
+                  value={isian[k.kunci]}
+                  onChange={(e) => setIsian((s) => ({ ...s, [k.kunci]: e.target.value }))}
+                />
+              </div>
+            ))}
+            <button type="submit" className="btn" disabled={menyimpan || !berubah}>
+              {menyimpan ? 'Menyimpan…' : 'Simpan'}
+            </button>
+            {data.olehSiapa && (
+              <p className="help">Terakhir diubah oleh {data.olehSiapa}, {fmtWaktu(data.kapan)} WIB.</p>
+            )}
+          </Bagian>
         </form>
       )}
     </div>

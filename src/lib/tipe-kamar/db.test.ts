@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createClient } from '@libsql/client';
-import { buatTipe, hapusTipe, listTipe, ubahTipe } from './db';
+import { aturTipeKamar, buatTipe, hapusTipe, listTipe, ubahTarifTipe, ubahTipe } from './db';
 
 const tarif = {
   nama: 'Tipe A',
@@ -14,12 +14,16 @@ const tarif = {
   hargaTahun: 10000000,
   luasM2: 12,
   fasilitas: 'AC',
+  ukuran: '3 x 4 m',
+  kasur: 'Kasur queen 160x200',
+  spesifikasi: ['AC', 'Kamar mandi dalam'],
+  catatan: null,
 };
 
 async function siapkan() {
   const db = createClient({ url: ':memory:' });
   await db.executeMultiple(fs.readFileSync('db/baseline.sql', 'utf8'));
-  for (const f of ['006_kamar_harga_log.sql', '007_tipe_kamar.sql', '008_tipe_kamar_log.sql']) {
+  for (const f of ['006_kamar_harga_log.sql', '007_tipe_kamar.sql', '008_tipe_kamar_log.sql', '009_tipe_kamar_detail.sql']) {
     await db.executeMultiple(fs.readFileSync(`db/migrasi/${f}`, 'utf8'));
   }
   return db;
@@ -135,4 +139,60 @@ test('nama lama basi (rename bersamaan) tetap menyelaraskan kamar', async () => 
   const t = (await db.execute('SELECT nama FROM tipe_kamar')).rows[0].nama;
   const k = (await db.execute('SELECT tipe_kamar FROM kamar')).rows[0].tipe_kamar;
   assert.equal(k, t);
+});
+
+test('detail tipe: simpan dan baca ulang, validasi ukuran/kasur', async () => {
+  const db = await siapkan();
+  const r = await buatTipe(db, { ...tarif, catatan: ' dekat tangga ' });
+  assert.ok(r.ok);
+  const [t] = await listTipe(db);
+  assert.equal(t.ukuran, '3 x 4 m');
+  assert.deepEqual(t.spesifikasi, ['AC', 'Kamar mandi dalam']);
+  assert.equal(t.catatan, 'dekat tangga');
+
+  assert.deepEqual(await buatTipe(db, { ...tarif, nama: 'X', kasur: '' }), { ok: false, error: 'Kasur wajib diisi.' });
+  assert.deepEqual(await buatTipe(db, { ...tarif, nama: 'X', ukuran: ' ' }), { ok: false, error: 'Ukuran wajib diisi.' });
+});
+
+test('ubahTarifTipe: tipe lama tanpa detail tetap bisa ganti tarif, detail tidak berubah', async () => {
+  const db = await siapkan();
+  await db.execute({
+    sql: 'INSERT INTO tipe_kamar (nama, harga_bulan, harga_2bulan, harga_3bulan, harga_6bulan, harga_9bulan, harga_tahun) VALUES (?, 1, 2, 3, 4, 5, 6)',
+    args: ['Lama'],
+  });
+  const [lama] = await listTipe(db);
+  const hasil = await ubahTarifTipe(db, lama.id, {
+    harga_bulan: 900000, harga_2bulan: 1700000, harga_3bulan: 2500000, harga_6bulan: 4800000, harga_9bulan: 7000000, harga_tahun: 9000000,
+  });
+  assert.deepEqual(hasil, { ok: true, kamarTerdampak: 0 });
+  const [baru] = await listTipe(db);
+  assert.equal(baru.hargaBulan, 900000);
+  assert.equal(baru.ukuran, '');
+  assert.equal((await ubahTarifTipe(db, 9999, { harga_bulan: 1, harga_2bulan: 1, harga_3bulan: 1, harga_6bulan: 1, harga_9bulan: 1, harga_tahun: 1 })).ok, false);
+});
+
+test('aturTipeKamar: simpan massal, nama ikut tipe, semua-atau-tidak-sama-sekali', async () => {
+  const db = await siapkan();
+  const a = await buatTipe(db, tarif);
+  const b = await buatTipe(db, { ...tarif, nama: 'Tipe B' });
+  assert.ok(a.ok && b.ok);
+  if (!a.ok || !b.ok) return;
+  for (const no of [1, 2, 3]) await tambahKamar(db, no, null, null);
+
+  const hasil = await aturTipeKamar(db, [
+    { noKamar: 1, tipeId: a.id },
+    { noKamar: 2, tipeId: b.id },
+    { noKamar: 2, tipeId: a.id },
+  ]);
+  assert.ok(hasil.ok && hasil.jumlah === 2);
+  const baca = async () => (await db.execute('SELECT no_kamar, tipe_id, tipe_kamar FROM kamar ORDER BY no_kamar')).rows.map((r) => [r.no_kamar, r.tipe_id, r.tipe_kamar]);
+  assert.deepEqual(await baca(), [[1, a.id, 'Tipe A'], [2, a.id, 'Tipe A'], [3, null, null]]);
+
+  assert.deepEqual(await aturTipeKamar(db, [{ noKamar: 1, tipeId: null }, { noKamar: 99, tipeId: a.id }]), { ok: false, error: 'Kamar 99 tidak ditemukan.' });
+  assert.deepEqual(await aturTipeKamar(db, [{ noKamar: 3, tipeId: 999 }]), { ok: false, error: 'Tipe kamar tidak ditemukan.' });
+  assert.deepEqual(await aturTipeKamar(db, []), { ok: false, error: 'Tidak ada perubahan.' });
+  assert.deepEqual(await baca(), [[1, a.id, 'Tipe A'], [2, a.id, 'Tipe A'], [3, null, null]]);
+
+  assert.ok((await aturTipeKamar(db, [{ noKamar: 1, tipeId: null }])).ok);
+  assert.deepEqual((await baca())[0], [1, null, null]);
 });

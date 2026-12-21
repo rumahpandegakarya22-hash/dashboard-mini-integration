@@ -3,6 +3,7 @@ import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { redis, nsKey } from '@/lib/core/redis';
 import { writeAudit } from '@/lib/core/audit';
+import { aturTipeKamar, type PerubahanKamar } from '@/lib/tipe-kamar/db';
 
 /** Atur tipe tiap kamar (Owner). Kolom teks `tipe_kamar` ikut diselaraskan dengan nama tipe. */
 
@@ -39,33 +40,16 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'Body bukan JSON yang valid.' }, { status: 400 });
   }
 
-  const noKamar = Number(body.noKamar);
-  if (!Number.isInteger(noKamar) || noKamar <= 0) {
-    return NextResponse.json({ error: 'Nomor kamar wajib diisi.' }, { status: 400 });
-  }
-  const tipeId = body.tipeId == null ? null : Number(body.tipeId);
-  if (tipeId !== null && (!Number.isInteger(tipeId) || tipeId <= 0)) {
-    return NextResponse.json({ error: 'Tipe kamar tidak valid.' }, { status: 400 });
-  }
+  // Bentuk lama { noKamar, tipeId } tetap didukung; bentuk massal { perubahan: [...] }.
+  const daftar = Array.isArray(body.perubahan)
+    ? (body.perubahan as PerubahanKamar[])
+    : [{ noKamar: Number(body.noKamar), tipeId: body.tipeId == null ? null : Number(body.tipeId) }];
+  if (daftar.length > 500) return NextResponse.json({ error: 'Terlalu banyak kamar dalam satu simpan.' }, { status: 400 });
 
-  const db = turso();
-  let nama: string | null = null;
-  if (tipeId !== null) {
-    const t = await db.execute({ sql: 'SELECT nama FROM tipe_kamar WHERE id = ?', args: [tipeId] });
-    if (t.rows.length === 0) {
-      return NextResponse.json({ error: 'Tipe kamar tidak ditemukan.' }, { status: 404 });
-    }
-    nama = String(t.rows[0].nama);
-  }
-
-  const lama = (await db.execute({ sql: 'SELECT tipe_id, tipe_kamar FROM kamar WHERE no_kamar = ?', args: [noKamar] })).rows[0];
-
-  const [hasil] = await db.batch(
-    [{ sql: 'UPDATE kamar SET tipe_id = ?, tipe_kamar = ? WHERE no_kamar = ?', args: [tipeId, nama, noKamar] }],
-    'write'
-  );
-  if (hasil.rowsAffected === 0) {
-    return NextResponse.json({ error: 'Kamar tidak ditemukan.' }, { status: 404 });
+  const hasil = await aturTipeKamar(turso(), daftar);
+  if (!hasil.ok) {
+    const status = /tidak ditemukan/.test(hasil.error) ? 404 : 400;
+    return NextResponse.json({ error: hasil.error }, { status });
   }
 
   await Promise.all([
@@ -79,12 +63,12 @@ export async function PATCH(req: NextRequest) {
     user: gate.user!,
     moduleId: 'kelola-tipe-kamar',
     action: 'UPDATE',
-    target: `Turso → kamar (no ${noKamar})`,
-    oldData: lama,
-    newData: { tipe_id: tipeId, tipe_kamar: nama },
+    target: `Turso → kamar (${hasil.jumlah} kamar)`,
+    oldData: hasil.lama,
+    newData: daftar,
     durationSec: (Date.now() - t0) / 1000,
     status: 'sukses'
   });
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, jumlah: hasil.jumlah });
 }

@@ -119,6 +119,7 @@ export const NAV_PENGATURAN: { href: string; label: string; icon: LucideIcon; ow
   { href: '/ops/admin/aturan-poin', label: 'Aturan Poin', icon: Scale },
   { href: '/ops/admin/aturan-kri', label: 'Aturan KRI', icon: Gauge, ownerOnly: true },
   { href: '/ops/admin/kamar', label: 'Kelola Harga Kamar', icon: Tag, ownerOnly: true },
+  { href: '/ops/admin/tipe-kamar', label: 'Atur Tipe Kamar', icon: BedDouble, ownerOnly: true },
   { href: '/ops/admin/upload-wajib', label: 'Upload Wajib', icon: Paperclip, ownerOnly: true },
   { href: '/ops/admin/users', label: 'Kelola User', icon: Users, ownerOnly: true }
 ];
