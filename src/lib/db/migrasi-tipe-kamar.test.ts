@@ -61,3 +61,46 @@ test('nama beda huruf besar/kecil digabung, harga diambil dari kamar bernomor te
   const t = (await db.execute('SELECT nama FROM tipe_kamar')).rows;
   assert.deepEqual(t.map((r) => r.nama), ['Tipe A']);
 });
+
+const sql = (f: string) => fs.readFileSync(`db/migrasi/${f}`, 'utf8');
+
+async function siapkanLog() {
+  const db = await siapkan([[1, 'Tipe A', 1000000], [2, 'Tipe A', 1000000]]);
+  await db.executeMultiple(sql('006_kamar_harga_log.sql'));
+  await db.executeMultiple(sql('007_tipe_kamar.sql'));
+  return db;
+}
+const hitungLog = async (db: ReturnType<typeof createClient>) =>
+  Number((await db.execute('SELECT count(*) c FROM kamar_harga_log')).rows[0].c);
+
+test('ubah harga tipe menulis enam baris log dengan tipe_id', async () => {
+  const db = await siapkanLog();
+  await db.executeMultiple(sql('008_tipe_kamar_log.sql'));
+  await db.execute('UPDATE tipe_kamar SET harga_bulan = 1100000');
+  const log = (await db.execute('SELECT tipe_id, tipe_kamar, no_kamar, tier, harga_lama, harga_baru FROM kamar_harga_log')).rows;
+  assert.equal(log.length, 1);
+  const t = (await db.execute('SELECT id FROM tipe_kamar')).rows[0].id;
+  assert.deepEqual(
+    [log[0].tipe_id, log[0].tipe_kamar, log[0].no_kamar, log[0].tier, log[0].harga_lama, log[0].harga_baru],
+    [t, 'Tipe A', null, '1', 1000000, 1100000],
+  );
+});
+
+test('log lama dari migrasi 006 tetap utuh setelah rebuild', async () => {
+  const db = await siapkanLog();
+  await db.execute('UPDATE kamar SET harga_bulan = 1200000 WHERE no_kamar = 1');
+  const sebelum = await hitungLog(db);
+  assert.equal(sebelum, 1);
+  await db.executeMultiple(sql('008_tipe_kamar_log.sql'));
+  assert.equal(await hitungLog(db), sebelum);
+  const baris = (await db.execute('SELECT no_kamar, tier, harga_baru FROM kamar_harga_log')).rows[0];
+  assert.deepEqual([baris.no_kamar, baris.tier, baris.harga_baru], [1, '1', 1200000]);
+});
+
+test('log tetap tidak bisa diubah atau dihapus', async () => {
+  const db = await siapkanLog();
+  await db.executeMultiple(sql('008_tipe_kamar_log.sql'));
+  await db.execute('UPDATE tipe_kamar SET harga_bulan = 1100000');
+  await assert.rejects(db.execute("UPDATE kamar_harga_log SET tier = '2'"), /tidak boleh diubah/);
+  await assert.rejects(db.execute('DELETE FROM kamar_harga_log'), /tidak boleh dihapus/);
+});
