@@ -87,23 +87,25 @@ export async function ubahTipe(
 ): Promise<{ ok: true; kamarTerdampak: number } | Gagal> {
   const p = siapkanInput(input);
   if (!p.ok) return p;
-  const lama = await db.execute({ sql: 'SELECT nama FROM tipe_kamar WHERE id = ?', args: [id] });
-  if (lama.rows.length === 0) return { ok: false, error: 'Tipe tidak ditemukan.' };
-  const namaBerubah = String(lama.rows[0].nama) !== p.nama;
+  let ada: number;
   try {
-    const stmts = [
-      {
-        sql: `UPDATE tipe_kamar SET nama = ?, harga_bulan = ?, harga_2bulan = ?, harga_3bulan = ?, harga_6bulan = ?,
-              harga_9bulan = ?, harga_tahun = ?, luas_m2 = ?, fasilitas = ? WHERE id = ?`,
-        args: [...p.args, id],
-      },
-    ];
-    if (namaBerubah) stmts.push({ sql: 'UPDATE kamar SET tipe_kamar = ? WHERE tipe_id = ?', args: [p.nama, id] });
-    await db.batch(stmts, 'write');
+    const hasil = await db.batch(
+      [
+        {
+          sql: `UPDATE tipe_kamar SET nama = ?, harga_bulan = ?, harga_2bulan = ?, harga_3bulan = ?, harga_6bulan = ?,
+                harga_9bulan = ?, harga_tahun = ?, luas_m2 = ?, fasilitas = ? WHERE id = ?`,
+          args: [...p.args, id],
+        },
+        { sql: 'UPDATE kamar SET tipe_kamar = ? WHERE tipe_id = ? AND tipe_kamar IS NOT ?', args: [p.nama, id, p.nama] },
+      ],
+      'write'
+    );
+    ada = hasil[0].rowsAffected;
   } catch (e) {
     if (adalahNamaGanda(e)) return { ok: false, error: NAMA_GANDA };
     throw e;
   }
+  if (ada === 0) return { ok: false, error: 'Tipe tidak ditemukan.' };
   const n = await db.execute({ sql: 'SELECT COUNT(*) c FROM kamar WHERE tipe_id = ?', args: [id] });
   return { ok: true, kamarTerdampak: Number(n.rows[0].c) };
 }

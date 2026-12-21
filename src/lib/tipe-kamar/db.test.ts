@@ -96,3 +96,43 @@ test('input tarif tidak valid ditolak', async () => {
   assert.equal(r.ok, false);
   assert.equal((await buatTipe(db, { ...tarif, nama: '   ' })).ok, false);
 });
+
+test('ubah tanpa ganti nama berhasil dan tidak menyentuh kamar', async () => {
+  const db = await siapkan();
+  const r = await buatTipe(db, tarif);
+  if (!r.ok) throw new Error('buat gagal');
+  await tambahKamar(db, 1, r.id, 'Tipe A');
+  const u = await ubahTipe(db, r.id, { ...tarif, hargaBulan: 1100000 });
+  assert.deepEqual(u, { ok: true, kamarTerdampak: 1 });
+  assert.equal((await listTipe(db))[0].hargaBulan, 1100000);
+  assert.equal((await db.execute('SELECT tipe_kamar FROM kamar')).rows[0].tipe_kamar, 'Tipe A');
+});
+
+test('ubah id yang tidak ada ditolak', async () => {
+  const db = await siapkan();
+  assert.deepEqual(await ubahTipe(db, 999, tarif), { ok: false, error: 'Tipe tidak ditemukan.' });
+});
+
+test('nama lama basi (rename bersamaan) tetap menyelaraskan kamar', async () => {
+  const db = await siapkan();
+  const r = await buatTipe(db, tarif);
+  if (!r.ok) throw new Error('buat gagal');
+  await tambahKamar(db, 1, r.id, 'Tipe A');
+  // Request A mengganti nama ke Y tepat setelah request B membaca nama lama.
+  const asli = db.execute.bind(db);
+  let sudah = false;
+  db.execute = (async (stmt: Parameters<typeof asli>[0]) => {
+    const hasil = await asli(stmt);
+    if (!sudah && /SELECT nama FROM tipe_kamar/.test(String(typeof stmt === 'string' ? stmt : (stmt as { sql: string }).sql))) {
+      sudah = true;
+      await ubahTipe(db, r.id, { ...tarif, nama: 'Tipe Y' });
+    }
+    return hasil;
+  }) as typeof db.execute;
+  const u = await ubahTipe(db, r.id, tarif); // B kirim nama X
+  db.execute = asli;
+  assert.ok(u.ok);
+  const t = (await db.execute('SELECT nama FROM tipe_kamar')).rows[0].nama;
+  const k = (await db.execute('SELECT tipe_kamar FROM kamar')).rows[0].tipe_kamar;
+  assert.equal(k, t);
+});
