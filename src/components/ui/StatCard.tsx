@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { motion, animate } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { animate, useInView } from 'framer-motion';
 import { trendBadge } from '@/lib/dashboard/format';
 
 /** Ubah warna hex dalam string gradien jadi rgba dengan alpha — verbatim `glassify()`. */
@@ -37,6 +37,9 @@ function CountUpValue({ value, delay }: { value: string | number; delay: number 
         parts.suffix
       : str;
 
+  const ref = useRef<HTMLSpanElement>(null);
+  const terlihat = useInView(ref, { once: true });
+
   const [display, setDisplay] = useState(() => (parts ? fmt(0) : str));
 
   useEffect(() => {
@@ -45,17 +48,18 @@ function CountUpValue({ value, delay }: { value: string | number; delay: number 
       return;
     }
     setDisplay(fmt(0));
+    if (!terlihat) return;
     const controls = animate(0, parts.target, {
-      duration: 0.9,
+      duration: 1.4,
       delay,
       ease: [0.22, 0.61, 0.36, 1],
       onUpdate: (n) => setDisplay(fmt(n))
     });
     return () => controls.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [str]);
+  }, [str, terlihat]);
 
-  return <>{display}</>;
+  return <span ref={ref}>{display}</span>;
 }
 
 export interface StatCardData {
@@ -85,12 +89,9 @@ function StatCard(c: StatCardData & { index?: number }) {
   const arrow = up ? '▲' : '▼';
 
   return (
-    <motion.article
+    <article
       className={`stat-card${c.onDark ? ' on-dark' : ''}${c.grp ? ` grp grp-${c.grp}` : ''}${t ? ' has-badge' : ''}`}
       style={{ background: glassify(c.bg, 0.58), position: 'relative' }}
-      initial={{ opacity: 0, y: 10, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.5, delay: Math.min((c.index ?? 0) * 0.04, 0.32), ease: [0.22, 0.61, 0.36, 1] }}
     >
       <span className="stat-card__head">
         <span className="stat-card__label">{c.label}</span>
@@ -100,21 +101,18 @@ function StatCard(c: StatCardData & { index?: number }) {
           </span>
         )}
       </span>
-      <motion.span
+      <span
         className="stat-card__value"
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.55, delay: Math.min((c.index ?? 0) * 0.04, 0.32) + 0.08, ease: [0.22, 0.61, 0.36, 1] }}
       >
         <CountUpValue value={c.value} delay={Math.min((c.index ?? 0) * 0.04, 0.32) + 0.08} />
-      </motion.span>
+      </span>
       {c.sub && <span className="stat-card__sub">{c.sub}</span>}
       {c.progress != null && (
         <span className="stat-card__bar" aria-hidden>
           <i style={{ width: `${Math.max(0, Math.min(100, c.progress))}%` }} />
         </span>
       )}
-    </motion.article>
+    </article>
   );
 }
 

@@ -7,11 +7,13 @@ import '@/styles/sky-toggle.css';
 import '@/styles/glass-calendar.css';
 import '@/styles/origin-ui.css';
 import '@/styles/theme-bi.css';
+import '@/styles/animasi.css';
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { headers } from 'next/headers';
 import { ClerkProvider } from '@clerk/nextjs';
 import Providers from '@/components/Providers';
+import AnimasiMasuk from '@/components/AnimasiMasuk';
 import { MEREK } from '@/config/merek';
 
 /**
@@ -47,7 +49,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Script id="ktd-theme-init" strategy="beforeInteractive">
             {`try{var t=localStorage.getItem('ktd-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}`}
           </Script>
+          {/* Splash hanya saat web baru dibuka atau di-refresh, tidak saat pindah antar app di tab yang sama.
+              Script biasa (bukan next/script) supaya jalan sebelum splash digambar. */}
+          <script
+            nonce={nonce}
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{
+              __html: `try{var n=performance.getEntriesByType('navigation')[0];if(sessionStorage.getItem('ktd-splash')&&n.type!=='reload')document.documentElement.setAttribute('data-tanpa-splash','');sessionStorage.setItem('ktd-splash','1')}catch(e){}`
+            }}
+          />
+          <div className="splash" aria-hidden>
+            <img src="/logo-kost.png" alt="" />
+            <span>{MEREK.nama}</span>
+          </div>
           <Providers>{children}</Providers>
+          <AnimasiMasuk />
         </body>
       </html>
     </ClerkProvider>
