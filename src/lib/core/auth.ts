@@ -354,8 +354,12 @@ export async function setUserRole(userId: string, role: Role): Promise<void> {
   await patchMiniappMetadata(userId, { miniappRole: role });
 }
 
+/** Nonaktif dari sisi mana pun mematikan keduanya (keputusan Owner 25 Des 2026). Aktifkan lagi tetap per sisi. */
+export const NONAKTIF_SEMUA = { status: 'disabled', miniappStatus: 'disabled' } as const;
+
 export async function deactivateUser(userId: string): Promise<void> {
-  await patchMiniappMetadata(userId, { miniappStatus: 'disabled' });
+  const client = await clerkClient();
+  await client.users.updateUserMetadata(userId, { publicMetadata: NONAKTIF_SEMUA });
 }
 
 /** `role` diisi → role baru ditulis atomik bersama status (satu patch), bukan role lama. */
@@ -444,7 +448,7 @@ export async function disableDashboardUser(username: string): Promise<'ok' | 'no
   const u = await findByUsername(username);
   if (!u) return 'notfound';
   const client = await clerkClient();
-  await client.users.updateUserMetadata(u.id, { publicMetadata: { status: 'disabled' } });
+  await client.users.updateUserMetadata(u.id, { publicMetadata: NONAKTIF_SEMUA });
   return 'ok';
 }
 
