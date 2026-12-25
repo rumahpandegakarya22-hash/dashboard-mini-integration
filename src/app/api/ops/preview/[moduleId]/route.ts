@@ -6,6 +6,7 @@ import { canAccess } from '@/lib/core/roles';
 import { MODULES } from '@/lib/modules/registry';
 import { PREVIEW_HANDLERS } from '@/lib/modules/handlers';
 import { rateLimitOk } from '@/lib/core/redis';
+import { pesanAman } from '@/lib/core/galat';
 
 // Preview TANPA efek samping (tidak menulis sheet, tidak audit, tidak idempotency-claim) — aman dipanggil
 // berkali-kali saat user masih mengubah isian form. Beda dgn /api/submit/[moduleId] yang menulis data.
@@ -35,8 +36,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ mod
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {
     console.error('[preview]', e);
-    // Pesan validasi handler (Error dgn pesan pendek) tetap ditampilkan ke user; sisanya digeneralkan.
-    const msg = e instanceof Error && e.message && e.message.length < 120 ? e.message : 'Terjadi kesalahan. Coba lagi.';
+    // Pesan validasi handler tetap tampil; galat library disembunyikan.
+    const msg = pesanAman(e, 'Terjadi kesalahan. Coba lagi.');
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 }

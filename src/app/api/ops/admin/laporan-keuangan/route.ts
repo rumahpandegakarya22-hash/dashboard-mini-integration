@@ -10,6 +10,7 @@ import { arsipkanLaporan } from '@/lib/invoice/arsip';
 import { kirimEmail } from '@/lib/core/email';
 import { MEREK } from '@/config/merek';
 import { bolehBuatPdf } from '@/lib/core/redis';
+import { pesanAman } from '@/lib/core/galat';
 
 const ALLOWED = new Set(['owner', 'admin', 'finance', 'sales']);
 
@@ -65,16 +66,14 @@ export async function POST(req: NextRequest) {
   try {
     html = await htmlLaporanKeuangan(jenis, { kode: periode, dari, sampai }, gate.user!.name);
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return NextResponse.json({ error: `Gagal query data: ${msg}` }, { status: 500 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal query data.') }, { status: 500 });
   }
 
   let pdf: Buffer;
   try {
     pdf = await htmlKePdf(html);
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return NextResponse.json({ error: `Gagal generate PDF: ${msg}` }, { status: 500 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal generate PDF.') }, { status: 500 });
   }
 
   const mm = String(month).padStart(2, '0');

@@ -10,6 +10,7 @@ import { kirimInvoice } from '@/lib/invoice';
 import { fmtTanggal } from '@/lib/format-tanggal';
 import { urlBerkas } from '@/lib/teman-rara';
 import { urlBuka } from '@/lib/url-berkas';
+import { pesanAman } from '@/lib/core/galat';
 
 const EDITOR = new Set(['owner', 'admin']);
 const ALLOWED = new Set(['owner', 'admin', 'finance', 'sales']);
@@ -203,7 +204,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ ok: true, pesan: email.pesan, noInvBaru: hasil.noInvBaru, terkirim: email.terkirim });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Gagal menyimpan perubahan.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal menyimpan perubahan.') }, { status: 400 });
   }
 }
 
@@ -247,6 +248,6 @@ export async function POST(req: NextRequest) {
       terkirim: email.terkirim
     });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Gagal mem-void pembayaran.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal mem-void pembayaran.') }, { status: 400 });
   }
 }

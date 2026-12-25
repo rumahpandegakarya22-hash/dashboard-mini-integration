@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser, setUserRole } from '@/lib/core/auth';
 import { isOpsRole, type Role } from '@/lib/core/roles';
+import { pesanAman } from '@/lib/core/galat';
 
 export async function POST(req: NextRequest) {
   const user = await getSessionUser();
@@ -16,6 +17,6 @@ export async function POST(req: NextRequest) {
     await setUserRole(id, role);
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Gagal ubah role.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal ubah role.') }, { status: 400 });
   }
 }

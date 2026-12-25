@@ -5,6 +5,7 @@ import { boleh, cariLaporan } from '@/lib/laporan-bulanan/registry';
 import { parsePeriode } from '@/lib/laporan-bulanan/periode';
 import { rfc5987 } from '@/lib/laporan-bulanan/format';
 import { bolehBuatPdf } from '@/lib/core/redis';
+import { pesanAman } from '@/lib/core/galat';
 
 /** Regenerasi laporan dari Turso (tidak tergantung arsip Drive). format=html untuk pratinjau tanpa Chrome. */
 export async function GET(req: NextRequest) {
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest) {
   try {
     periode = parsePeriode(q.get('periode') ?? '');
   } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Periode tidak valid.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Periode tidak valid.') }, { status: 400 });
   }
 
   const namaFile = def.namaFile(periode);
@@ -41,7 +42,6 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return NextResponse.json({ error: `Gagal membuat laporan: ${msg}` }, { status: 500 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal membuat laporan.') }, { status: 500 });
   }
 }

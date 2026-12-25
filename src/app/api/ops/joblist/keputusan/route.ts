@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { putuskanWo } from '@/lib/joblist';
+import { pesanAman } from '@/lib/core/galat';
 
 /** Owner menyetujui atau menolak work order yang ditujukan kepadanya. */
 export async function POST(req: NextRequest) {
@@ -17,6 +18,6 @@ export async function POST(req: NextRequest) {
     if (!ok) return NextResponse.json({ error: 'Pengajuan tidak ditemukan atau sudah diputuskan.' }, { status: 409 });
     return NextResponse.json({ ok: true });
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Gagal menyimpan keputusan.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal menyimpan keputusan.') }, { status: 400 });
   }
 }

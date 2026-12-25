@@ -4,6 +4,7 @@ import { rateLimitOk } from '@/lib/core/redis';
 import { getInvoiceDp, getInvoiceSewa } from '@/lib/invoice/data';
 import { htmlKePdf } from '@/lib/invoice/pdf';
 import { renderInvoiceDp, renderInvoiceSewa } from '@/lib/invoice/template';
+import { pesanAman } from '@/lib/core/galat';
 
 const ALLOWED = new Set(['owner', 'admin', 'finance', 'sales']);
 
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest) {
         }
       });
     } catch (e: unknown) {
-      return NextResponse.json({ error: `Gagal membuat PDF: ${e instanceof Error ? e.message : String(e)}` }, { status: 500 });
+      return NextResponse.json({ error: pesanAman(e, 'Gagal membuat PDF.') }, { status: 500 });
     }
   }
 

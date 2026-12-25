@@ -8,6 +8,7 @@ import { bacaIsian } from '@/lib/perjanjian/isian';
 import { nomorPerjanjian } from '@/lib/perjanjian/nomor';
 import { htmlPerjanjian } from '@/lib/perjanjian/template';
 import { bolehBuatPdf } from '@/lib/core/redis';
+import { pesanAman } from '@/lib/core/galat';
 
 export const maxDuration = 60;
 
@@ -85,7 +86,7 @@ export async function POST(req: Request) {
   try {
     isian = bacaIsian(body, { tempat: s(bk.tempat_lahir), tanggal: s(bk.tanggal_lahir) });
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Isian tidak valid.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Isian tidak valid.') }, { status: 400 });
   }
 
   try {

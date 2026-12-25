@@ -5,6 +5,7 @@ import { getSessionUser } from '@/lib/core/auth';
 import { canAccess } from '@/lib/core/roles';
 import { MODULES } from '@/lib/modules/registry';
 import { AUTOFILL_HANDLERS } from '@/lib/modules/handlers';
+import { pesanAman } from '@/lib/core/galat';
 
 // Auto-fill TANPA efek samping (tidak menulis sheet) — dipanggil DynamicForm setiap kali field
 // pemicu (ModuleMeta.autoFillTrigger) berubah & sudah terisi semua. Beda dgn /api/preview yg
@@ -31,6 +32,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ mod
     const result = await handler(values, { user, requestId: 'autofill' });
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Gagal menghitung auto-fill.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal menghitung auto-fill.') }, { status: 400 });
   }
 }

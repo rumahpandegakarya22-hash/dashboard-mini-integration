@@ -5,6 +5,7 @@ import { cronDiizinkan, jalankanCron } from '@/lib/laporan-bulanan/cron';
 import { emailSetelahCron, kirimEmailBulanan } from '@/lib/laporan-bulanan/email-bulanan';
 import { adalahBulanBerjalan, parsePeriode, periodeSebelumnya } from '@/lib/laporan-bulanan/periode';
 import { LAPORAN, generateLaporan, laporanSudahAda, laporanUntukEmail, renderPdf } from '@/lib/laporan-bulanan/registry';
+import { pesanAman } from '@/lib/core/galat';
 
 // Tiap pemanggilan membuat paling banyak MAKS_BARU laporan; sisanya diselesaikan jadwal berikutnya
 // (cron jalan sekali sehari pada tanggal 1-5; paket Hobby Vercel tidak boleh lebih sering).
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
     kode = override ? parsePeriode(override).kode : periodeSebelumnya(new Date()).kode;
     if (adalahBulanBerjalan(kode)) throw new Error('Bulan berjalan belum selesai. Pilih bulan lalu atau sebelumnya.');
   } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Periode tidak valid.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Periode tidak valid.') }, { status: 400 });
   }
 
   // PDF yang baru dibuat pada eksekusi ini dipakai ulang sebagai lampiran email.
