@@ -428,7 +428,8 @@ test('modul pencatatan lama mati: 410 di server, hilang dari menu, halaman diali
   expect((await request.post('/api/ops/admin/deposit', { ...hdr('finance'), data: { aksi: 'terima', noBooking: 'X', nominal: 1, akunKas: 1002 } })).status()).toBe(410);
   await page.context().addCookies([{ name: 'dev_role', value: 'finance', url: 'http://localhost:3100' }]);
   await page.goto('/ops');
-  await expect(page.getByRole('link', { name: 'Riwayat Pembayaran' })).toHaveCount(0);
+  // Menu Riwayat Pembayaran sengaja tetap ada: halamannya kini membaca buku baru.
+  await expect(page.getByRole('link', { name: 'Riwayat Pembayaran' }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Pencatatan Pengeluaran' })).toHaveCount(0);
   // Handshake Clerk mode dev kadang menahan satu navigasi; ulangi sekali.
   for (let i = 0; i < 2; i++) {

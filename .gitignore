@@ -40,6 +40,8 @@ RINGKASAN*.txt
 # Catatan pribadi pemilik (tidak ikut paket jual)
 CATATAN-PEMILIK.md
 !env.template
+# Nama kost untuk unit test (bukan rahasia); dibutuhkan CI.
+!.env.test
 
 e2e/.tmp/
 test-results/

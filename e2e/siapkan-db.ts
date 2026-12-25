@@ -22,6 +22,9 @@ async function main() {
   await db.execute("INSERT INTO booking (no_booking, nama_penyewa, kamar_no, tgl_masuk, status_booking) VALUES ('UJI-99', 'Penghuni Tagihan', 99, date('now'), 'Check-in')");
   await db.execute("INSERT INTO app_config (key, value) VALUES ('inventory_mulai', '2026-01-01')");
   await db.execute('UPDATE kamar SET harga_2bulan = 2900000, harga_3bulan = 4300000, harga_6bulan = 8400000, harga_9bulan = 12300000, harga_tahun = 16000000');
+  // Harga sewa dibaca lewat kamar.tipe_id, jadi kamar uji harus terhubung ke satu tipe.
+  await db.execute("INSERT INTO tipe_kamar (nama, harga_bulan, harga_2bulan, harga_3bulan, harga_6bulan, harga_9bulan, harga_tahun, ukuran, kasur) VALUES ('Standar', 1500000, 2900000, 4300000, 8400000, 12300000, 16000000, '3x3', 'Single')");
+  await db.execute("UPDATE kamar SET tipe_id = (SELECT id FROM tipe_kamar WHERE nama = 'Standar')");
   db.close();
 
   const berkasInv = path.join(path.dirname(DB_UJI), 'inv.db');
