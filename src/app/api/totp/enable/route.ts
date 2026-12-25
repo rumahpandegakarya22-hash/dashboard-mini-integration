@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { clerkClient } from '@clerk/nextjs/server';
-import { getClerkSessionUser, issueStepupCookie } from '@/lib/core/auth';
+import { getAuthState, getClerkSessionUser, issueStepupCookie } from '@/lib/core/auth';
 import { verifyTotpCode } from '@/lib/core/totp';
 import { rateLimitOk } from '@/lib/core/redis';
 
@@ -8,6 +8,10 @@ import { rateLimitOk } from '@/lib/core/redis';
 export async function POST(req: NextRequest) {
   const sess = await getClerkSessionUser();
   if (!sess) return NextResponse.json({ error: 'Belum login / akun belum aktif.' }, { status: 401 });
+  // 2FA sudah aktif: ganti authenticator hanya oleh sesi yang sudah memasukkan kode lama.
+  if ((await getAuthState()).needsTotp) {
+    return NextResponse.json({ error: 'Masukkan kode 2FA dulu. HP hilang? Minta Owner mereset 2FA.' }, { status: 403 });
+  }
   if (!(await rateLimitOk(`totp:enable:${sess.user.id}`, 10, 300))) {
     return NextResponse.json({ error: 'Terlalu banyak percobaan. Tunggu beberapa menit.' }, { status: 429 });
   }
