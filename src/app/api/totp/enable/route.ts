@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { clerkClient } from '@clerk/nextjs/server';
 import { getAuthState, getClerkSessionUser, issueStepupCookie } from '@/lib/core/auth';
 import { verifyTotpCode } from '@/lib/core/totp';
-import { rateLimitOk } from '@/lib/core/redis';
+import { kodeTotpBaru, rateLimitOk } from '@/lib/core/redis';
 
 /** Konfirmasi pendaftaran 2FA: verifikasi kode dari pending secret → aktifkan. */
 export async function POST(req: NextRequest) {
@@ -21,8 +21,8 @@ export async function POST(req: NextRequest) {
   if (typeof pending !== 'string' || !pending) {
     return NextResponse.json({ error: 'Mulai setup 2FA terlebih dahulu.' }, { status: 400 });
   }
-  if (!verifyTotpCode(pending, code || '')) {
-    return NextResponse.json({ error: 'Kode salah atau kedaluwarsa. Coba lagi.' }, { status: 400 });
+  if (!verifyTotpCode(pending, code || '') || !(await kodeTotpBaru(sess.user.id, code || ''))) {
+    return NextResponse.json({ error: 'Kode salah, kedaluwarsa, atau sudah dipakai. Tunggu kode berikutnya.' }, { status: 400 });
   }
 
   const client = await clerkClient();

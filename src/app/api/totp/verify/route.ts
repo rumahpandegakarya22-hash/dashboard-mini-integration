@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getClerkSessionUser, issueStepupCookie } from '@/lib/core/auth';
 import { verifyTotpCode } from '@/lib/core/totp';
-import { rateLimitOk } from '@/lib/core/redis';
+import { kodeTotpBaru, rateLimitOk } from '@/lib/core/redis';
 
 /** Verifikasi TOTP saat login (step-up): kode benar → cookie step-up 12 jam utk sesi ini. */
 export async function POST(req: NextRequest) {
@@ -17,8 +17,8 @@ export async function POST(req: NextRequest) {
   }
 
   const { code } = (await req.json().catch(() => ({}))) as { code?: string };
-  if (!verifyTotpCode(priv.totpSecret, code || '')) {
-    return NextResponse.json({ error: 'Kode salah atau kedaluwarsa. Coba lagi.' }, { status: 400 });
+  if (!verifyTotpCode(priv.totpSecret, code || '') || !(await kodeTotpBaru(sess.user.id, code || ''))) {
+    return NextResponse.json({ error: 'Kode salah, kedaluwarsa, atau sudah dipakai. Tunggu kode berikutnya.' }, { status: 400 });
   }
 
   await issueStepupCookie(sess.sessionId);
