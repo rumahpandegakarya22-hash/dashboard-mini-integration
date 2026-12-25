@@ -16,6 +16,7 @@
 // Jurnal (aktivitas-finansial) dan pembayaran sewa TIDAK diedit di tempat: pakai
 // void + koreksi (lihat lib/koreksi.ts, modules/edit-jurnal.ts, invoice/edit.ts).
 
+import { salinDataLahir } from '../data-lahir';
 import { normalizeStatusBooking, cekUbahStatus } from '../status-booking';
 import { turso, DIVISI_DB, TASK_STATUS } from '../core/turso';
 import { salinDariTemanRara } from '../teman-rara-checkin';
@@ -48,7 +49,7 @@ import { vendorInsertCfg } from './handlers/tambah-vendor';
 import { waitingListInsertCfg } from './handlers/tambah-waiting-list';
 import { pastikanSkema, selaraskanStatusKamar, sinkronMaintenanceWo } from '../kamar-maintenance';
 import { inspeksiKebersihanInsertCfg } from './handlers/inspeksi-kebersihan';
-import { parseDateTimeLocal } from '../core/validate';
+import { parseDateTimeLocal, parseTanggalLahir } from '../core/validate';
 
 export interface EditEntry {
   ref: string; // sheet: nomor baris; turso: id
@@ -336,7 +337,8 @@ const penghuniBaruEdit: CustomEditCfg = {
   list: async () => {
     const res = await turso().execute(
       `SELECT no_booking, tanggal_booking, nama_penyewa, no_hp, kamar_no, tgl_masuk,
-              durasi_bulan, harga_disepakati, status_booking, sumber_leads, catatan
+              durasi_bulan, harga_disepakati, status_booking, sumber_leads, catatan,
+              tempat_lahir, tanggal_lahir
        FROM booking ORDER BY tanggal_booking DESC, no_booking DESC LIMIT ${LIST_LIMIT}`
     );
     return res.rows.map((r) => {
@@ -344,6 +346,8 @@ const penghuniBaruEdit: CustomEditCfg = {
       const values = {
         tanggalBooking: toISODateFlexible(s(r.tanggal_booking)) ?? '',
         namaPenyewa: s(r.nama_penyewa),
+        tempatLahir: s(r.tempat_lahir),
+        tanggalLahir: toISODateFlexible(s(r.tanggal_lahir)) ?? '',
         noHp: s(r.no_hp),
         kamar: s(r.kamar_no),
         tglMasuk: toISODateFlexible(s(r.tgl_masuk)) ?? '',
@@ -391,9 +395,11 @@ const penghuniBaruEdit: CustomEditCfg = {
       sql: `UPDATE booking SET
               tanggal_booking = ?, nama_penyewa = ?, no_hp = ?, kamar_no = ?,
               tgl_masuk = ?, durasi_bulan = ?, harga_disepakati = ?,
-              status_booking = ?, sumber_leads = ?, catatan = ?
+              status_booking = ?, sumber_leads = ?, catatan = ?, tempat_lahir = ?, tanggal_lahir = ?
             WHERE no_booking = ?`,
-      args: [tanggalBooking, namaPenyewa, noHp, kamarId, tglMasuk, durasi, harga, statusBooking, sumberLeads, catatan, ref]
+      args: [tanggalBooking, namaPenyewa, noHp, kamarId, tglMasuk, durasi, harga, statusBooking, sumberLeads, catatan,
+        String(values.tempatLahir ?? '').trim() || null,
+        values.tanggalLahir ? parseTanggalLahir(String(values.tanggalLahir)) : null, ref]
     });
     if (res.rowsAffected === 0) throw new Error(`Booking ${ref} tidak ditemukan.`);
     // statusBooking bisa berubah jadi/dari Check-in/Check-out di sini → trigger DB bisa ubah
@@ -407,6 +413,7 @@ const penghuniBaruEdit: CustomEditCfg = {
        invoice penghuni itu tidak menagih listrik sama sekali tanpa pemberitahuan. */
     let wTr = '';
     if (statusBooking === 'Check-in') {
+      await salinDataLahir(turso(), ref);
       wTr = await salinDariTemanRara(ref).catch(() => 'Data pendaftaran Teman Rara gagal disalin ke penghuni — lengkapi manual di Ubah Data Penghuni.');
       await turso().execute({
         sql: `UPDATE occupancy_history SET tambahan_listrik = (SELECT b.tambahan_listrik FROM booking b WHERE b.no_booking = ?)

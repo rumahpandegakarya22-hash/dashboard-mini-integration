@@ -52,6 +52,17 @@ export function parseDateISO(input: string): string {
 }
 
 /** 'YYYY-MM-DDTHH:MM' atau 'YYYY-MM-DD HH:MM' → 'YYYY-MM-DD HH:MM' (waktu WIB tanpa zona, sama dengan kolom tanggal lain). */
+/** Tanggal lahir: parseDateISO menolak tahun lama, jadi punya pemeriksa sendiri. */
+export function parseTanggalLahir(input: string): string {
+  const s = String(input).trim();
+  const d = new Date(`${s}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s
+    || s < '1900-01-01' || d.getTime() > Date.now()) {
+    throw new Error(`Tanggal lahir tidak valid: "${input}".`);
+  }
+  return s;
+}
+
 export function parseDateTimeLocal(input: string): string {
   const m = String(input).trim().match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::\d{2})?$/);
   if (!m) throw new Error(`Tanggal-jam tidak valid: "${input}".`);

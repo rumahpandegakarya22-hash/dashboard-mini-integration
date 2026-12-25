@@ -510,6 +510,10 @@ function renderField(f: FieldDef, value: string, onChange: (v: string) => void, 
         />
       );
     case 'date':
+      // Kalender kustom hanya bisa digeser per bulan.
+      if (f.native) {
+        return <input type="date" id={f.name} name={f.name} className="ou-datefield" min="1900-01-01" value={value} onChange={(e) => onChange(e.target.value)} />;
+      }
       return (
         <GlassDateField
           id={f.name}

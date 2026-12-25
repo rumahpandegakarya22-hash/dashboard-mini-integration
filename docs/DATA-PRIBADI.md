@@ -8,6 +8,8 @@ Dasar hukum: UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi. Pemilik usah
 |---|---|---|
 | Nama, no. HP, email, pekerjaan, asal daerah, tanggal lahir | `active_tenant`, `occupancy_history`, `booking`, `invoice_sewa`, `invoice_dp` | biasa |
 | Kontak darurat | `active_tenant` | biasa |
+| Tempat dan tanggal lahir | `booking`, `occupancy_history` | biasa |
+| NIK, alamat KTP, data wali | tidak disimpan; hanya dipakai saat membuat PDF perjanjian | tinggi |
 | Foto KTP / identitas | Google Drive (tautan di `active_tenant.link_identitas`) | tinggi |
 | Bukti bayar | Google Drive | sedang |
 | Nopol, kendaraan | `active_tenant`, `booking` | biasa |

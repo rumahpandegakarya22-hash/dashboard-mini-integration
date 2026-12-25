@@ -9,7 +9,7 @@ import path from 'node:path';
  *   - lokal (Windows/mac/Linux) → Chrome/Edge yang sudah terpasang di mesin
  * Pemilihannya lewat env VERCEL/AWS_LAMBDA_FUNCTION_NAME, bukan tebak-tebakan OS.
  */
-export async function htmlKePdf(html: string): Promise<Buffer> {
+export async function htmlKePdf(html: string, opsi: { footer?: string; margin?: string } = {}): Promise<Buffer> {
   const puppeteer = await import('puppeteer-core');
   const serverless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 
@@ -20,7 +20,11 @@ export async function htmlKePdf(html: string): Promise<Buffer> {
     // 'load' cukup: font dan logo ditanam sebagai data URI, jadi tidak ada
     // request jaringan yang perlu ditunggu saat render.
     await page.setContent(html, { waitUntil: 'load' });
-    const pdf = await page.pdf({ format: 'A4', printBackground: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+    const m = opsi.margin ?? '0';
+    const pdf = await page.pdf({
+      format: 'A4', printBackground: true, margin: { top: m, right: m, bottom: m, left: m },
+      ...(opsi.footer ? { displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: opsi.footer } : {})
+    });
     return Buffer.from(pdf);
   } finally {
     await browser.close();

@@ -130,6 +130,7 @@ export const NAV_PENGHUNI = { href: '/ops/admin/penghuni', label: 'Ubah Data Pen
 /** Navigasi grup Check-in — owner, admin, operasional. */
 export const NAV_CHECKIN: { href: string; label: string; icon: LucideIcon; adminOnly?: true; preForm?: true }[] = [
   { href: '/ops/admin/daftar-booking', label: 'Daftar Booking', icon: CalendarCheck, adminOnly: true },
+  { href: '/ops/admin/perjanjian', label: 'Perjanjian Kontrak Sewa', icon: FileSignature, adminOnly: true },
   { href: '/ops/admin/pre-checkin', label: 'Pre-Check In Form', icon: ClipboardCheck, preForm: true },
   { href: '/ops/admin/approval-checkin', label: 'Approval Check-in', icon: CheckSquare, adminOnly: true },
   { href: '/ops/m/penghuni-baru', label: 'Penghuni Baru & Review', icon: UserRoundPlus, adminOnly: true },
