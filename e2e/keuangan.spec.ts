@@ -18,7 +18,8 @@ const bukaSebagai = async (page: import('@playwright/test').Page, peran: string)
   await page.context().addCookies([{ name: 'dev_role', value: peran, url: 'http://localhost:3100' }]);
   await page.goto('/ops/keuangan');
   // Banner mode tanpa kunci Clerk kadang terbuka dan menutupi tombol.
-  await page.addStyleTag({ content: '#clerk-components { display: none !important; }' });
+  // Bukan addStyleTag: ia ikut gagal bila pesan CSP dari skrip Clerk (kunci dummy di CI) muncul bersamaan.
+  await page.evaluate(() => document.head.appendChild(document.createElement('style')).append('#clerk-components { display: none !important; }'));
 };
 
 test.describe.configure({ mode: 'serial' });
