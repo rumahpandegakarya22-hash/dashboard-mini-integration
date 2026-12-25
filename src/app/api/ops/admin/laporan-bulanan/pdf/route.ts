@@ -4,6 +4,7 @@ import { htmlKePdf } from '@/lib/invoice/pdf';
 import { boleh, cariLaporan } from '@/lib/laporan-bulanan/registry';
 import { parsePeriode } from '@/lib/laporan-bulanan/periode';
 import { rfc5987 } from '@/lib/laporan-bulanan/format';
+import { bolehBuatPdf } from '@/lib/core/redis';
 
 /** Regenerasi laporan dari Turso (tidak tergantung arsip Drive). format=html untuk pratinjau tanpa Chrome. */
 export async function GET(req: NextRequest) {
@@ -15,6 +16,7 @@ export async function GET(req: NextRequest) {
   const def = cariLaporan(q.get('id') ?? '');
   if (!def) return NextResponse.json({ error: 'Jenis laporan tidak valid.' }, { status: 400 });
   if (!boleh(user.role, def)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
+  if (!(await bolehBuatPdf(user.id))) return NextResponse.json({ error: 'Terlalu banyak permintaan. Tunggu beberapa menit.' }, { status: 429 });
 
   let periode;
   try {

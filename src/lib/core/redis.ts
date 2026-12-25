@@ -38,3 +38,6 @@ export async function rateLimitOk(key: string, max: number, windowSec: number): 
   if (n === 1) await redis.expire(k, windowSec);
   return n <= max;
 }
+
+/** Satu jatah bersama untuk semua pembuatan PDF laporan/perjanjian per akun: 30 per 5 menit (cukup untuk tarik laporan bulanan). */
+export const bolehBuatPdf = (userId: string): Promise<boolean> => rateLimitOk(`pdf:${userId}`, 30, 300);

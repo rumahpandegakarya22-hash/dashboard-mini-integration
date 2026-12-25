@@ -9,6 +9,7 @@ import { htmlKePdf } from '@/lib/invoice/pdf';
 import { arsipkanLaporan } from '@/lib/invoice/arsip';
 import { kirimEmail } from '@/lib/core/email';
 import { MEREK } from '@/config/merek';
+import { bolehBuatPdf } from '@/lib/core/redis';
 
 const ALLOWED = new Set(['owner', 'admin', 'finance', 'sales']);
 
@@ -35,6 +36,7 @@ export async function POST(req: NextRequest) {
   { const mati = bilaSudahDiganti(); if (mati) return mati; }
   const gate = await requireAccess();
   if (gate.error) return gate.error;
+  if (!(await bolehBuatPdf(gate.user!.id))) return NextResponse.json({ error: 'Terlalu banyak permintaan. Tunggu beberapa menit.' }, { status: 429 });
 
   const body = await req.json() as {
     periode: string;

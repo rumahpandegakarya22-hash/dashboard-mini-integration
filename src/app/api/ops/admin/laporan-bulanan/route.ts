@@ -3,6 +3,7 @@ import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { LAPORAN, bacaBody, boleh, cariLaporan, generateLaporan } from '@/lib/laporan-bulanan/registry';
 import { adalahBulanBerjalan, parsePeriode } from '@/lib/laporan-bulanan/periode';
+import { bolehBuatPdf } from '@/lib/core/redis';
 
 async function requireAccess() {
   const user = await getSessionUser();
@@ -41,6 +42,7 @@ export async function POST(req: NextRequest) {
   const def = cariLaporan(body.id);
   if (!def) return NextResponse.json({ error: 'Jenis laporan tidak valid.' }, { status: 400 });
   if (!boleh(gate.user!.role, def)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
+  if (!(await bolehBuatPdf(gate.user!.id))) return NextResponse.json({ error: 'Terlalu banyak permintaan. Tunggu beberapa menit.' }, { status: 429 });
 
   try {
     parsePeriode(body.periode);

@@ -7,6 +7,7 @@ import { cssFont, htmlKePdf } from '@/lib/invoice/pdf';
 import { bacaIsian } from '@/lib/perjanjian/isian';
 import { nomorPerjanjian } from '@/lib/perjanjian/nomor';
 import { htmlPerjanjian } from '@/lib/perjanjian/template';
+import { bolehBuatPdf } from '@/lib/core/redis';
 
 export const maxDuration = 60;
 
@@ -72,6 +73,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: Request) {
   const user = await pengguna();
   if (!user) return tolak();
+  if (!(await bolehBuatPdf(user.id))) return NextResponse.json({ error: 'Terlalu banyak permintaan. Tunggu beberapa menit.' }, { status: 429 });
   const db = turso();
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const no = s(body.noBooking);
