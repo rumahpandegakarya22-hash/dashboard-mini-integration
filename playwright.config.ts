@@ -32,7 +32,19 @@ export default defineConfig({
   timeout: 120_000,
   workers: 1,
   reporter: [['list']],
-  use: { baseURL: `http://localhost:${PORT}`, channel: process.env.E2E_CHANNEL || undefined },
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    channel: process.env.E2E_CHANNEL || undefined,
+    // Tanpa dua cookie ini Clerk mengalihkan setiap halaman ke server-nya (handshake dev), yang tidak ada saat memakai
+    // kunci tiruan di CI. Dengan cookie ini Clerk menganggap "belum login" dan DEV_BYPASS_AUTH yang berlaku.
+    storageState: {
+      cookies: ['__clerk_db_jwt=e2e', '__client_uat=0'].map((c) => {
+        const [name, value] = c.split('=');
+        return { name, value, domain: 'localhost', path: '/', expires: -1, httpOnly: false, secure: false, sameSite: 'Lax' as const };
+      }),
+      origins: []
+    }
+  },
   webServer: [
     { command: 'node e2e/redis-mock.mjs', port: 8788, reuseExistingServer: true },
     {
