@@ -161,8 +161,7 @@ export async function issueStepupCookie(sessionId: string): Promise<void> {
   if (jar.get(LEGACY_STEPUP_COOKIE)) jar.delete(LEGACY_STEPUP_COOKIE);
 }
 
-async function hasValidStepup(sessionId: string): Promise<boolean> {
-  const token = (await cookies()).get(STEPUP_COOKIE)?.value;
+async function hasValidStepup(sessionId: string, token: string | undefined): Promise<boolean> {
   if (!token) return false;
   try {
     const { payload } = await jwtVerify(token, stepupSecret());
@@ -238,6 +237,11 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
   const cu = await currentUser();
   if (!cu) return { ...SIGNED_OUT };
 
+  return susunAuthState(cu, sessionId, (await cookies()).get(STEPUP_COOKIE)?.value);
+});
+
+/** Status akses dari data Clerk terkini. Terpisah dari getAuthState supaya bisa dipakai proxy.ts (tanpa next/headers). */
+export async function susunAuthState(cu: User, sessionId: string, tokenStepup: string | undefined): Promise<AuthState> {
   const opsStatus = metaStatus(cu);
   const opsRole = metaRole(cu);
   const dashboardStatus = dashStatus(cu);
@@ -248,7 +252,7 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
   const dashboardActive = dashboardStatus === 'active' && !!dashboardRole;
 
   // 2FA menjaga KEDUA sisi: aktif di salah satu saja sudah cukup untuk diwajibkan.
-  const needsTotp = (opsActive || dashboardActive) && totpEnrolled && !(await hasValidStepup(sessionId));
+  const needsTotp = (opsActive || dashboardActive) && totpEnrolled && !(await hasValidStepup(sessionId, tokenStepup));
 
   const perluSetup2fa =
     !totpEnrolled && ((opsActive && peran2faWajib(opsRole)) || (dashboardActive && peran2faWajib(dashboardRole)));
@@ -274,7 +278,7 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
     dashboardRole,
     dashboardStatus
   };
-});
+}
 
 /**
  * User terautentikasi PENUH (login Clerk + status active + role + lolos step-up

@@ -11,6 +11,9 @@ import { persen, rpPenuh } from '@/components/bi/format';
 import { Badge } from '@/components/bi/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/bi/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/bi/ui/table';
+import { redirect } from 'next/navigation';
+import { getAuthState } from '@/lib/core/auth';
+import { guardBi } from '@/lib/bi/akses';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +44,8 @@ function Kpi({ label, nilai, delta, ikon: Ikon }: { label: string; nilai: string
 }
 
 export default async function BiRingkasan({ searchParams }: { searchParams: Promise<{ lokasi?: string }> }) {
+  const gate = guardBi(await getAuthState());
+  if (gate !== true) redirect(gate);
   const bi = biDb();
   const daftar = await ambilLokasi(bi);
   const pilihan = bacaPilihan((await searchParams).lokasi, daftar);
