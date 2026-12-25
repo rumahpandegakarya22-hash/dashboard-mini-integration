@@ -29,7 +29,7 @@ const MasukanSkema = z.object({
   tindakan: teksPendek(500),
   buktiUrl: z.string().trim().max(500).refine((s) => s === '' || tautanUnggahan(s), 'Tautan bukti harus berkas Google Drive hasil unggahan.'),
   saksi: teksPendek(200),
-  jumlahSatuan: z.number({ invalid_type_error: 'Jumlah harus angka.' }).int('Jumlah harus angka bulat.').min(0).max(100_000_000),
+  jumlahSatuan: z.number({ error: 'Jumlah harus angka.' }).int('Jumlah harus angka bulat.').min(0).max(100_000_000),
 });
 export type Masukan = z.infer<typeof MasukanSkema>;
 
