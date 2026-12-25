@@ -2,7 +2,7 @@
    `db` dan `kini` diisi pemanggil supaya bisa dites. Tidak ada cron: catatan yang masa keberatannya habis
    diberlakukan oleh `sinkron`, yang dipanggil setiap daftar dibuka dan sebelum setiap aksi. */
 
-import { tautanR2 } from '../url-berkas';
+import { tautanUnggahan } from '../url-berkas';
 import { terbitTagihan, voidTagihanTx } from '../akuntansi/tagihan';
 import { bukuBaru } from '../laporan/sumber';
 import type { Client, InValue, Transaction } from '@libsql/client';
@@ -18,16 +18,6 @@ export interface Konteks {
 
 const tanggalSah = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s);
 const teksPendek = (maks: number) => z.string().trim().max(maks);
-/** Bukti hanya berasal dari unggahan ke Drive, jadi alamat lain tidak diterima. */
-function tautanDrive(s: string): boolean {
-  if (tautanR2(s)) return true;
-  try {
-    const u = new URL(s);
-    return u.protocol === 'https:' && (u.hostname === 'drive.google.com' || u.hostname === 'docs.google.com');
-  } catch {
-    return false;
-  }
-}
 
 const MasukanSkema = z.object({
   idPenghuni: z.string().trim().min(1, 'Penghuni wajib dipilih.'),
@@ -37,7 +27,7 @@ const MasukanSkema = z.object({
   area: teksPendek(100),
   deskripsi: z.string().trim().min(1, 'Deskripsi wajib diisi.').max(500),
   tindakan: teksPendek(500),
-  buktiUrl: z.string().trim().max(500).refine((s) => s === '' || tautanDrive(s), 'Tautan bukti harus berkas Google Drive hasil unggahan.'),
+  buktiUrl: z.string().trim().max(500).refine((s) => s === '' || tautanUnggahan(s), 'Tautan bukti harus berkas Google Drive hasil unggahan.'),
   saksi: teksPendek(200),
   jumlahSatuan: z.number({ invalid_type_error: 'Jumlah harus angka.' }).int('Jumlah harus angka bulat.').min(0).max(100_000_000),
 });

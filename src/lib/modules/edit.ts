@@ -50,6 +50,7 @@ import { waitingListInsertCfg } from './handlers/tambah-waiting-list';
 import { pastikanSkema, selaraskanStatusKamar, sinkronMaintenanceWo } from '../kamar-maintenance';
 import { inspeksiKebersihanInsertCfg } from './handlers/inspeksi-kebersihan';
 import { parseDateTimeLocal, parseTanggalLahir } from '../core/validate';
+import { tautanUnggahan } from '@/lib/url-berkas';
 
 export interface EditEntry {
   ref: string; // sheet: nomor baris; turso: id
@@ -171,6 +172,7 @@ function workOrderEdit(...asal: string[]): CustomEditCfg {
       const targetDeadline = parseDateISO(String(values.targetDeadline ?? ''));
       const catatan = String(values.catatan ?? '').trim();
       const buktiFotoUrl = String(values.buktiFoto ?? '').trim();
+      if (buktiFotoUrl && !tautanUnggahan(buktiFotoUrl)) throw new Error('Foto/tautan harus berkas hasil unggahan aplikasi.');
       const kamarRaw = String(values.kamar ?? '').trim();
       const noKamar = kamarRaw ? normalizeRoomId(kamarRaw) : null;
       await pastikanSkema();
