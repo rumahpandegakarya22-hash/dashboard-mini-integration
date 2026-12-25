@@ -12,6 +12,7 @@ import { ambilAnalitik } from '@/lib/analitik/ambil';
 import PanelPengecualian from '@/components/dashboard/PanelPengecualian';
 import KartuRisikoPerawatan from '@/components/dashboard/KartuRisikoPerawatan';
 import { kodeBulanJakarta } from '@/lib/laporan-bulanan/periode';
+import { guardDashboard } from '@/lib/core/routing';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,11 +24,12 @@ export default async function DashboardViewPage({
   searchParams: Promise<{ period?: string; from?: string; to?: string; rentang?: string }>;
 }) {
   const s = await getAuthState();
-  if (!s.dashboardUser) redirect('/pending');
+  const gate = guardDashboard(s);
+  if (gate !== true) redirect(gate);
 
   const { view } = await params;
   const sp = await searchParams;
-  const user = s.dashboardUser;
+  const user = s.dashboardUser!;
 
   // Kalkulator Bisnis pindah ke sub-app BI; tautan lama tetap bekerja.
   if (view === 'kalkulator') redirect('/bi/kalkulator');

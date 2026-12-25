@@ -5,6 +5,7 @@ import DashboardShell from '@/components/dashboard/DashboardShell';
 import { bolehBukaLandingAdmin } from '@/lib/landing-admin';
 import TotpSettings from '@/components/TotpSettings';
 import UnifiedUserAdmin from '@/components/dashboard/UnifiedUserAdmin';
+import { guardDashboard } from '@/lib/core/routing';
 
 
 export default async function DashboardAkunPage({
@@ -13,10 +14,11 @@ export default async function DashboardAkunPage({
   searchParams: Promise<{ period?: string; from?: string; to?: string }>;
 }) {
   const s = await getAuthState();
-  if (!s.dashboardUser) redirect('/pending');
+  const gate = guardDashboard(s);
+  if (gate !== true) redirect(gate);
 
   const sp = await searchParams;
-  const user = s.dashboardUser;
+  const user = s.dashboardUser!;
   const period = sp.period || DEFAULT_PERIOD;
 
   return (
