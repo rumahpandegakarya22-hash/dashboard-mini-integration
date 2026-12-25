@@ -512,6 +512,11 @@ export async function listTransactions(f: {
     where.push('(m.name LIKE ? OR t.notes LIKE ?)');
     args.push(`%${f.search}%`, `%${f.search}%`);
   }
+  // Tanpa filter tanggal hanya 12 bulan terakhir; yang lebih lama lewat filter tanggal.
+  if (!f.from && !f.to) {
+    where.push('t.created_at >= ?');
+    args.push(Math.floor(Date.now() / 1000) - 366 * 86400);
+  }
   if (f.from) {
     where.push('t.created_at >= ?');
     args.push(Math.floor(new Date(`${f.from}T00:00:00`).getTime() / 1000));

@@ -260,15 +260,22 @@ export function derivePenghuni(tables: DbTables): SheetGrid {
   return [header, ...body];
 }
 
-/* L2 persisten (Next Data Cache, TTL.dashboard=10s) — bertahan lintas request &
+/* L2 persisten (Next Data Cache, TTL.dashboard=15 menit) — bertahan lintas request &
    instance serverless, mengganti kelemahan cache in-memory saat cold start.
    Hanya membungkus pembacaan DB (murni, tanpa auth). */
-const readAllTablesCached = cached(readAllTables, ['dashboard', 'all-tables'], TTL.dashboard, ['dashboard']);
+// `slot` ikut jadi key: tiap 15 menit key baru, jadi data lama tidak disajikan sambil disegarkan di belakang.
+// Hasil yang tidak utuh dilempar supaya tidak ikut tersimpan 15 menit.
+const readAllTablesCached = cached(async (_slot: number) => {
+  const hasil = await readAllTables();
+  if (hasil.gagal.length) throw new Error(`tabel gagal dibaca: ${hasil.gagal.join(', ')}`);
+  return hasil;
+}, ['dashboard', 'all-tables'], TTL.dashboard, ['dashboard']);
 
 async function loadAll(force?: boolean) {
   // L1 in-memory (0ms) untuk hit beruntun dalam satu instance.
   if (!force && cache.tables && Date.now() - cache.at < TTL_L1) return cache;
-  const { tables: raw, gagal } = force ? await readAllTables() : await readAllTablesCached();
+  const slot = Math.floor(Date.now() / (TTL.dashboard * 1000));
+  const { tables: raw, gagal } = force ? await readAllTables() : await readAllTablesCached(slot).catch(readAllTables);
   // Batas SLA tiket diatur di tabel kpi_target (Owner/kepala Operasional); gagal baca = bawaan 3 hari.
   const computed = computeAll(raw, { slaHari: (await loadTargets()).sla_hari });
   cache = { at: Date.now(), tables: computed, sheets: toSheets(computed), gagal };
