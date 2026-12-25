@@ -19,6 +19,8 @@ export async function htmlKePdf(html: string, opsi: { footer?: string; margin?: 
     const page = await browser.newPage();
     // 'load' cukup: font dan logo ditanam sebagai data URI, jadi tidak ada
     // request jaringan yang perlu ditunggu saat render.
+    // Template tidak memakai JavaScript; Chromium serverless jalan tanpa sandbox, jadi isian yang lolos escape tidak boleh bisa jalan.
+    await page.setJavaScriptEnabled(false);
     await page.setContent(html, { waitUntil: 'load' });
     const m = opsi.margin ?? '0';
     const pdf = await page.pdf({
