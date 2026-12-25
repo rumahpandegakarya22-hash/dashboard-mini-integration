@@ -4,6 +4,7 @@ import { selaraskanStatusKamar } from '@/lib/kamar-maintenance';
 import { salinDariTemanRara } from '@/lib/teman-rara-checkin';
 import { salinBarangKePenghuni } from '@/lib/barang-tambahan';
 import { tautkanDp } from '@/lib/tautkan-dp';
+import { salinDataLahir } from '@/lib/data-lahir';
 
 type HasilCheckin = { ok: true; warning?: string } | { ok: false; status: number; error: string };
 
@@ -65,6 +66,10 @@ export async function checkinBooking(no_booking: string): Promise<HasilCheckin> 
     console.error('[daftar-booking] gagal salin data Teman Rara:', e instanceof Error ? e.message : e);
     warnings.push('Data pendaftaran Teman Rara gagal disalin ke penghuni — lengkapi manual di Ubah Data Penghuni.');
   }
+  await salinDataLahir(db, no_booking).catch((e) => {
+    console.error('[daftar-booking] gagal salin data lahir:', e instanceof Error ? e.message : e);
+    warnings.push('Tempat/tanggal lahir gagal disalin ke penghuni.');
+  });
   await salinBarangKePenghuni(no_booking).catch((e) => {
     console.error('[daftar-booking] gagal salin barang tambahan:', e instanceof Error ? e.message : e);
     warnings.push('Nama barang tambahan gagal disalin ke penghuni — isi manual di Ubah Data Penghuni.');

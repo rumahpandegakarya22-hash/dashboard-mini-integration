@@ -29,10 +29,13 @@ test('database lama yang sudah berisi tabel hanya mencatat baseline', async () =
   await db.execute('CREATE TABLE kamar (no_kamar TEXT, tipe_kamar TEXT, harga_bulan INTEGER, harga_2bulan INTEGER, harga_3bulan INTEGER, harga_6bulan INTEGER, harga_9bulan INTEGER, harga_tahun INTEGER, luas_m2 REAL, fasilitas TEXT)');
   // Database lama pasti punya work_orders (dibuat ulang oleh migrasi 002).
   await db.execute(fs.readFileSync('db/baseline.sql', 'utf8').match(/CREATE TABLE IF NOT EXISTS "work_orders"[\s\S]*?;/)![0]);
+  // Juga booking dan occupancy_history (ditambah kolom oleh migrasi 010).
+  await db.execute('CREATE TABLE booking (no_booking TEXT)');
+  await db.execute('CREATE TABLE occupancy_history (id_penghuni TEXT)');
   const a = await migrasi(db);
   assert.match(a[0], /dicatat/);
   // baseline hanya dicatat; migrasi sesudahnya tetap berjalan
-  assert.deepEqual(await tabel(db), ['akt_akun', 'akt_alokasi', 'akt_jadwal_cicilan', 'akt_jurnal', 'akt_periode_tutup', 'akt_rekonsiliasi', 'akt_tagihan', 'akt_transaksi', 'kamar', 'kamar_harga_log', 'log_akses_berkas', 'log_hak_data', 'schema_migrations', 'tipe_kamar', 'work_orders']);
+  assert.deepEqual(await tabel(db), ['akt_akun', 'akt_alokasi', 'akt_jadwal_cicilan', 'akt_jurnal', 'akt_periode_tutup', 'akt_rekonsiliasi', 'akt_tagihan', 'akt_transaksi', 'booking', 'kamar', 'kamar_harga_log', 'log_akses_berkas', 'log_hak_data', 'occupancy_history', 'schema_migrations', 'tipe_kamar', 'work_orders']);
 });
 
 test('seed awal bisa dijalankan setelah baseline dan aman diulang', async () => {

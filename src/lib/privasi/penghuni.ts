@@ -11,8 +11,8 @@ const LABEL = (id: string) => `Penghuni ${id}`;
  * karena wajib disimpan untuk pembukuan; hanya identitasnya yang dilepas.
  */
 const TABEL_ANONIM: { tabel: string; kunci: string; nama?: string; kosongkan: string[] }[] = [
-  { tabel: 'occupancy_history', kunci: 'id_penghuni', nama: 'nama', kosongkan: [] },
-  { tabel: 'booking', kunci: 'id_penghuni', nama: 'nama_penyewa', kosongkan: ['no_hp', 'catatan', 'nopol', 'nama_kendaraan'] },
+  { tabel: 'occupancy_history', kunci: 'id_penghuni', nama: 'nama', kosongkan: ['tempat_lahir', 'tanggal_lahir'] },
+  { tabel: 'booking', kunci: 'id_penghuni', nama: 'nama_penyewa', kosongkan: ['no_hp', 'catatan', 'nopol', 'nama_kendaraan', 'tempat_lahir', 'tanggal_lahir'] },
   { tabel: 'invoice_sewa', kunci: 'id_penghuni', nama: 'nama', kosongkan: ['email'] },
   { tabel: 'invoice_dp', kunci: 'id_penghuni', nama: 'nama', kosongkan: ['email'] },
   { tabel: 'feedback', kunci: 'id_penghuni', nama: 'nama', kosongkan: [] }

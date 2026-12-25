@@ -20,6 +20,7 @@ export interface FieldDef {
   defaultToday?: boolean; // type=date/month: isi otomatis hari ini / bulan ini
   defaultNow?: boolean; // type=datetime: isi otomatis waktu sekarang (WIB)
   helpText?: string;
+  native?: boolean; // type=date: input bawaan browser (tahun bisa diketik), untuk tanggal lahir
   dependsOn?: string; // type=select-async: nama field lain yg mengontrol filter (mis. "tipeAkun")
   filterBy?: string; // properti objek master dicocokkan dgn nilai field dependsOn (mis. "tipe")
   showIf?: { field: string; equals: string | string[] }; // tampilkan field ini hanya jika field lain bernilai tertentu

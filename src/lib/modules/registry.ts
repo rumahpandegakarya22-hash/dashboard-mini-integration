@@ -36,6 +36,8 @@ export const MODULES: ModuleMeta[] = [
     fields: [
       { name: 'tanggalBooking', label: 'Tanggal Booking', type: 'date', required: true, defaultToday: true },
       { name: 'namaPenyewa', label: 'Nama Penyewa', type: 'text', required: true, placeholder: 'Nama lengkap' },
+      { name: 'tempatLahir', label: 'Tempat Lahir', type: 'text', required: false },
+      { name: 'tanggalLahir', label: 'Tanggal Lahir', type: 'date', native: true, required: false, helpText: 'Wajib sebelum membuat perjanjian sewa.' },
       { name: 'noHp', label: 'No. HP', type: 'text', required: true, placeholder: '081234567890' },
       {
         name: 'kamar',

@@ -1,7 +1,7 @@
 import { normalizeStatusBooking } from '../../status-booking';
 import { turso } from '../../core/turso';
 import { withLock } from '../../core/redis';
-import { normalizePhone, normalizeRoomId, parseDateISO, parseRupiah, required } from '../../core/validate';
+import { normalizePhone, normalizeRoomId, parseDateISO, parseTanggalLahir, parseRupiah, required } from '../../core/validate';
 import { getActiveTenants, getRoomFresh, invalidateTenantsCache } from '../../master';
 import { resolveOccupancyId, saveLampiran } from './helpers';
 import type { SubmitHandler } from '../types';
@@ -30,6 +30,8 @@ export const submitPenghuniBaru: SubmitHandler = async (values, ctx) => {
   const namaPenyewa = required(values.namaPenyewa, 'Nama Penyewa');
   if (namaPenyewa.length < 3) throw new Error('Nama Penyewa minimal 3 karakter.');
   const noHp = normalizePhone(String(values.noHp ?? ''));
+  const tempatLahir = String(values.tempatLahir ?? '').trim();
+  const tanggalLahir = values.tanggalLahir ? parseTanggalLahir(String(values.tanggalLahir)) : '';
   const kamarId = normalizeRoomId(String(values.kamar ?? ''));
   const tglMasuk = parseDateISO(String(values.tglMasuk ?? ''));
   const durasi = parseInt(String(values.durasiBulan ?? ''), 10);
@@ -180,6 +182,13 @@ export const submitPenghuniBaru: SubmitHandler = async (values, ctx) => {
     if (barangTambahan) {
       await turso().execute({ sql: 'UPDATE booking SET barang_tambahan = ? WHERE no_booking = ?', args: [barangTambahan, noBooking] });
       if (statusDb === 'Check-in' && idPenghuni !== noBooking) await salinBarangKePenghuni(noBooking);
+    }
+
+    if (tempatLahir || tanggalLahir) {
+      await turso().execute({
+        sql: 'UPDATE booking SET tempat_lahir = ?, tanggal_lahir = ? WHERE no_booking = ?',
+        args: [tempatLahir || null, tanggalLahir || null, noBooking]
+      });
     }
 
     // Kendaraan: simpan di booking (juga untuk yang belum check-in); bila sudah check-in, salin ke penghuni.
