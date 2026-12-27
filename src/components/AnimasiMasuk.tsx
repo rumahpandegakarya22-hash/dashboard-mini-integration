@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 
 const KARTU =
-  'article, .card, .sec-card, .pl-kotak, .wo-pengajuan-baris, .glass-panel, .glass-card, .bento-card, .module-card, .bg-card, .receipt-row, .user-row, .upload-card';
+  'article, .card, .sec-card, .wo-pengajuan-baris, .glass-panel, .glass-card, .bento-card, .module-card, .bg-card, .receipt-row, .user-row, .upload-card';
 const GRAFIK = '.chart > svg, .donut__chart > svg, .funnel svg';
 const TARGET = `${KARTU}, ${GRAFIK}, tbody tr, .page-head, .banner, main > *`;
 

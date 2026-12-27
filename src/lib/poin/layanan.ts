@@ -433,6 +433,9 @@ export async function daftar(ctx: Konteks) {
 
   return {
     berlakuSejak: parameter.berlakuSejak,
+    jamKeberatan: parameter.jamKeberatan,
+    /** Poin tertinggi di tangga sanksi: panjang meter poin. */
+    ambangTertinggi: tangga.at(-1)?.ambang ?? 0,
     aturan: aturan.filter((a) => a.aktif),
     // Penghuni yang sudah keluar hanya tampil bila punya catatan.
     penghuni: penghuni.filter((p) => p.masihTinggal || p.catatan.length),
