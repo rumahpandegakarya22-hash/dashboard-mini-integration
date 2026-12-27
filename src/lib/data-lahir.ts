@@ -21,3 +21,16 @@ export async function salinDataLahir(db: Client, noBooking: string): Promise<voi
     'write'
   );
 }
+
+/** Koreksi dari form perjanjian: menimpa booking beserta salinannya (penghuni yang sudah check-in). */
+export async function simpanDataLahir(db: Client, noBooking: string, lahir: { tempat: string; tanggal: string }): Promise<void> {
+  const id = '(SELECT id_penghuni FROM booking WHERE no_booking = ?)';
+  await db.batch(
+    [
+      { sql: 'UPDATE booking SET tempat_lahir = ?, tanggal_lahir = ? WHERE no_booking = ?', args: [lahir.tempat, lahir.tanggal, noBooking] },
+      { sql: `UPDATE occupancy_history SET tempat_lahir = ?, tanggal_lahir = ? WHERE id_penghuni = ${id}`, args: [lahir.tempat, lahir.tanggal, noBooking] },
+      { sql: `UPDATE active_tenant SET tanggal_lahir = ? WHERE id_penghuni = ${id}`, args: [lahir.tanggal, noBooking] }
+    ],
+    'write'
+  );
+}

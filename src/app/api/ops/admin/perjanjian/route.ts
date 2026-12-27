@@ -3,6 +3,7 @@ import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { nowWib } from '@/lib/core/validate';
 import { writeAudit } from '@/lib/core/audit';
+import { simpanDataLahir } from '@/lib/data-lahir';
 import { cssFont, htmlKePdf } from '@/lib/invoice/pdf';
 import { bacaIsian } from '@/lib/perjanjian/isian';
 import { nomorPerjanjian } from '@/lib/perjanjian/nomor';
@@ -26,8 +27,10 @@ export async function GET(req: NextRequest) {
 
   if (!no) {
     const res = await db.execute(
+      // Yang menunggu check-in di atas, lalu penghuni yang sedang tinggal urut nomor kamar.
       `SELECT no_booking, nama_penyewa, kamar_no, tgl_masuk, status_booking FROM booking
-       WHERE status_booking IN ('Pending', 'Konfirmasi') ORDER BY tgl_masuk`
+       WHERE status_booking IN ('Pending', 'Konfirmasi', 'Check-in')
+       ORDER BY status_booking = 'Check-in', CASE WHEN status_booking = 'Check-in' THEN kamar_no END, tgl_masuk`
     );
     return NextResponse.json({ data: res.rows });
   }
@@ -35,7 +38,7 @@ export async function GET(req: NextRequest) {
   const r = (
     await db.execute({
       sql: `SELECT b.nama_penyewa, b.no_hp, b.kamar_no, b.tgl_masuk, b.durasi_bulan, b.harga_disepakati,
-                   b.tanggal_lahir, k.lantai, k.tipe_kamar,
+                   b.tempat_lahir, b.tanggal_lahir, k.lantai, k.tipe_kamar,
                    p.pekerjaan, p.institusi, p.darurat1_nama, p.darurat1_nomor,
                    (SELECT d.grand_total FROM invoice_dp d
                      WHERE d.void_pada IS NULL AND CAST(d.no_kamar AS INTEGER) = b.kamar_no
@@ -57,8 +60,8 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     tipeKamar: tipe,
-    tanggalLahir: s(r.tanggal_lahir),
     isian: {
+      tempatLahir: s(r.tempat_lahir), tanggalLahir: s(r.tanggal_lahir).slice(0, 10),
       nama: s(r.nama_penyewa), telp: s(r.no_hp), pekerjaan: s(r.pekerjaan), instansi: s(r.institusi),
       kamar: s(r.kamar_no), lantai: s(r.lantai), tipe: s(r.tipe_kamar),
       mulai: s(r.tgl_masuk).slice(0, 10), durasi: s(r.durasi_bulan),
@@ -68,7 +71,8 @@ export async function GET(req: NextRequest) {
   });
 }
 
-/** Membuat PDF. Isian sensitif hanya dipakai di sini: jangan ditulis ke database atau log. */
+/** Membuat PDF. NIK, alamat, dan data wali hanya dipakai di sini: jangan ditulis ke database atau log.
+    Tempat dan tanggal lahir satu-satunya yang disimpan. */
 export async function POST(req: Request) {
   const user = await pengguna();
   if (!user) return tolak();
@@ -79,14 +83,18 @@ export async function POST(req: Request) {
   const bk = (await db.execute({ sql: 'SELECT tempat_lahir, tanggal_lahir FROM booking WHERE no_booking = ?', args: [no] })).rows[0];
   if (!bk) return NextResponse.json({ error: 'Booking tidak ditemukan' }, { status: 404 });
 
+  const lama = { tempat: s(bk.tempat_lahir), tanggal: s(bk.tanggal_lahir) };
+  const lahir = { tempat: s(body.tempatLahir) || lama.tempat, tanggal: s(body.tanggalLahir) || lama.tanggal };
   let isian;
   try {
-    isian = bacaIsian(body, { tempat: s(bk.tempat_lahir), tanggal: s(bk.tanggal_lahir) });
+    isian = bacaIsian(body, lahir);
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'Isian tidak valid.' }, { status: 400 });
   }
 
   try {
+    const lahirBerubah = lahir.tempat !== lama.tempat || lahir.tanggal !== lama.tanggal;
+    if (lahirBerubah) await simpanDataLahir(db, no, lahir);
     const tanggal = nowWib().slice(0, 10);
     const nomor = await nomorPerjanjian(db, no, Number(tanggal.slice(0, 4)));
     const html = htmlPerjanjian({ ...isian, nomor, tanggal }, cssFont());
@@ -95,7 +103,7 @@ export async function POST(req: Request) {
       margin: '2.54cm',
       footer: `<div style="font:9px 'Times New Roman',serif;width:100%;text-align:right;padding:0 2.54cm">Paraf: ${paraf}&nbsp;&nbsp;&nbsp;&nbsp;Hal. <span class="pageNumber"></span></div>`
     });
-    await writeAudit({ requestId: `perjanjian-${Date.now()}`, user, moduleId: 'perjanjian', action: 'CREATE', target: `PDF perjanjian ${nomor} (${no})`, newData: { nomor }, status: 'sukses' });
+    await writeAudit({ requestId: `perjanjian-${Date.now()}`, user, moduleId: 'perjanjian', action: 'CREATE', target: `PDF perjanjian ${nomor} (${no})`, newData: { nomor, lahirDiperbarui: lahirBerubah }, status: 'sukses' });
     return new NextResponse(new Uint8Array(pdf), {
       headers: {
         'Content-Type': 'application/pdf',

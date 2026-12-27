@@ -22,7 +22,6 @@ export default function PerjanjianPanel() {
   const [error, setError] = useState('');
   const [aktif, setAktif] = useState<Row | null>(null);
   const [isian, setIsian] = useState<Isian | null>(null);
-  const [tanggalLahir, setTanggalLahir] = useState('');
   const [tipeKamar, setTipeKamar] = useState<{ nama: string; harga: string }[]>([]);
   const [galatForm, setGalatForm] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,10 +36,9 @@ export default function PerjanjianPanel() {
     setIsian(null);
     setGalatForm('');
     try {
-      const j = await baca<{ tipeKamar: { nama: string; harga: string }[]; tanggalLahir: string; isian: Isian }>(
+      const j = await baca<{ tipeKamar: { nama: string; harga: string }[]; isian: Isian }>(
         await fetch(`${URL_API}?booking=${encodeURIComponent(row.no_booking)}`)
       );
-      setTanggalLahir(j.tanggalLahir);
       setTipeKamar(j.tipeKamar);
       setIsian(j.isian);
     } catch (e) {
@@ -77,7 +75,7 @@ export default function PerjanjianPanel() {
     }
   }
 
-  const usia = isian && tanggalLahir && isian.mulai ? umur(tanggalLahir, isian.mulai) : null;
+  const usia = isian?.tanggalLahir && isian.mulai ? umur(isian.tanggalLahir, isian.mulai) : null;
   const wali = usia !== null && usia < 18;
 
   const kolom = (nama: string, label: string, opsi: React.InputHTMLAttributes<HTMLInputElement> & { lebar?: boolean } = {}) => {
@@ -97,7 +95,7 @@ export default function PerjanjianPanel() {
     <div>
       {error && <div className="banner error" role="alert"><CircleAlert size={16} /><span>{error}</span></div>}
       {rows === null && !error && <div className="card" aria-busy="true"><div className="skeleton" style={{ height: 20, width: '50%' }} /></div>}
-      {rows?.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>Tidak ada booking yang menunggu check-in.</p></div>}
+      {rows?.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>Belum ada booking atau penghuni.</p></div>}
 
       {rows && rows.length > 0 && (
         <div className="table-scroll">
@@ -126,16 +124,12 @@ export default function PerjanjianPanel() {
         <p className="muted" style={{ margin: '0 0 16px' }}>{aktif?.nama_penyewa}, kamar {aktif?.kamar_no}. Nomor surat dibuat otomatis.</p>
         {galatForm && !isian && <div className="banner error" role="alert"><CircleAlert size={16} /><span>{galatForm}</span></div>}
         {!isian && !galatForm && <div className="skeleton" style={{ height: 120 }} />}
-        {isian && !tanggalLahir && (
-          <div className="banner error" role="alert">
-            <CircleAlert size={16} />
-            <span>Tanggal lahir belum ada. Lengkapi dulu di <a href="/ops/m/penghuni-baru">data booking</a>.</span>
-          </div>
-        )}
-        {isian && tanggalLahir && (
+        {isian && (
           <form onSubmit={unduh} className="form-col">
             <div style={grid}>
               {kolom('nama', 'Nama')}
+              {kolom('tempatLahir', 'Tempat lahir', { required: false })}
+              {kolom('tanggalLahir', 'Tanggal lahir', { type: 'date', max: new Date().toLocaleDateString('en-CA') })}
               {kolom('telp', 'No. telepon', { type: 'tel' })}
               {kolom('pekerjaan', 'Pekerjaan')}
               {kolom('instansi', 'Instansi/kampus')}
@@ -169,7 +163,7 @@ export default function PerjanjianPanel() {
               {kolom('nikPengelola', 'NIK pengelola', nik)}
             </div>
             <p className="muted" style={{ margin: 0 }}>
-              {usia === null ? 'Isi tanggal mulai.' : `Umur saat mulai sewa: ${usia} tahun. ${wali ? 'Perjanjian memakai wali.' : 'Tanpa wali.'}`}
+              {usia === null ? 'Isi tanggal lahir dan tanggal mulai.' : `Umur saat mulai sewa: ${usia} tahun. ${wali ? 'Perjanjian memakai wali.' : 'Tanpa wali.'}`}
             </p>
             {wali && (
               <div style={grid}>

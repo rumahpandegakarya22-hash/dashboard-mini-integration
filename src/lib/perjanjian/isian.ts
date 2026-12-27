@@ -14,9 +14,9 @@ function positif(n: number, label: string): number {
   return n;
 }
 
-/** Validasi isian form. Data lahir datang dari booking (database), bukan dari form. */
+/** Validasi isian form. `lahir`: isian form, atau bila kosong yang tersimpan di booking. */
 export function bacaIsian(b: Body, lahir: { tempat: string; tanggal: string }): Omit<DataPerjanjian, 'nomor' | 'tanggal'> {
-  if (!lahir.tanggal) throw new Error('Tanggal lahir belum ada. Lengkapi dulu di data booking.');
+  if (!lahir.tanggal) throw new Error('Tanggal lahir wajib diisi.');
   const tanggalLahir = parseTanggalLahir(lahir.tanggal);
   const mulai = parseDateISO(String(b.mulai ?? ''));
   const teks = (k: string) => String(b[k] ?? '').trim();
