@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
       console.error('[api/ops/admin/pelanggaran] tersimpan, tetapi daftar gagal dimuat:', e);
       return null;
     });
-    return NextResponse.json({ ok: true, data });
+    return NextResponse.json({ ok: true, data, id: baris });
   } catch (e) {
     if (kunciUlang) await redis.del(kunciUlang); // lepas klaim supaya bisa dicoba lagi setelah isian diperbaiki
     return gagal(e);

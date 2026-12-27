@@ -8,6 +8,7 @@ import '@/styles/glass-calendar.css';
 import '@/styles/origin-ui.css';
 import '@/styles/theme-bi.css';
 import '@/styles/animasi.css';
+import '@/styles/poin.css';
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { headers } from 'next/headers';

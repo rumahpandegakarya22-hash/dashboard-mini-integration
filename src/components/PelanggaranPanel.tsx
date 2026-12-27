@@ -1,166 +1,254 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CircleAlert, CircleCheck, Copy, LoaderCircle, MessageCircle, Paperclip, Plus } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check, CircleAlert, Copy, ImagePlus, LoaderCircle, MessageCircle, Search } from 'lucide-react';
 import { digits } from '@/lib/dashboard/format';
 import type { CatatanTampil, DataPelanggaran, PenghuniPelanggaran } from '@/lib/poin/layanan';
+import { HALUS, Lipat, rp, Tab, useToast } from '@/components/poin/Bersama';
 
 const API = '/api/ops/admin/pelanggaran';
-const rp = (n: number) => `Rp${n.toLocaleString('id-ID')}`;
-const hariIniWib = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+const hariWib = (mundur = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date(Date.now() - mundur * 864e5));
+const tgl = (t: string) => new Date(`${t.slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+const KELOMPOK = ['ringan', 'sedang', 'berat'] as const;
 
 const isianKosong = () => ({
-  idPenghuni: '', kode: '', tanggal: hariIniWib(), jam: '', area: '', deskripsi: '', tindakan: '', buktiUrl: '', saksi: '', jumlahSatuan: '',
+  idPenghuni: '', kode: '', tanggal: hariWib(), jam: '', area: '', deskripsi: '', tindakan: '', buktiUrl: '', saksi: '', jumlahSatuan: '',
 });
 type Isian = ReturnType<typeof isianKosong>;
 interface Pratinjau { dihitung: boolean; sebelum: number; sesudah: number; eskalasi: number; menunggu: number; sanksi: { nama: string; denda: number }[] }
-type Tab = 'tindak' | 'catat' | 'riwayat';
-
-const LABEL_STATUS: Record<string, string> = { dicatat: 'Belum berlaku', berlaku: 'Berlaku', dibatalkan: 'Dibatalkan', void: 'Void', lama: 'Catatan lama (tanpa poin)' };
-const ALASAN = {
-  keberatan: { label: 'Alasan keberatan penghuni', tombol: 'Simpan keberatan', sukses: 'Keberatan dicatat.' },
-  void: { label: 'Alasan void (catatan tetap tersimpan, sanksi yang belum selesai dibatalkan)', tombol: 'Void catatan ini', sukses: 'Catatan di-void.' },
-};
-
 type Kirim = (body: Record<string, unknown>, sukses: string) => Promise<boolean>;
-
 type Akun = { kode: number; nama: string };
 
-function Catatan({ c, p, owner, sibuk, kirim, tampilNama, akunKas }: { akunKas: Akun[]; c: CatatanTampil; p: PenghuniPelanggaran; owner: boolean; sibuk: boolean; kirim: Kirim; tampilNama?: boolean }) {
-  const [disalin, setDisalin] = useState(false);
-  const [mintaAlasan, setMintaAlasan] = useState<keyof typeof ALASAN | null>(null);
-  const [alasan, setAlasan] = useState('');
-  const terbuka = c.status === 'dicatat';
-  const nomor = digits(p.hp);
-  const tombol = (label: string, aksi: () => void, kelas = 'btn-plain') => (
-    <button type="button" className={kelas} disabled={sibuk} onClick={aksi}>{label}</button>
-  );
-  const bukaAlasan = (jenis: keyof typeof ALASAN) => {
-    setAlasan('');
-    setMintaAlasan(jenis);
-  };
-  const langkah = !terbuka ? null
-    : c.keberatanPada ? 'Ada keberatan, menunggu keputusan Owner.'
-    : c.diberitahuPada ? `Masa keberatan sampai ${c.batasKeberatan}.`
-    : 'Penghuni belum diberi tahu. Kirim pesannya, lalu tekan "Tandai sudah diberitahu".';
-  const idAlasan = `pl-alasan-${c.id}`;
+const LABEL_STATUS: Record<string, [string, string]> = {
+  dicatat: ['Belum berlaku', 'warn'], berlaku: ['Berlaku', 'merah'], dibatalkan: ['Dibatalkan', ''], void: ['Void', ''], lama: ['Catatan lama (tanpa poin)', ''],
+};
+
+type Tahap = 'beritahu' | 'putus' | 'sanksi' | 'tinjau' | 'tunggu';
+const TAHAP: [Tahap, string][] = [
+  ['beritahu', 'Belum diberi tahu'], ['putus', 'Keberatan menunggu keputusan'], ['sanksi', 'Sanksi belum dilaksanakan'],
+  ['tinjau', 'Perlu ditinjau'], ['tunggu', 'Menunggu masa keberatan'],
+];
+
+function tahap(c: CatatanTampil): Tahap[] {
+  const t: Tahap[] = [];
+  if (c.status === 'dicatat') t.push(c.keberatanPada ? 'putus' : c.diberitahuPada ? 'tunggu' : 'beritahu');
+  if (c.sanksi.some((s) => s.status === 'belum_dilaksanakan')) t.push('sanksi');
+  if (c.kurang.length || c.sanksi.some((s) => s.perluDitinjau)) t.push('tinjau');
+  return t;
+}
+
+function Jalur({ langkah }: { langkah: number }) {
   return (
-    <li className="pl-catatan">
-      <div className="pl-kepala">
-        <div>
-          {tampilNama && <div className="pl-nama">{p.nama} · kamar {p.kamar}</div>}
-          <b>{c.kode ? `${c.kode} · ` : ''}{c.nama}</b>
-          <span className="pl-meta">
-            #{c.id} · {c.tanggal}{c.jam ? ` ${c.jam}` : ''}{c.area ? ` · ${c.area}` : ''}{c.status !== 'lama' ? ` · ${c.poin} poin` : ''}
-          </span>
-        </div>
-        <span className="pl-status" data-status={c.status}>{LABEL_STATUS[c.status] ?? c.status}</span>
+    <div className="pn-jalur">
+      {['Dicatat', 'Diberi tahu', 'Berlaku'].map((t, n) => <span key={t} className={n <= langkah ? 'a' : ''}>{t}</span>)}
+    </div>
+  );
+}
+
+function Meter({ dari, ke = dari, maks }: { dari: number; ke?: number; maks: number }) {
+  if (!maks) return null;
+  return (
+    <span className="pn-meter" role="img" aria-label={`${ke} dari ${maks} poin`}>
+      {Array.from({ length: maks }, (_, i) => <i key={i} className={i < dari ? 'a' : i < ke ? 'n' : ''} />)}
+    </span>
+  );
+}
+
+function Alasan({ label, tombol, sibuk, simpan, batal }: {
+  label: string; tombol: string; sibuk: boolean; simpan: (alasan: string) => void; batal: () => void;
+}) {
+  const [alasan, setAlasan] = useState('');
+  return (
+    <form className="pn-kolom" onSubmit={(e) => { e.preventDefault(); simpan(alasan); }}>
+      <label className="pn-f" style={{ marginBottom: 0 }}>
+        <span>{label}</span>
+        <textarea rows={3} maxLength={500} required autoFocus value={alasan} onChange={(e) => setAlasan(e.target.value)} />
+      </label>
+      <div className="pn-aksi">
+        <button type="submit" className="btn" disabled={sibuk || !alasan.trim()}>{tombol}</button>
+        <button type="button" className="btn secondary" onClick={batal}>Batal</button>
       </div>
-      <p>{c.deskripsi}</p>
-      <span className="pl-meta">
-        Bukti:{' '}
-        {c.buktiUrl ? <a href={c.buktiUrl} target="_blank" rel="noopener noreferrer">buka berkas</a> : null}
-        {c.buktiUrl && c.saksi ? ' · ' : ''}{c.saksi ? `saksi: ${c.saksi}` : ''}{!c.buktiUrl && !c.saksi ? '-' : ''}
-      </span>
-      {c.keberatanAlasan && <p>Keberatan: {c.keberatanAlasan}</p>}
-      {c.voidAlasan && <p>Alasan void: {c.voidAlasan}</p>}
-      {langkah && <p className="pl-langkah">{langkah}</p>}
-      {c.sanksi.map((s) => (
-        <div key={s.id} className="pl-kotak">
-          <span>
-            Sanksi: <b>{s.nama}</b>{s.denda > 0 ? ` · denda ${rp(s.denda)}${s.jatuhTempo ? `, jatuh tempo ${s.jatuhTempo}` : ''}` : ''} · {s.status.replace(/_/g, ' ')}
-          </span>
-          {s.status === 'belum_dilaksanakan' && s.denda === 0 && <div className="pl-aksi">{tombol('Tandai selesai', () => kirim({ aksi: 'selesai', id: s.id }, 'Sanksi ditandai selesai.'))}</div>}
-          {s.status === 'belum_dilaksanakan' && s.denda > 0 && (
-            <div className="pl-aksi">
-              <select aria-label={`Akun kas untuk denda ${s.nama}`} defaultValue="" disabled={sibuk} onChange={(e) => {
-                const akun = Number(e.target.value);
-                e.target.value = '';
-                if (akun && window.confirm('Catat denda ini sudah dibayar?')) kirim({ aksi: 'bayar-denda', id: s.id, akunKas: akun }, 'Pembayaran denda dicatat.');
-              }}>
-                <option value="">Catat bayar ke…</option>
-                {akunKas.map((a) => <option key={a.kode} value={a.kode}>{a.nama}</option>)}
-              </select>
-            </div>
-          )}
-          {s.perluDitinjau && (
-            <div role="status" className="pl-tinjau">
-              <span><b>Perlu ditinjau:</b> {s.perluDitinjau}</span>
-              {owner && (
-                <div className="pl-aksi">
-                  {tombol('Pertahankan', () => kirim({ aksi: 'tinjau', jenis: 'sanksi', id: s.id, batalkan: false }, 'Sanksi dipertahankan.'))}
-                  {tombol('Batalkan sanksi', () => { if (window.confirm(`Batalkan sanksi "${s.nama}"?`)) kirim({ aksi: 'tinjau', jenis: 'sanksi', id: s.id, batalkan: true }, 'Sanksi dibatalkan.'); }, 'btn-plain danger')}
-                </div>
-              )}
+    </form>
+  );
+}
+
+function TombolWa({ c, p, kelas }: { c: CatatanTampil; p: PenghuniPelanggaran; kelas: string }) {
+  const nomor = digits(p.hp);
+  if (!c.pesanWa || !nomor) return null;
+  return (
+    <a className={kelas} href={`https://wa.me/${nomor}?text=${encodeURIComponent(c.pesanWa)}`} target="_blank" rel="noopener noreferrer">
+      <MessageCircle size={16} /> Kirim WA
+    </a>
+  );
+}
+
+function Salin({ teks }: { teks: string }) {
+  const [disalin, setDisalin] = useState(false);
+  return (
+    <button type="button" className="btn-plain" onClick={() => navigator.clipboard.writeText(teks).then(() => setDisalin(true))}>
+      <Copy size={16} /> {disalin ? 'Tersalin' : 'Salin pesan'}
+    </button>
+  );
+}
+
+interface PropAksi { c: CatatanTampil; p: PenghuniPelanggaran; owner: boolean; sibuk: boolean; kirim: Kirim; akunKas: Akun[] }
+
+const beritahu = (id: number, kirim: Kirim) => {
+  if (window.confirm('Pesan sudah dikirim ke penghuni? Masa keberatan mulai dihitung sekarang.')) kirim({ aksi: 'beritahu', id }, 'Ditandai sudah diberi tahu.');
+};
+
+/** Tombol untuk satu tahap; dipakai di antrean dan di riwayat. */
+function Aksi({ t, c, p, owner, sibuk, kirim, akunKas }: PropAksi & { t: Tahap }) {
+  const [minta, setMinta] = useState(false);
+  const [kas, setKas] = useState<Record<number, string>>({});
+  const tombol = (label: string, aksi: () => void, utama = false) => (
+    <button type="button" className={utama ? 'btn' : 'btn secondary'} disabled={sibuk} onClick={aksi}>{label}</button>
+  );
+
+  if (t === 'beritahu') {
+    return (
+      <>
+        <Jalur langkah={0} />
+        {!digits(p.hp) && <p className="muted">Nomor WA penghuni belum ada. Salin pesannya lewat Detail.</p>}
+        <div className="pn-aksi">
+          <TombolWa c={c} p={p} kelas="btn" />
+          {tombol('Sudah saya kirim', () => beritahu(c.id, kirim))}
+        </div>
+      </>
+    );
+  }
+  if (t === 'tunggu') {
+    return (
+      <>
+        <Jalur langkah={1} />
+        <p className="muted">Berlaku otomatis setelah {c.batasKeberatan} bila tidak ada keberatan.</p>
+        {minta ? (
+          <Alasan label="Alasan keberatan penghuni" tombol="Simpan keberatan" sibuk={sibuk} batal={() => setMinta(false)}
+            simpan={async (alasan) => { if (await kirim({ aksi: 'keberatan', id: c.id, alasan }, 'Keberatan dicatat.')) setMinta(false); }} />
+        ) : <div className="pn-aksi">{tombol('Catat keberatan', () => setMinta(true))}</div>}
+      </>
+    );
+  }
+  if (t === 'putus') {
+    return (
+      <>
+        <p className="pn-kutip"><b>Keberatan:</b> {c.keberatanAlasan}</p>
+        {owner ? (
+          <div className="pn-aksi">
+            {tombol('Tetap berlaku', () => kirim({ aksi: 'putuskan', id: c.id, hasil: 'berlaku' }, 'Catatan diberlakukan.'), true)}
+            {tombol('Terima keberatan', () => kirim({ aksi: 'putuskan', id: c.id, hasil: 'dibatalkan' }, 'Keberatan diterima.'))}
+          </div>
+        ) : <p className="muted">Menunggu keputusan Owner.</p>}
+      </>
+    );
+  }
+  if (t === 'sanksi') {
+    return (
+      <>
+        {c.sanksi.filter((s) => s.status === 'belum_dilaksanakan').map((s) => (
+          <div key={s.id} className="pn-kolom">
+            <span className="pn-tags">
+              <span className="pn-tag merah">{s.nama}</span>
+              {s.denda > 0 && <span className="pn-tag warn">denda {rp(s.denda)}{s.jatuhTempo ? `, tempo ${tgl(s.jatuhTempo)}` : ''}</span>}
+            </span>
+            {s.denda === 0 ? <div className="pn-aksi">{tombol('Tandai selesai', () => kirim({ aksi: 'selesai', id: s.id }, 'Sanksi ditandai selesai.'), true)}</div> : (
+              <div className="pn-aksi">
+                <select aria-label={`Uang denda ${s.nama} masuk ke`} value={kas[s.id] ?? ''} disabled={sibuk} onChange={(e) => setKas((k) => ({ ...k, [s.id]: e.target.value }))}>
+                  <option value="">Uang masuk ke…</option>
+                  {akunKas.map((a) => <option key={a.kode} value={a.kode}>{a.nama}</option>)}
+                </select>
+                <button type="button" className="btn" disabled={sibuk || !kas[s.id]} onClick={() => {
+                  if (window.confirm(`Catat denda ${rp(s.denda)} sudah dibayar?`)) kirim({ aksi: 'bayar-denda', id: s.id, akunKas: Number(kas[s.id]) }, 'Pembayaran denda dicatat.');
+                }}>Catat dibayar</button>
+              </div>
+            )}
+          </div>
+        ))}
+      </>
+    );
+  }
+  return (
+    <>
+      {c.sanksi.filter((s) => s.perluDitinjau).map((s) => (
+        <div key={s.id} className="pn-kolom">
+          <p className="pn-kutip"><b>Perlu ditinjau:</b> sanksi &quot;{s.nama}&quot;. {s.perluDitinjau}</p>
+          {owner && (
+            <div className="pn-aksi">
+              {tombol('Pertahankan', () => kirim({ aksi: 'tinjau', jenis: 'sanksi', id: s.id, batalkan: false }, 'Sanksi dipertahankan.'), true)}
+              {tombol('Batalkan sanksi', () => { if (window.confirm(`Batalkan sanksi "${s.nama}"?`)) kirim({ aksi: 'tinjau', jenis: 'sanksi', id: s.id, batalkan: true }, 'Sanksi dibatalkan.'); })}
             </div>
           )}
         </div>
       ))}
       {c.kurang.map((k) => {
-        const putus = (buat: boolean) => kirim({ aksi: 'tinjau', jenis: 'kurang', id: c.id, sanksiJenis: k.jenis, ambang: k.ambang, buat }, buat ? 'Sanksi dibuat.' : 'Sanksi diabaikan.');
         const label = `${k.nama}${k.denda ? ` (denda ${rp(k.denda)})` : ''}`;
+        const putus = (buat: boolean) => kirim({ aksi: 'tinjau', jenis: 'kurang', id: c.id, sanksiJenis: k.jenis, ambang: k.ambang, buat }, buat ? 'Sanksi dibuat.' : 'Sanksi diabaikan.');
         return (
-          <div key={`${k.jenis}-${k.ambang}`} role="status" className="pl-kotak pl-tinjau">
-            <span><b>Perlu ditinjau:</b> menurut riwayat, catatan ini seharusnya memuat &quot;{label}&quot;. Belum dibuat.</span>
+          <div key={`${k.jenis}-${k.ambang}`} className="pn-kolom">
+            <p className="pn-kutip"><b>Perlu ditinjau:</b> menurut riwayat, catatan ini seharusnya memuat &quot;{label}&quot;. Belum dibuat.</p>
             {owner && (
-              <div className="pl-aksi">
-                {tombol('Buat sanksi', () => { if (window.confirm(`Buat "${label}"?`)) putus(true); })}
+              <div className="pn-aksi">
+                {tombol('Buat sanksi', () => { if (window.confirm(`Buat "${label}"?`)) putus(true); }, true)}
                 {tombol('Abaikan', () => { if (window.confirm(`Abaikan "${label}"? Tidak akan ditanyakan lagi.`)) putus(false); })}
               </div>
             )}
           </div>
         );
       })}
-      {mintaAlasan ? (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (await kirim({ aksi: mintaAlasan, id: c.id, alasan }, ALASAN[mintaAlasan].sukses)) setMintaAlasan(null);
-          }}
-        >
-          <label htmlFor={idAlasan}>{ALASAN[mintaAlasan].label}</label>
-          <textarea id={idAlasan} rows={3} maxLength={500} required autoFocus value={alasan} onChange={(e) => setAlasan(e.target.value)} />
-          <div className="pl-aksi">
-            <button type="submit" className="btn compact" disabled={sibuk || !alasan.trim()}>{ALASAN[mintaAlasan].tombol}</button>
-            <button type="button" className="btn-plain" onClick={() => setMintaAlasan(null)}>Batal</button>
-          </div>
-        </form>
+      {!owner && <p className="muted">Menunggu keputusan Owner.</p>}
+    </>
+  );
+}
+
+function Detail({ c, owner, sibuk, kirim }: PropAksi) {
+  const [minta, setMinta] = useState(false);
+  return (
+    <details className="pn-detail">
+      <summary>Detail dan bukti</summary>
+      <p>{c.deskripsi}</p>
+      <p className="muted">#{c.id} · {c.tanggal}{c.jam ? ` ${c.jam}` : ''}{c.area ? ` · ${c.area}` : ''}</p>
+      <p className="muted">
+        Bukti:{' '}
+        {c.buktiUrl ? <a href={c.buktiUrl} target="_blank" rel="noopener noreferrer">buka berkas</a> : null}
+        {c.buktiUrl && c.saksi ? ' · ' : ''}{c.saksi ? `saksi: ${c.saksi}` : ''}{!c.buktiUrl && !c.saksi ? '-' : ''}
+      </p>
+      {c.status !== 'dicatat' && c.keberatanAlasan && <p>Keberatan: {c.keberatanAlasan}</p>}
+      {c.voidAlasan && <p>Alasan void: {c.voidAlasan}</p>}
+      {minta ? (
+        <Alasan label="Alasan void (catatan tetap tersimpan, sanksi yang belum selesai dibatalkan)" tombol="Void catatan ini" sibuk={sibuk} batal={() => setMinta(false)}
+          simpan={async (alasan) => { if (await kirim({ aksi: 'void', id: c.id, alasan }, 'Catatan di-void.')) setMinta(false); }} />
       ) : (
-        <div className="pl-aksi">
-          {c.pesanWa && nomor && (
-            <a className="btn compact secondary" href={`https://wa.me/${nomor}?text=${encodeURIComponent(c.pesanWa)}`} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={16} /> Kirim WA
-            </a>
-          )}
-          {c.pesanWa && (
-            <button type="button" className="btn-plain" onClick={() => navigator.clipboard.writeText(c.pesanWa!).then(() => setDisalin(true))}>
-              <Copy size={16} /> {disalin ? 'Tersalin' : 'Salin pesan'}
-            </button>
-          )}
-          {terbuka && !c.diberitahuPada && tombol('Tandai sudah diberitahu', () => { if (window.confirm('Pesan sudah dikirim ke penghuni? Masa keberatan mulai dihitung sekarang.')) kirim({ aksi: 'beritahu', id: c.id }, 'Ditandai sudah diberitahu.'); }, 'btn compact')}
-          {terbuka && c.diberitahuPada && !c.keberatanPada && tombol('Catat keberatan', () => bukaAlasan('keberatan'))}
-          {owner && terbuka && c.keberatanPada && tombol('Tetap berlaku', () => kirim({ aksi: 'putuskan', id: c.id, hasil: 'berlaku' }, 'Catatan diberlakukan.'), 'btn compact')}
-          {owner && terbuka && c.keberatanPada && tombol('Terima keberatan', () => kirim({ aksi: 'putuskan', id: c.id, hasil: 'dibatalkan' }, 'Keberatan diterima.'))}
-          {owner && c.status !== 'void' && c.status !== 'lama' && tombol('Void', () => bukaAlasan('void'), 'btn-plain danger')}
+        <div className="pn-aksi">
+          {c.pesanWa && <Salin teks={c.pesanWa} />}
+          {owner && c.status !== 'void' && c.status !== 'lama' && <button type="button" className="btn-plain danger" disabled={sibuk} onClick={() => setMinta(true)}>Void catatan</button>}
         </div>
       )}
-    </li>
+    </details>
   );
 }
 
 export default function PelanggaranPanel({ owner }: { owner: boolean }) {
   const [data, setData] = useState<DataPelanggaran | null>(null);
+  const [akunKas, setAkunKas] = useState<Akun[]>([]);
   const [isi, setIsi] = useState<Isian>(isianKosong);
   const [pratinjau, setPratinjau] = useState<Pratinjau | { galat: string } | null>(null);
-  const [tab, setTab] = useState<Tab | null>(null);
-  const [cari, setCari] = useState('');
-  const [akunKas, setAkunKas] = useState<Akun[]>([]);
+  const [tab, setTab] = useState<'tindak' | 'catat' | 'riwayat' | null>(null);
+  const [langkah, setLangkah] = useState(1);
+  const [cariOrang, setCariOrang] = useState('');
+  const [cariAturan, setCariAturan] = useState('');
+  const [cariRiwayat, setCariRiwayat] = useState('');
+  const [grupBuka, setGrupBuka] = useState<Set<string>>(() => new Set(['ringan']));
+  const [orangBuka, setOrangBuka] = useState<Set<string>>(() => new Set());
+  const [luas, setLuas] = useState(false);
+  const [baru, setBaru] = useState<number | null>(null);
+  const [foto, setFoto] = useState('');
   const [sibuk, setSibuk] = useState(false);
   const [mengunggah, setMengunggah] = useState(false);
-  const [pesan, setPesan] = useState<{ ok: boolean; teks: string } | null>(null);
+  const [galat, setGalat] = useState<string | null>(null);
+  const [toast, tampil] = useToast();
   // Satu ID per isian: klik ganda tidak membuat dua catatan.
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
-  const [kunciBerkas, setKunciBerkas] = useState(0);
 
   async function minta(method: 'GET' | 'POST', body?: unknown) {
     const res = await fetch(API, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -171,12 +259,12 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
 
   async function jalankan(kerja: () => Promise<void>) {
     setSibuk(true);
-    setPesan(null);
+    setGalat(null);
     try {
       await kerja();
       return true;
     } catch (e: unknown) {
-      setPesan({ ok: false, teks: e instanceof Error ? e.message : 'Gagal memproses.' });
+      setGalat(e instanceof Error ? e.message : 'Gagal memproses.');
       return false;
     } finally {
       setSibuk(false);
@@ -187,7 +275,7 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
     jalankan(async () => {
       const hasil = (await minta('POST', body)).data;
       if (hasil) setData(hasil);
-      setPesan({ ok: true, teks: hasil ? sukses : `${sukses} Daftar gagal dimuat; muat ulang halaman.` });
+      tampil(hasil ? sukses : `${sukses} Daftar gagal dimuat; muat ulang halaman.`);
     });
 
   useEffect(() => {
@@ -198,10 +286,13 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
     });
   }, []);
 
+  useEffect(() => () => { if (foto) URL.revokeObjectURL(foto); }, [foto]);
+
   const ubah = (k: keyof Isian, v: string) => setIsi((s) => ({ ...s, [k]: v }));
   const dataKirim = () => ({ ...isi, jumlahSatuan: isi.jumlahSatuan === '' ? 0 : Number(isi.jumlahSatuan) });
 
   const aturan = data?.aturan.find((a) => a.kode === isi.kode);
+  const orang = data?.penghuni.find((p) => p.id === isi.idPenghuni);
   const perluJumlah = (aturan?.dendaSatuan ?? 0) > 0;
   const siapDiperkirakan = Boolean(isi.idPenghuni && isi.kode && isi.tanggal && (!perluJumlah || Number(isi.jumlahSatuan) > 0));
 
@@ -226,9 +317,47 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
     };
   }, [isi.idPenghuni, isi.kode, isi.tanggal, isi.jumlahSatuan, siapDiperkirakan, data]);
 
+  const banner = galat && (
+    <div className="banner error pn-pesan" role="alert">
+      <CircleAlert size={16} />
+      <span>{galat}</span>
+    </div>
+  );
+  if (!data) return <div className="pn">{banner || <div className="card"><div className="skeleton" style={{ height: 80 }} aria-busy="true" /></div>}</div>;
+
+  const maks = data.ambangTertinggi;
+  const semua = data.penghuni.flatMap((p) => p.catatan.map((c) => ({ p, c, t: tahap(c) })));
+  const antre = TAHAP.map(([k, judul]) => ({ k, judul, isi: semua.filter((x) => x.t.includes(k)) })).filter((g) => g.isi.length);
+  // Yang hanya menunggu masa keberatan tidak butuh tindakan, jadi tidak ikut angka di tab.
+  const perlu = semua.filter((x) => x.t.some((t) => t !== 'tunggu')).length;
+  const aktif = tab ?? (antre.length ? 'tindak' : 'catat');
+  const aksi = { owner, sibuk, kirim, akunKas };
+
+  function pindahTab(t: 'tindak' | 'catat' | 'riwayat') {
+    setTab(t);
+    setGalat(null);
+    if (t !== 'catat') setBaru(null);
+  }
+
+  function bukaLangkah(n: number) {
+    setLangkah(n);
+    if (n) setTimeout(() => document.getElementById(`pn-l${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 300);
+  }
+
+  const toggle = (set: React.Dispatch<React.SetStateAction<Set<string>>>, k: string) =>
+    set((s) => { const n = new Set(s); if (!n.delete(k)) n.add(k); return n; });
+
+  const cariKotak = (label: string, nilai: string, set: (v: string) => void, placeholder: string) => (
+    <div className="pn-cari" style={{ flex: 'none' }}>
+      <Search size={18} aria-hidden />
+      <input type="search" aria-label={label} placeholder={placeholder} value={nilai} onChange={(e) => set(e.target.value)} />
+    </div>
+  );
+
+  /* ---------- Catat ---------- */
   async function unggah(berkas: File) {
     setMengunggah(true);
-    setPesan(null);
+    setGalat(null);
     try {
       const f = new FormData();
       f.set('file', berkas);
@@ -237,156 +366,313 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Gagal mengunggah.');
       ubah('buktiUrl', json.url);
+      setFoto(URL.createObjectURL(berkas));
     } catch (e: unknown) {
-      setPesan({ ok: false, teks: e instanceof Error ? e.message : 'Gagal mengunggah.' });
+      setGalat(e instanceof Error ? e.message : 'Gagal mengunggah.');
     } finally {
       setMengunggah(false);
     }
   }
 
-  const banner = pesan && (
-    <div className={`banner pl-pesan ${pesan.ok ? 'info' : 'error'}`} role={pesan.ok ? 'status' : 'alert'}>
-      {pesan.ok ? <CircleCheck size={16} /> : <CircleAlert size={16} />}
-      <span>{pesan.teks}</span>
+  const catat = () =>
+    jalankan(async () => {
+      const json = await minta('POST', { aksi: 'catat', requestId, data: dataKirim() });
+      if (json.data) setData(json.data);
+      setIsi(isianKosong());
+      setRequestId(crypto.randomUUID());
+      setFoto('');
+      setLangkah(1);
+      setCariOrang('');
+      setCariAturan('');
+      setLuas(false);
+      if (json.data) {
+        setBaru(json.id);
+        window.scrollTo({ top: 0 });
+      } else tampil('Pelanggaran tercatat. Daftar gagal dimuat; muat ulang halaman.');
+    });
+
+  const kurang = [
+    !orang && 'penghuni',
+    !aturan && 'pelanggaran',
+    perluJumlah && !Number(isi.jumlahSatuan) && (aturan!.satuan === 'rupiah' ? 'nilai ganti rugi' : `jumlah ${aturan!.satuan}`),
+    !isi.tanggal && 'tanggal',
+    !isi.deskripsi.trim() && 'deskripsi',
+    !isi.buktiUrl && !isi.saksi.trim() && 'foto atau saksi',
+  ].filter(Boolean);
+
+  const kepalaLangkah = (n: number, judul: string, ringkas: string, beres: boolean) => (
+    <>
+      <span className="pn-no" data-beres={beres}>{beres ? <Check size={16} /> : n}</span>
+      <span className="pn-judul">{judul}<span>{ringkas}</span></span>
+    </>
+  );
+  const q1 = cariOrang.trim().toLowerCase();
+  const calon = data.penghuni.filter((p) => p.masihTinggal && `${p.nama} ${p.kamar}`.toLowerCase().includes(q1));
+  const q2 = cariAturan.trim().toLowerCase();
+  const grupAturan = KELOMPOK.map((k) => ({ k, isi: data.aturan.filter((a) => a.kelompok === k && `${a.kode} ${a.nama}`.toLowerCase().includes(q2)) })).filter((g) => g.isi.length);
+  const lengkap3 = Boolean(isi.deskripsi.trim() && (isi.buktiUrl || isi.saksi.trim()));
+
+  const hasil = pratinjau && !('galat' in pratinjau) ? pratinjau : null;
+  const denda = hasil?.sanksi.reduce((s, x) => s + x.denda, 0) ?? 0;
+  const [judulDampak, subDampak] = !siapDiperkirakan ? ['Dampak poin', 'Pilih penghuni dan pelanggaran']
+    : !pratinjau ? ['Menghitung dampak…', '']
+    : 'galat' in pratinjau ? ['Dampak belum bisa dihitung', pratinjau.galat]
+    : !pratinjau.dihitung ? ['Tidak memberi poin atau sanksi', 'Poin belum berlaku pada tanggal kejadian.']
+    : [`${pratinjau.sebelum} → ${pratinjau.sesudah} poin`, [pratinjau.sanksi.find((s) => !s.denda)?.nama, denda ? `Denda ${rp(denda)}` : ''].filter(Boolean).join(' · ') || 'Tidak ada sanksi baru'];
+
+  const formCatat = (
+    <div className="pn-alur">
+      <div className="pn-kolom">
+        <div id="pn-l1">
+          <Lipat className="card pn-lipat" buka={langkah === 1} ubah={() => bukaLangkah(langkah === 1 ? 0 : 1)}
+            kepala={kepalaLangkah(1, 'Penghuni', orang ? `${orang.nama} · kamar ${orang.kamar} · ${orang.total} poin` : 'Belum dipilih', !!orang)}>
+            <div className="pn-isi">
+              {cariKotak('Cari penghuni', cariOrang, setCariOrang, 'Cari nama atau nomor kamar')}
+              <div className="pn-gulir">
+                {!calon.length && <p className="muted">Tidak ada yang cocok.</p>}
+                {calon.map((p) => (
+                  <button key={p.id} type="button" className="pn-pilih" aria-pressed={p.id === isi.idPenghuni}
+                    onClick={() => { ubah('idPenghuni', p.id); bukaLangkah(isi.kode ? 3 : 2); }}>
+                    <span className="pn-ava">{p.kamar}</span>
+                    <span className="pn-teks">{p.nama}<small>Kamar {p.kamar}</small></span>
+                    <span className={`pn-tag${maks && p.total >= maks - 2 ? ' merah' : ''}`}>{p.total} poin</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Lipat>
+        </div>
+
+        <div id="pn-l2">
+          <Lipat className="card pn-lipat" buka={langkah === 2} ubah={() => bukaLangkah(langkah === 2 ? 0 : 2)}
+            kepala={kepalaLangkah(2, 'Pelanggaran', aturan ? `${aturan.kode} · ${aturan.nama}` : 'Belum dipilih', !!aturan)}>
+            <div className="pn-isi">
+              {cariKotak('Cari pelanggaran', cariAturan, setCariAturan, 'Cari kode atau nama')}
+              {!grupAturan.length && <p className="muted">Tidak ada yang cocok.</p>}
+              {grupAturan.map((g) => (
+                <Lipat key={g.k} className="pn-sub pn-grup" buka={!!q2 || grupBuka.has(g.k)} ubah={() => toggle(setGrupBuka, g.k)}
+                  kepala={<>{g.k} <span className="pn-jml">{g.isi.length}</span></>}>
+                  {g.isi.map((a, n) => (
+                    <button key={a.kode} type="button" className="pn-pilih pn-geser" style={{ '--i': Math.min(n, 10) } as React.CSSProperties} aria-pressed={a.kode === isi.kode}
+                      onClick={() => { setIsi((s) => ({ ...s, kode: a.kode, jumlahSatuan: '' })); bukaLangkah(orang ? 3 : 1); }}>
+                      <span className="pn-kode">{a.kode}</span>
+                      <span className="pn-teks">{a.nama}</span>
+                      <span className={`pn-tag ${a.poin ? 'merah' : 'warn'}`}>{a.poin ? `${a.poin} poin` : a.dendaSatuan ? 'denda' : '0 poin'}</span>
+                    </button>
+                  ))}
+                </Lipat>
+              ))}
+            </div>
+          </Lipat>
+        </div>
+
+        <div id="pn-l3">
+          <Lipat className="card pn-lipat" buka={langkah === 3} ubah={() => bukaLangkah(langkah === 3 ? 0 : 3)}
+            kepala={kepalaLangkah(3, 'Kejadian dan bukti', lengkap3 ? `${tgl(isi.tanggal || hariWib())}${isi.buktiUrl ? ' · ada foto' : ''}${isi.saksi.trim() ? ' · ada saksi' : ''}` : 'Belum lengkap', lengkap3)}>
+            <div className="pn-isi">
+              {aturan?.bukti && <p className="muted pn-f">Bukti yang sah: {aturan.bukti}</p>}
+              {aturan && perluJumlah && (
+                <label className="pn-f">
+                  <span>{aturan.satuan === 'rupiah' ? 'Nilai ganti rugi (Rp)' : `Jumlah ${aturan.satuan} (${rp(aturan.dendaSatuan)} per ${aturan.satuan})`}</span>
+                  <input inputMode="numeric" value={isi.jumlahSatuan} onChange={(e) => ubah('jumlahSatuan', e.target.value.replace(/\D/g, ''))} />
+                </label>
+              )}
+              <div className="pn-f">
+                <span>Kapan</span>
+                <div className="pn-cepat">
+                  <button type="button" aria-pressed={isi.tanggal === hariWib()} onClick={() => ubah('tanggal', hariWib())}>Hari ini</button>
+                  <button type="button" aria-pressed={isi.tanggal === hariWib(1)} onClick={() => ubah('tanggal', hariWib(1))}>Kemarin</button>
+                  <input type="date" aria-label="Tanggal kejadian" max={hariWib()} value={isi.tanggal} onChange={(e) => ubah('tanggal', e.target.value)} />
+                  <input type="time" aria-label="Jam (opsional)" value={isi.jam} onChange={(e) => ubah('jam', e.target.value)} />
+                </div>
+              </div>
+              <label className="pn-f">
+                <span>Area (opsional)</span>
+                <input maxLength={100} placeholder="Contoh: Dapur lantai 1" value={isi.area} onChange={(e) => ubah('area', e.target.value)} />
+              </label>
+              <label className="pn-f">
+                <span>Apa yang terjadi</span>
+                <textarea rows={3} maxLength={500} value={isi.deskripsi} onChange={(e) => ubah('deskripsi', e.target.value)} />
+              </label>
+              <div className="pn-f">
+                <span>Bukti: foto atau nama saksi</span>
+                <label className="pn-foto">
+                  {mengunggah ? <><LoaderCircle size={20} className="spin" /> Mengunggah…</>
+                    : foto ? <><img src={foto} alt="Foto bukti" /> Ganti foto</>
+                    : <><ImagePlus size={20} /> Ambil atau pilih foto (maks. 2 MB)</>}
+                  <input type="file" accept="image/jpeg,image/png" disabled={mengunggah} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) unggah(f); }} />
+                </label>
+              </div>
+              <label className="pn-f">
+                <span>Saksi</span>
+                <input maxLength={200} placeholder="Nama saksi atau staff" value={isi.saksi} onChange={(e) => ubah('saksi', e.target.value)} />
+              </label>
+              <details className="pn-detail">
+                <summary>Tindakan di tempat (opsional)</summary>
+                <input maxLength={500} aria-label="Tindakan di tempat" value={isi.tindakan} onChange={(e) => ubah('tindakan', e.target.value)} />
+              </details>
+            </div>
+          </Lipat>
+        </div>
+      </div>
+
+      <div className="pn-dampak-wadah" data-kosong={!orang || !aturan}>
+        <div className="card pn-dampak" data-luas={luas}>
+          <div className="pn-atas">
+            <div role="status">
+              <b>{judulDampak}</b>
+              <div className="muted">{subDampak}</div>
+            </div>
+            <button type="button" className="pn-lihat" aria-expanded={luas} onClick={() => setLuas((l) => !l)}>{luas ? 'Tutup' : 'Rincian'}</button>
+          </div>
+          <div className="pn-rinci">
+            {hasil?.dihitung && (
+              <>
+                <Meter dari={hasil.sebelum} ke={hasil.sesudah} maks={maks} />
+                {hasil.eskalasi > 0 && <p className="muted">Termasuk eskalasi +{hasil.eskalasi} karena mengulang.</p>}
+                {hasil.sanksi.map((s, i) => (
+                  <p key={i} className="pn-tags">
+                    <span className="pn-tag merah">{s.nama}</span>
+                    {s.denda > 0 && <span className="pn-tag warn">{rp(s.denda)}</span>}
+                  </p>
+                ))}
+              </>
+            )}
+            {!!hasil?.menunggu && <p className="muted">{hasil.menunggu} catatan lain milik penghuni ini belum berlaku dan belum ikut dihitung.</p>}
+            <p className="muted">Setelah dicatat, poin berlaku {data.jamKeberatan} jam sejak penghuni diberi tahu.</p>
+          </div>
+          {kurang.length > 0 && <p className="pn-kurang">Belum diisi: {kurang.join(', ')}.</p>}
+          <button type="button" className="btn" disabled={sibuk || mengunggah || kurang.length > 0} onClick={catat}>
+            {sibuk && <LoaderCircle size={18} className="spin" />}
+            Catat pelanggaran
+          </button>
+        </div>
+      </div>
     </div>
   );
-  if (!data) return banner || <div className="card"><div className="skeleton" style={{ height: 80 }} aria-busy="true" /></div>;
 
-  const semua = data.penghuni.flatMap((p) => p.catatan.map((c) => ({ p, c })));
-  const antrean = semua.filter(({ c }) => c.status === 'dicatat' || c.kurang.length > 0 || c.sanksi.some((s) => s.perluDitinjau));
+  const tercatat = baru === null ? undefined : semua.find((x) => x.c.id === baru);
+  const sukses = tercatat && (
+    <motion.section key={tercatat.c.id} className="card pn-sukses" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, ease: HALUS }}>
+      <motion.span className="pn-bulat" initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 18 }}>
+        <Check size={30} />
+      </motion.span>
+      <div>
+        <h2>Tercatat</h2>
+        <p className="muted">
+          {tercatat.c.diberitahuPada ? `Berlaku otomatis setelah ${tercatat.c.batasKeberatan} bila tidak ada keberatan.` : `Belum berlaku sampai ${tercatat.p.nama} diberi tahu.`}
+        </p>
+      </div>
+      <Jalur langkah={tercatat.c.diberitahuPada ? 1 : 0} />
+      {tercatat.c.pesanWa && (
+        <>
+          <div className="pn-bubble">{tercatat.c.pesanWa}</div>
+          <div className="pn-aksi">
+            <TombolWa c={tercatat.c} p={tercatat.p} kelas="btn" />
+            <button type="button" className="btn secondary" disabled={sibuk} onClick={() => beritahu(tercatat.c.id, kirim)}>Sudah saya kirim</button>
+          </div>
+          <div><Salin teks={tercatat.c.pesanWa} /></div>
+        </>
+      )}
+      <div className="pn-aksi">
+        <button type="button" className="btn secondary" onClick={() => setBaru(null)}>Catat lagi</button>
+        <button type="button" className="btn secondary" onClick={() => pindahTab('tindak')}>Lihat antrean</button>
+      </div>
+    </motion.section>
+  );
+
+  /* ---------- Ditindak ---------- */
+  const tindak = !antre.length ? (
+    <div className="card pn-kosong">
+      <p><b>Semua beres</b></p>
+      <p className="muted">Tidak ada yang menunggu.</p>
+    </div>
+  ) : (
+    <div className="pn-antre">
+      {antre.map((g) => (
+        <div key={g.k}>
+          <h2>{g.judul} · {g.isi.length}</h2>
+          <AnimatePresence initial={false}>
+            {g.isi.map(({ p, c }) => (
+              <motion.article key={c.id} className="card pn-kartu" exit={{ opacity: 0, x: 24, scale: 0.97 }} transition={{ duration: 0.22, ease: HALUS }}>
+                <div className="pn-atas">
+                  <span className="pn-ava">{p.kamar}</span>
+                  <div className="pn-teks">
+                    <b>{p.nama}</b>
+                    {c.kode ? `${c.kode} · ` : ''}{c.nama}
+                    <small>{tgl(c.tanggal)}</small>
+                  </div>
+                  <span className={`pn-tag${c.poin ? ' merah' : ''}`}>{c.poin} poin</span>
+                </div>
+                <Aksi t={g.k} c={c} p={p} {...aksi} />
+                <Detail c={c} p={p} {...aksi} />
+              </motion.article>
+            ))}
+          </AnimatePresence>
+        </div>
+      ))}
+    </div>
+  );
+
+  /* ---------- Riwayat ---------- */
+  const q3 = cariRiwayat.trim().toLowerCase();
   const berCatatan = data.penghuni.filter((p) => p.catatan.length).sort((a, b) => b.total - a.total || a.nama.localeCompare(b.nama));
-  const kunciCari = cari.trim().toLowerCase();
-  const tersaring = berCatatan.filter((p) => `${p.nama} ${p.kamar}`.toLowerCase().includes(kunciCari));
-  const aktif: Tab = tab ?? (antrean.length ? 'tindak' : 'catat');
-  const daftarTab: [Tab, string][] = [['tindak', `Perlu Ditindak (${antrean.length})`], ['catat', 'Catat Baru'], ['riwayat', `Riwayat (${berCatatan.length})`]];
-
-  const input = (k: keyof Isian, label: string, type = 'text', placeholder = '') => (
-    <div className="field">
-      <label htmlFor={`pl-${k}`}>{label}</label>
-      <input id={`pl-${k}`} type={type} value={isi[k]} placeholder={placeholder} onChange={(e) => ubah(k, e.target.value)} />
+  const tersaring = berCatatan.filter((p) => `${p.nama} ${p.kamar}`.toLowerCase().includes(q3));
+  const riwayat = (
+    <div className="pn-kolom" style={{ maxWidth: 720 }}>
+      {berCatatan.length > 0 && cariKotak('Cari penghuni atau nomor kamar', cariRiwayat, setCariRiwayat, 'Cari nama atau nomor kamar')}
+      {!tersaring.length && <p className="card muted">{berCatatan.length ? 'Tidak ada yang cocok.' : 'Belum ada catatan.'}</p>}
+      {tersaring.map((p) => (
+        <Lipat key={p.id} className="card pn-lipat" buka={orangBuka.has(p.id)} ubah={() => toggle(setOrangBuka, p.id)}
+          kepala={
+            <>
+              <span className="pn-ava">{p.kamar}</span>
+              <span className="pn-judul">
+                {p.nama}
+                <span>{p.total} poin aktif{p.masihTinggal ? '' : ' · sudah keluar'}{p.hangusBerikut ? ` · poin tertua hangus ${tgl(p.hangusBerikut)}` : ''}</span>
+                {p.usulAkhiriSewa && <span style={{ color: 'var(--danger)' }}>Usulan pengakhiran sewa</span>}
+                <Meter dari={p.total} maks={maks} />
+              </span>
+            </>
+          }>
+          <div className="pn-isi pn-kolom">
+            {p.catatan.map((c) => (
+              <div key={c.id} className="pn-catatan">
+                <div className="pn-atas">
+                  <span className="pn-kode">{c.kode || '-'}</span>
+                  <div className="pn-teks">{c.nama}<small>{tgl(c.tanggal)}{c.status !== 'lama' ? ` · ${c.poin} poin` : ''}</small></div>
+                  <span className={`pn-tag ${LABEL_STATUS[c.status]?.[1] ?? ''}`}>{LABEL_STATUS[c.status]?.[0] ?? c.status}</span>
+                </div>
+                {c.sanksi.some((s) => s.status !== 'belum_dilaksanakan') && (
+                  <span className="pn-tags">
+                    {c.sanksi.filter((s) => s.status !== 'belum_dilaksanakan').map((s) => (
+                      <span key={s.id} className="pn-tag">{s.nama}{s.denda ? ` ${rp(s.denda)}` : ''} · {s.status}</span>
+                    ))}
+                  </span>
+                )}
+                {tahap(c).map((t) => <Aksi key={t} t={t} c={c} p={p} {...aksi} />)}
+                <Detail c={c} p={p} {...aksi} />
+              </div>
+            ))}
+          </div>
+        </Lipat>
+      ))}
     </div>
   );
 
   return (
-    <div className="form-col pl-panel">
+    <div className="pn">
+      {toast}
       {banner}
       {!data.berlakuSejak && (
-        <div className="banner info" role="status">
+        <div className="banner warn" role="status">
           <CircleAlert size={16} />
           <span>Poin belum diberlakukan. Catatan tetap tersimpan, tetapi tidak memberi poin atau sanksi. Atur tanggalnya di Pengaturan &gt; Aturan Poin.</span>
         </div>
       )}
-
-      <div className="pl-tab" role="group" aria-label="Bagian menu pelanggaran">
-        {daftarTab.map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={aktif === k} onClick={() => setTab(k)}>{label}</button>
-        ))}
-      </div>
-
-      {aktif === 'catat' && (
-        <section className="card">
-          <h2>Catat Pelanggaran</h2>
-          <h3>1. Siapa dan apa</h3>
-          <div className="field">
-            <label htmlFor="pl-penghuni">Penghuni <span className="req">*</span></label>
-            <select id="pl-penghuni" value={isi.idPenghuni} onChange={(e) => ubah('idPenghuni', e.target.value)}>
-              <option value="">Pilih penghuni</option>
-              {data.penghuni.filter((p) => p.masihTinggal).map((p) => <option key={p.id} value={p.id}>{p.nama} (kamar {p.kamar}) · {p.total} poin</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="pl-kode">Pelanggaran <span className="req">*</span></label>
-            <select id="pl-kode" value={isi.kode} onChange={(e) => ubah('kode', e.target.value)}>
-              <option value="">Pilih pelanggaran</option>
-              {data.aturan.map((a) => <option key={a.kode} value={a.kode}>{a.kode} · {a.nama}{a.poin > 0 ? ` (${a.poin} poin)` : ''}</option>)}
-            </select>
-            {aturan?.bukti && <div className="help">Bukti yang sah: {aturan.bukti}</div>}
-          </div>
-          {aturan && perluJumlah && input('jumlahSatuan', aturan.satuan === 'rupiah' ? 'Nilai ganti rugi (Rp) *' : `Jumlah ${aturan.satuan} (${rp(aturan.dendaSatuan)} per ${aturan.satuan}) *`, 'number')}
-
-          <h3>2. Kejadian</h3>
-          {input('tanggal', 'Tanggal kejadian *', 'date')}
-          {input('jam', 'Jam', 'time')}
-          {input('area', 'Area', 'text', 'Contoh: Dapur lantai 1')}
-          <div className="field">
-            <label htmlFor="pl-deskripsi">Deskripsi <span className="req">*</span></label>
-            <textarea id="pl-deskripsi" rows={3} value={isi.deskripsi} onChange={(e) => ubah('deskripsi', e.target.value)} />
-          </div>
-          {input('tindakan', 'Tindakan di tempat', 'text', 'Opsional')}
-
-          <h3>3. Bukti</h3>
-          <div className="field">
-            <label className={`file-btn${isi.buktiUrl ? ' filled' : ''}`}>
-              {mengunggah ? <LoaderCircle size={18} className="spin" /> : <Paperclip size={18} />}
-              <span>{mengunggah ? 'Mengunggah…' : isi.buktiUrl ? 'Berkas terunggah. Ketuk untuk mengganti.' : 'Unggah foto (maks. 2 MB)'}</span>
-              <input key={kunciBerkas} type="file" accept="image/jpeg,image/png" disabled={mengunggah} onChange={(e) => e.target.files?.[0] && unggah(e.target.files[0])} />
-            </label>
-            <div className="help">Wajib ada berkas bukti atau nama saksi.</div>
-          </div>
-          {input('saksi', 'Saksi', 'text', 'Nama saksi atau staff yang menemukan')}
-
-          <div className="pl-dampak" role="status">
-            {!siapDiperkirakan ? 'Dampak poin muncul setelah penghuni, pelanggaran, dan tanggal terisi.'
-              : !pratinjau ? 'Menghitung dampak…'
-              : 'galat' in pratinjau ? pratinjau.galat
-              : (
-                <>
-                  {pratinjau.dihitung ? (
-                    <>
-                      <b>Bila berlaku: {pratinjau.sebelum} → {pratinjau.sesudah} poin{pratinjau.eskalasi ? ` (eskalasi +${pratinjau.eskalasi})` : ''}</b>
-                      <div>Sanksi: {pratinjau.sanksi.map((s) => s.nama + (s.denda ? ` (${rp(s.denda)})` : '')).join(', ') || 'tidak ada sanksi baru'}.</div>
-                    </>
-                  ) : <b>Tidak memberi poin atau sanksi: tanggalnya sebelum poin diberlakukan.</b>}
-                  {pratinjau.menunggu > 0 && <div>{pratinjau.menunggu} catatan lain milik penghuni ini belum berlaku dan belum ikut dihitung.</div>}
-                </>
-              )}
-          </div>
-          <button type="button" className="btn" disabled={sibuk || mengunggah} onClick={async () => {
-            if (await kirim({ aksi: 'catat', requestId, data: dataKirim() }, 'Pelanggaran tercatat. Langkah berikutnya: beri tahu penghuni.')) {
-              setIsi(isianKosong());
-              setRequestId(crypto.randomUUID());
-              setKunciBerkas((k) => k + 1);
-              setTab('tindak');
-            }
-          }}>
-            {sibuk ? <LoaderCircle size={18} className="spin" /> : <Plus size={18} />}
-            Catat
-          </button>
-        </section>
-      )}
-
-      {aktif === 'tindak' && (
-        <section>
-          {!antrean.length && <p className="card muted">Tidak ada yang menunggu.</p>}
-          <ul className="pl-daftar">
-            {antrean.map(({ p, c }) => <Catatan key={c.id} c={c} p={p} owner={owner} sibuk={sibuk} kirim={kirim} akunKas={akunKas} tampilNama />)}
-          </ul>
-        </section>
-      )}
-
-      {aktif === 'riwayat' && (
-        <section className="pl-riwayat">
-          {berCatatan.length > 0 && (
-            <input type="search" aria-label="Cari penghuni atau nomor kamar" placeholder="Cari nama atau nomor kamar" value={cari} onChange={(e) => setCari(e.target.value)} />
-          )}
-          {!tersaring.length && <p className="card muted">{berCatatan.length ? 'Tidak ada yang cocok.' : 'Belum ada catatan.'}</p>}
-          {tersaring.map((p) => (
-            <details key={p.id} className="pl-orang">
-              <summary>
-                <span>
-                  <b>{p.nama}</b>
-                  <span className="pl-meta">kamar {p.kamar}{p.masihTinggal ? '' : ' (sudah keluar)'}{p.hangusBerikut ? ` · poin tertua hangus ${p.hangusBerikut}` : ''}</span>
-                  {p.usulAkhiriSewa && <span className="pl-meta req">Usulan pengakhiran sewa</span>}
-                </span>
-                <span className="pl-status">{p.total} poin aktif</span>
-              </summary>
-              <ul className="pl-daftar">
-                {p.catatan.map((c) => <Catatan key={c.id} c={c} p={p} owner={owner} sibuk={sibuk} kirim={kirim} akunKas={akunKas} />)}
-              </ul>
-            </details>
-          ))}
-        </section>
-      )}
+      <Tab label="Bagian menu pelanggaran" aktif={aktif} pilih={pindahTab}
+        daftar={[{ id: 'tindak', teks: 'Ditindak', jumlah: perlu }, { id: 'catat', teks: 'Catat baru' }, { id: 'riwayat', teks: 'Riwayat' }]} />
+      {aktif === 'catat' ? sukses || formCatat : aktif === 'tindak' ? tindak : riwayat}
     </div>
   );
 }
