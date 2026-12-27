@@ -150,9 +150,11 @@
 [data-app='ops'] .pn-bulat { display: grid; place-items: center; align-self: center; width: 56px; height: 56px; border-radius: 50%; background: var(--brand-fill); color: var(--on-brand); }
 /* Antrean dan riwayat: kartu berjajar dan melebar mengisi baris. */
 [data-app='ops'] .pn-antre { display: flex; flex-direction: column; gap: 18px; }
-[data-app='ops'] .pn-antre > div, [data-app='ops'] .pn-riwayat { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; min-width: 0; }
-[data-app='ops'] .pn-antre h2, [data-app='ops'] .pn-riwayat > .pn-cari, [data-app='ops'] .pn-riwayat > p { width: 100%; }
-[data-app='ops'] .pn-antre article, [data-app='ops'] .pn-riwayat > section { flex: 1 1 400px; min-width: 0; }
+[data-app='ops'] .pn-antre > div { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; min-width: 0; }
+[data-app='ops'] .pn-antre h2 { width: 100%; }
+[data-app='ops'] .pn-antre article { flex: 1 1 400px; min-width: 0; }
+[data-app='ops'] .pn-riwayat { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+[data-app='ops'] .pn-daftar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr)); align-items: start; gap: 12px; }
 [data-app='ops'] .pn-antre h2 { color: var(--ink-2); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
 [data-app='ops'] .card.pn-kartu { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; }
 [data-app='ops'] .pn-catatan { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--hairline); }
@@ -197,3 +199,33 @@
 @media (prefers-reduced-motion: reduce) {
   [data-app='ops'] .pn * { transition: none !important; animation: none !important; }
 }
+
+/* Riwayat: sebaran dan kartu tingkat poin. Warna tiap tingkat lewat --t (teks) dan --b (latar). */
+[data-app='ops'] .pn { --pn-aman: #24704a; --pn-aman-latar: #e3f3ea; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) [data-app='ops'] .pn { --pn-aman: #7cc79c; --pn-aman-latar: rgba(124, 199, 156, 0.14); } }
+[data-app='ops'] .pn .pn-g0 { --t: var(--pn-aman); --b: var(--pn-aman-latar); }
+[data-app='ops'] .pn .pn-g1 { --t: var(--warn-ink); --b: var(--warn-tint); }
+[data-app='ops'] .pn .pn-g2 { --t: var(--danger); --b: var(--danger-tint); }
+[data-app='ops'] .pn-sebaran b { font-size: 0.9375rem; }
+[data-app='ops'] .pn-sebaran .muted { font-size: 0.8125rem; }
+[data-app='ops'] .pn-batang { display: flex; gap: 3px; height: 8px; margin-top: 12px; }
+[data-app='ops'] .pn-batang i { border-radius: 99px; background: var(--t); transition: opacity 0.2s; }
+[data-app='ops'] .pn-batang i[data-redup='true'] { opacity: 0.25; }
+[data-app='ops'] .pn-tingkatan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+[data-app='ops'] .pn-tingkatan button { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--hairline); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-card); color: var(--ink); font: inherit; font-size: 0.8125rem; font-weight: 700; line-height: 1.35; text-align: left; cursor: pointer; transition: translate 0.2s, border-color 0.2s, background-color 0.2s; }
+[data-app='ops'] .pn-tingkatan button[aria-pressed='true'] { border-color: var(--t); background: var(--b); }
+@media (hover: hover) { [data-app='ops'] .pn-tingkatan button:hover { translate: 0 -2px; border-color: var(--t); } }
+[data-app='ops'] .pn-tingkatan small { display: block; color: var(--ink-2); font-size: 0.75rem; font-weight: 500; }
+[data-app='ops'] .pn-angka { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+[data-app='ops'] .pn-angka b { font-size: 2rem; line-height: 1; }
+[data-app='ops'] .pn-ikon { display: grid; flex-shrink: 0; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--b); color: var(--t); }
+[data-app='ops'] .pn-orang { animation: pn-masuk 0.25s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 30ms); }
+@keyframes pn-masuk { from { opacity: 0; translate: 0 8px; } }
+[data-app='ops'] .pn-orang > .pn-kepala > .pn-ava { background: var(--b); color: var(--t); }
+[data-app='ops'] .pn-orang > .pn-kepala > .pn-meter { flex-shrink: 0; gap: 3px; margin: 0; }
+[data-app='ops'] .pn-orang > .pn-kepala > .pn-meter i { flex: none; width: 6px; height: 14px; }
+[data-app='ops'] .pn-orang > .pn-kepala > .pn-meter i.a { background: var(--t); }
+[data-app='ops'] .pn-orang > .pn-kepala > .pn-chevron { margin-left: 0; }
+/* Tanpa catatan: tidak bisa dibuka. Ruang di kanan menyamakan posisi meter dengan baris yang punya panah. */
+[data-app='ops'] .pn-diam { padding-right: 44px; cursor: default; }
+@media (hover: hover) { [data-app='ops'] .pn-diam.pn-kepala:hover { background: none; } }

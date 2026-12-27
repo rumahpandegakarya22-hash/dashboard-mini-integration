@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, CircleAlert, Copy, ImagePlus, LoaderCircle, MessageCircle, Search } from 'lucide-react';
+import { Check, CircleAlert, Copy, Eye, ImagePlus, LoaderCircle, MessageCircle, Search, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { digits } from '@/lib/dashboard/format';
 import type { CatatanTampil, DataPelanggaran, PenghuniPelanggaran } from '@/lib/poin/layanan';
 import { HALUS, Lipat, rp, Tab, useToast } from '@/components/poin/Bersama';
@@ -11,6 +11,12 @@ const API = '/api/ops/admin/pelanggaran';
 const hariWib = (mundur = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date(Date.now() - mundur * 864e5));
 const tgl = (t: string) => new Date(`${t.slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 const KELOMPOK = ['ringan', 'sedang', 'berat'] as const;
+const TINGKAT = [
+  { nama: 'Aman', sub: 'Poin 0', Ikon: ShieldCheck },
+  { nama: 'Dipantau', sub: 'Poin 1–2', Ikon: Eye },
+  { nama: 'Tindak', sub: 'Poin 3+', Ikon: TriangleAlert },
+];
+const tingkat = (poin: number) => (poin <= 0 ? 0 : poin <= 2 ? 1 : 2);
 
 const isianKosong = () => ({
   idPenghuni: '', kode: '', tanggal: hariWib(), jam: '', area: '', deskripsi: '', tindakan: '', buktiUrl: '', saksi: '', jumlahSatuan: '',
@@ -240,6 +246,7 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
   const [cariRiwayat, setCariRiwayat] = useState('');
   const [grupBuka, setGrupBuka] = useState<Set<string>>(() => new Set(['ringan']));
   const [orangBuka, setOrangBuka] = useState<Set<string>>(() => new Set());
+  const [saring, setSaring] = useState<number | null>(null);
   const [luas, setLuas] = useState(false);
   const [baru, setBaru] = useState<number | null>(null);
   const [foto, setFoto] = useState('');
@@ -326,7 +333,8 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
   if (!data) return <div className="pn">{banner || <div className="card"><div className="skeleton" style={{ height: 80 }} aria-busy="true" /></div>}</div>;
 
   const maks = data.ambangTertinggi;
-  const semua = data.penghuni.flatMap((p) => p.catatan.map((c) => ({ p, c, t: tahap(c) })));
+  const penghuni = [...data.penghuni].sort((a, b) => a.kamar.localeCompare(b.kamar, 'id', { numeric: true }) || a.nama.localeCompare(b.nama));
+  const semua = penghuni.flatMap((p) => p.catatan.map((c) => ({ p, c, t: tahap(c) })));
   const antre = TAHAP.map(([k, judul]) => ({ k, judul, isi: semua.filter((x) => x.t.includes(k)) })).filter((g) => g.isi.length);
   // Yang hanya menunggu masa keberatan tidak butuh tindakan, jadi tidak ikut angka di tab.
   const perlu = semua.filter((x) => x.t.some((t) => t !== 'tunggu')).length;
@@ -407,7 +415,7 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
     </>
   );
   const q1 = cariOrang.trim().toLowerCase();
-  const calon = data.penghuni.filter((p) => p.masihTinggal && `${p.nama} ${p.kamar}`.toLowerCase().includes(q1));
+  const calon = penghuni.filter((p) => p.masihTinggal && `${p.nama} ${p.kamar}`.toLowerCase().includes(q1));
   const q2 = cariAturan.trim().toLowerCase();
   const grupAturan = KELOMPOK.map((k) => ({ k, isi: data.aturan.filter((a) => a.kelompok === k && `${a.kode} ${a.nama}`.toLowerCase().includes(q2)) })).filter((g) => g.isi.length);
   const lengkap3 = Boolean(isi.deskripsi.trim() && (isi.buktiUrl || isi.saksi.trim()));
@@ -616,47 +624,86 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
 
   /* ---------- Riwayat ---------- */
   const q3 = cariRiwayat.trim().toLowerCase();
-  const berCatatan = data.penghuni.filter((p) => p.catatan.length).sort((a, b) => b.total - a.total || a.nama.localeCompare(b.nama));
-  const tersaring = berCatatan.filter((p) => `${p.nama} ${p.kamar}`.toLowerCase().includes(q3));
+  // Kartu menghitung yang masih tinggal; yang sudah keluar hanya muncul lewat pencarian.
+  const tinggal = penghuni.filter((p) => p.masihTinggal);
+  const jumlah = TINGKAT.map((_, i) => tinggal.filter((p) => tingkat(p.total) === i).length);
+  const dasar = saring !== null ? tinggal.filter((p) => tingkat(p.total) === saring) : q3 ? penghuni : tinggal;
+  const tersaring = dasar.filter((p) => `${p.nama} ${p.kamar}`.toLowerCase().includes(q3));
+
+  const kepalaOrang = (p: PenghuniPelanggaran) => (
+    <>
+      <span className="pn-ava">{p.kamar}</span>
+      <span className="pn-judul">
+        {p.nama}
+        <span>
+          {p.total} poin · {p.catatan.length ? `${p.catatan.length} catatan` : 'belum ada catatan'}
+          {p.masihTinggal ? '' : ' · sudah keluar'}{p.hangusBerikut ? ` · poin tertua hangus ${tgl(p.hangusBerikut)}` : ''}
+        </span>
+        {p.usulAkhiriSewa && <span style={{ color: 'var(--danger)' }}>Usulan pengakhiran sewa</span>}
+      </span>
+      <Meter dari={p.total} maks={maks} />
+    </>
+  );
+
   const riwayat = (
     <div className="pn-riwayat">
-      {berCatatan.length > 0 && cariKotak('Cari penghuni atau nomor kamar', cariRiwayat, setCariRiwayat, 'Cari nama atau nomor kamar')}
-      {!tersaring.length && <p className="card muted">{berCatatan.length ? 'Tidak ada yang cocok.' : 'Belum ada catatan.'}</p>}
-      {tersaring.map((p) => (
-        <Lipat key={p.id} className="card pn-lipat" buka={orangBuka.has(p.id)} ubah={() => toggle(setOrangBuka, p.id)}
-          kepala={
-            <>
-              <span className="pn-ava">{p.kamar}</span>
-              <span className="pn-judul">
-                {p.nama}
-                <span>{p.total} poin aktif{p.masihTinggal ? '' : ' · sudah keluar'}{p.hangusBerikut ? ` · poin tertua hangus ${tgl(p.hangusBerikut)}` : ''}</span>
-                {p.usulAkhiriSewa && <span style={{ color: 'var(--danger)' }}>Usulan pengakhiran sewa</span>}
-                <Meter dari={p.total} maks={maks} />
-              </span>
-            </>
-          }>
-          <div className="pn-isi pn-kolom">
-            {p.catatan.map((c) => (
-              <div key={c.id} className="pn-catatan">
-                <div className="pn-atas">
-                  <span className="pn-kode">{c.kode || '-'}</span>
-                  <div className="pn-teks">{c.nama}<small>{tgl(c.tanggal)}{c.status !== 'lama' ? ` · ${c.poin} poin` : ''}</small></div>
-                  <span className={`pn-tag ${LABEL_STATUS[c.status]?.[1] ?? ''}`}>{LABEL_STATUS[c.status]?.[0] ?? c.status}</span>
-                </div>
-                {c.sanksi.some((s) => s.status !== 'belum_dilaksanakan') && (
-                  <span className="pn-tags">
-                    {c.sanksi.filter((s) => s.status !== 'belum_dilaksanakan').map((s) => (
-                      <span key={s.id} className="pn-tag">{s.nama}{s.denda ? ` ${rp(s.denda)}` : ''} · {s.status}</span>
-                    ))}
-                  </span>
-                )}
-                {tahap(c).map((t) => <Aksi key={t} t={t} c={c} p={p} {...aksi} />)}
-                <Detail c={c} p={p} {...aksi} />
+      <div className="card pn-sebaran">
+        <div className="pn-atas"><b>Sebaran poin penghuni</b><span className="muted">{tinggal.length} orang tinggal</span></div>
+        <div className="pn-batang" role="img" aria-label={TINGKAT.map((g, i) => `${jumlah[i]} orang ${g.sub.toLowerCase()}`).join(', ')}>
+          {TINGKAT.map((g, i) => jumlah[i] > 0 && <i key={g.sub} className={`pn-g${i}`} data-redup={saring !== null && saring !== i} style={{ flex: jumlah[i] }} />)}
+        </div>
+      </div>
+      <div className="pn-tingkatan" role="group" aria-label="Saring menurut poin">
+        {TINGKAT.map(({ nama, sub, Ikon }, i) => (
+          <button key={sub} type="button" className={`pn-g${i}`} aria-pressed={saring === i} onClick={() => setSaring((s) => (s === i ? null : i))}>
+            <span className="pn-angka"><b>{jumlah[i]}</b><span className="pn-ikon"><Ikon size={20} aria-hidden /></span></span>
+            <span>{nama}<small>{sub}</small></span>
+          </button>
+        ))}
+      </div>
+      {cariKotak('Cari penghuni atau nomor kamar', cariRiwayat, setCariRiwayat, 'Cari nama atau nomor kamar')}
+      <p className="muted" role="status">
+        {tersaring.length
+          ? `${saring === null ? 'Semua penghuni' : `Penghuni ${TINGKAT[saring].sub.toLowerCase()}`} · ${tersaring.length} orang · urut nomor kamar`
+          : 'Tidak ada yang cocok.'}
+      </p>
+      <div key={saring ?? 'semua'} className="pn-daftar">
+        {tersaring.map((p, n) => {
+          const gaya = { '--i': Math.min(n, 10) } as React.CSSProperties;
+          const kelas = `card pn-lipat pn-orang pn-g${tingkat(p.total)}`;
+          if (!p.catatan.length) {
+            return (
+              <section key={p.id} className={kelas} style={gaya}>
+                <div className="pn-kepala pn-diam">{kepalaOrang(p)}</div>
+              </section>
+            );
+          }
+          return (
+            <Lipat key={p.id} className={kelas} gaya={gaya} buka={orangBuka.has(p.id)} ubah={() => toggle(setOrangBuka, p.id)} kepala={kepalaOrang(p)}>
+              <div className="pn-isi pn-kolom">
+                {p.catatan.map((c) => (
+                  <div key={c.id} className="pn-catatan">
+                    <div className="pn-atas">
+                      <span className="pn-kode">{c.kode || '-'}</span>
+                      <div className="pn-teks">{c.nama}<small>{tgl(c.tanggal)}{c.status !== 'lama' ? ` · ${c.poin} poin` : ''}</small></div>
+                      <span className={`pn-tag ${LABEL_STATUS[c.status]?.[1] ?? ''}`}>{LABEL_STATUS[c.status]?.[0] ?? c.status}</span>
+                    </div>
+                    {c.sanksi.some((s) => s.status !== 'belum_dilaksanakan') && (
+                      <span className="pn-tags">
+                        {c.sanksi.filter((s) => s.status !== 'belum_dilaksanakan').map((s) => (
+                          <span key={s.id} className="pn-tag">{s.nama}{s.denda ? ` ${rp(s.denda)}` : ''} · {s.status}</span>
+                        ))}
+                      </span>
+                    )}
+                    {tahap(c).map((t) => <Aksi key={t} t={t} c={c} p={p} {...aksi} />)}
+                    <Detail c={c} p={p} {...aksi} />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </Lipat>
-      ))}
+            </Lipat>
+          );
+        })}
+      </div>
     </div>
   );
 

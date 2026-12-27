@@ -29,16 +29,17 @@ export function Tab<T extends string>({ label, daftar, aktif, pilih }: {
   );
 }
 
-export function Lipat({ buka, ubah, kepala, className, children }: {
+export function Lipat({ buka, ubah, kepala, className, gaya, children }: {
   buka: boolean;
   ubah: () => void;
   kepala: React.ReactNode;
   className: string;
+  gaya?: React.CSSProperties;
   children: React.ReactNode;
 }) {
   const id = useId();
   return (
-    <section className={className} data-open={buka}>
+    <section className={className} style={gaya} data-open={buka}>
       <button type="button" className="pn-kepala" aria-expanded={buka} aria-controls={id} onClick={ubah}>
         {kepala}
         <ChevronDown size={18} className="pn-chevron" aria-hidden />

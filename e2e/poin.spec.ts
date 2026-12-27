@@ -104,6 +104,43 @@ for (const [layar, lebar, tinggi] of [['hp', 375, 812], ['desktop', 1366, 800]] 
       expect(galat).toEqual([]);
     });
 
+    test('pelanggaran: urut nomor kamar, kartu poin menyaring daftar', async ({ page }) => {
+      await setelPoin('2026-01-01');
+      const db = createClient({ url: `file:${berkas.join(process.cwd(), 'e2e/.tmp/uji.db').split(berkas.sep).join('/')}` });
+      for (const [id, nama, kamar] of [['UJI-K10', 'Uji Sepuluh', '10'], ['UJI-K2', 'Uji Dua', '2']]) {
+        await db.execute({ sql: "INSERT INTO occupancy_history (id_penghuni, nama, no_kamar, tanggal_mulai) VALUES (?, ?, ?, '2026-01-01')", args: [id, nama, kamar] });
+      }
+      try {
+        const galat = await buka(page, '/ops/m/pelanggaran-peraturan', 'owner');
+        const urut = async (baris: string) => (await page.locator(baris).allInnerTexts()).map((s) => /Uji Dua|Uji Sepuluh/.exec(s)?.[0]).filter(Boolean);
+
+        await page.getByRole('button', { name: 'Catat baru' }).click();
+        expect(await urut('.pn-pilih')).toEqual(['Uji Dua', 'Uji Sepuluh']);
+
+        await page.getByRole('button', { name: 'Riwayat' }).click();
+        const kartu = page.getByRole('group', { name: 'Saring menurut poin' }).getByRole('button');
+        await expect(kartu).toHaveCount(3);
+        expect(await urut('.pn-orang')).toEqual(['Uji Dua', 'Uji Sepuluh']);
+        const semua = await page.locator('.pn-orang').count();
+        const angka = (await kartu.locator('b').allInnerTexts()).map(Number);
+        expect(angka[0] + angka[1] + angka[2]).toBe(semua);
+        await potret(page, `${layar}-kartu`);
+
+        const aman = kartu.filter({ hasText: 'Aman' });
+        await aman.click();
+        await expect(aman).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('.pn-orang')).toHaveCount(angka[0]);
+        for (const isi of await page.locator('.pn-orang').allInnerTexts()) expect(isi).toMatch(/(^|\D)0 poin/);
+        await potret(page, `${layar}-kartu-aman`);
+        await aman.click();
+        await expect(page.locator('.pn-orang')).toHaveCount(semua);
+        expect(galat).toEqual([]);
+      } finally {
+        await db.execute("DELETE FROM occupancy_history WHERE id_penghuni IN ('UJI-K10', 'UJI-K2')");
+        db.close();
+      }
+    });
+
     test('pelanggaran: catat, beritahu, keberatan, putuskan, selesaikan sanksi', async ({ page }) => {
       await setelPoin('2026-01-01');
       const galat = await buka(page, '/ops/m/pelanggaran-peraturan', 'owner');
