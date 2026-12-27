@@ -619,7 +619,7 @@ export default function PelanggaranPanel({ owner }: { owner: boolean }) {
   const berCatatan = data.penghuni.filter((p) => p.catatan.length).sort((a, b) => b.total - a.total || a.nama.localeCompare(b.nama));
   const tersaring = berCatatan.filter((p) => `${p.nama} ${p.kamar}`.toLowerCase().includes(q3));
   const riwayat = (
-    <div className="pn-kolom" style={{ maxWidth: 720 }}>
+    <div className="pn-riwayat">
       {berCatatan.length > 0 && cariKotak('Cari penghuni atau nomor kamar', cariRiwayat, setCariRiwayat, 'Cari nama atau nomor kamar')}
       {!tersaring.length && <p className="card muted">{berCatatan.length ? 'Tidak ada yang cocok.' : 'Belum ada catatan.'}</p>}
       {tersaring.map((p) => (

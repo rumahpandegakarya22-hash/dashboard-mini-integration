@@ -5,7 +5,6 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 1120px;
   min-width: 0;
 }
 [data-app='ops'] .pn .banner { margin-top: 0; }
@@ -103,8 +102,8 @@
 [data-app='ops'] .pn-sakelar { display: flex; flex-shrink: 0; align-items: center; min-height: 44px; }
 
 /* Aturan: angka umum */
-[data-app='ops'] .pn-umum { display: flex; flex-direction: column; gap: 14px; max-width: 720px; min-width: 0; }
-[data-app='ops'] .pn-umum fieldset { display: contents; }
+[data-app='ops'] .pn-umum { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+[data-app='ops'] .pn-umum fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
 [data-app='ops'] .pn-umum h2 { margin-bottom: 4px; }
 [data-app='ops'] .pn-kalimat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid var(--hairline); }
 [data-app='ops'] .pn-kalimat:first-of-type { border-top: 0; }
@@ -149,8 +148,11 @@
 [data-app='ops'] .card.pn-sukses { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 560px; margin: 0 auto; text-align: center; }
 [data-app='ops'] .pn-sukses .pn-bubble { text-align: left; }
 [data-app='ops'] .pn-bulat { display: grid; place-items: center; align-self: center; width: 56px; height: 56px; border-radius: 50%; background: var(--brand-fill); color: var(--on-brand); }
-[data-app='ops'] .pn-antre { columns: 2 400px; column-gap: 16px; }
-[data-app='ops'] .pn-antre > div { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; break-inside: avoid; }
+/* Antrean dan riwayat: kartu berjajar dan melebar mengisi baris. */
+[data-app='ops'] .pn-antre { display: flex; flex-direction: column; gap: 18px; }
+[data-app='ops'] .pn-antre > div, [data-app='ops'] .pn-riwayat { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; min-width: 0; }
+[data-app='ops'] .pn-antre h2, [data-app='ops'] .pn-riwayat > .pn-cari, [data-app='ops'] .pn-riwayat > p { width: 100%; }
+[data-app='ops'] .pn-antre article, [data-app='ops'] .pn-riwayat > section { flex: 1 1 400px; min-width: 0; }
 [data-app='ops'] .pn-antre h2 { color: var(--ink-2); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
 [data-app='ops'] .card.pn-kartu { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; }
 [data-app='ops'] .pn-catatan { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--hairline); }
@@ -189,6 +191,8 @@
   [data-app='ops'] .pn-scrim, [data-app='ops'] .pn-x, [data-app='ops'] .pn-lihat { display: none; }
   [data-app='ops'] .pn-alur { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); align-items: start; gap: 16px; }
   [data-app='ops'] .pn-dampak-wadah { position: sticky; top: 16px; }
+  [data-app='ops'] .pn-umum fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-app='ops'] .pn-aksi > .btn, [data-app='ops'] .pn-aksi > select { max-width: 280px; }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-app='ops'] .pn * { transition: none !important; animation: none !important; }

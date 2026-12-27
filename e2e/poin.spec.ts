@@ -35,6 +35,13 @@ async function potret(page: Page, nama: string) {
   await page.waitForTimeout(1300);
   const lebih = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(lebih, `${nama}: ada scroll horizontal`).toBeLessThanOrEqual(0);
+  // Halaman harus selebar area kontennya, juga di desktop.
+  const sisa = await page.locator('.pn').evaluate((el) => {
+    const induk = el.closest('.content')!;
+    const g = getComputedStyle(induk);
+    return induk.clientWidth - parseFloat(g.paddingLeft) - parseFloat(g.paddingRight) - el.getBoundingClientRect().width;
+  });
+  expect(sisa, `${nama}: halaman tidak selebar kontennya`).toBeLessThanOrEqual(1);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${nama}.png` });
 }
 
