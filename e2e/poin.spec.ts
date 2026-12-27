@@ -20,12 +20,10 @@ async function setelPoin(berlakuSejak: string) {
 
 async function buka(page: Page, path: string, peran: string) {
   const galat: string[] = [];
-  page.on('pageerror', (e) => galat.push(e.message));
-  // Diabaikan: Clerk menolak kunci tiruan uji, dan font Google dari tema lain diblokir CSP.
-  page.on('console', (m) => {
-    const teks = `${m.text()} @ ${m.location().url}`;
-    if (m.type() === 'error' && !/clerk|fonts\.googleapis/i.test(teks)) galat.push(teks);
-  });
+  // Diabaikan: Clerk gagal dengan kunci tiruan uji (di CI skripnya tidak termuat), dan font Google dari tema lain diblokir CSP.
+  const catat = (teks: string) => { if (!/clerk|fonts\.googleapis/i.test(teks)) galat.push(teks); };
+  page.on('pageerror', (e) => catat(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') catat(`${m.text()} @ ${m.location().url}`); });
   page.on('dialog', (d) => d.accept());
   await page.context().addCookies([{ name: 'dev_role', value: peran, url: 'http://localhost:3100' }]);
   await page.goto(path, { waitUntil: 'load' });
