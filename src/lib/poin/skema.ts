@@ -3,7 +3,7 @@
 import { z } from 'zod';
 
 const bulat = (min: number, max: number, label: string) =>
-  z.number({ invalid_type_error: `${label} harus angka.` }).int(`${label} harus angka bulat.`)
+  z.number({ error: `${label} harus angka.` }).int(`${label} harus angka bulat.`)
     .min(min, `${label} minimal ${min}.`).max(max, `${label} maksimal ${max}.`);
 
 const ambang = bulat(1, 100, 'Ambang poin');
