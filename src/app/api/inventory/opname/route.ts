@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { listOpnames, getOpname, createOpname, saveOpname } from '@/lib/inventory-admin';
 import { requireInventoryAuth, requireOwner, isResponse } from '@/lib/inventory-api-guard';
 import { sinkronBilaAktif } from '@/lib/akuntansi/sinkron';
+import { pesanAman } from '@/lib/core/galat';
 
 export async function GET(req: Request) {
   const a = await requireInventoryAuth();
@@ -53,6 +54,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ error: 'Aksi tidak dikenal' }, { status: 400 });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Internal Server Error' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Internal Server Error') }, { status: 400 });
   }
 }

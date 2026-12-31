@@ -3,6 +3,7 @@ import { turso } from '../../core/turso';
 import { normalizeRoomId, parseDateISO, required } from '../../core/validate';
 import { pastikanSkema, sinkronMaintenanceWo } from '../../kamar-maintenance';
 import type { SubmitHandler } from '../types';
+import { tautanUnggahan } from '@/lib/url-berkas';
 
 // Kategori work order = jenis pekerjaan (bukan kategori teknis perawatan yang dipakai untuk pelaporan).
 const KATEGORI = ['Pekerjaan', 'Dokumen', 'Keuangan', 'Laporan'];
@@ -31,6 +32,7 @@ function makeWorkOrderHandler(
     const targetDeadline = parseDateISO(String(values.targetDeadline ?? ''));
     const catatan = String(values.catatan ?? '').trim();
     const buktiFotoUrl = String(values.buktiFoto ?? '').trim();
+    if (buktiFotoUrl && !tautanUnggahan(buktiFotoUrl)) throw new Error('Foto/tautan harus berkas hasil unggahan aplikasi.');
     const kamarRaw = String(values.kamar ?? '').trim();
     const noKamar = kamarRaw ? normalizeRoomId(kamarRaw) : null;
 

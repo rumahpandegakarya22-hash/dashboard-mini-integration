@@ -5,6 +5,7 @@ import { itemTanpaFoto } from '@/lib/foto-kondisi';
 import { ambilUploadNonaktif, PRE_CHECKOUT } from '@/lib/upload-wajib';
 import { bukaMaintenanceKamar, tutupMaintenanceRef } from '@/lib/kamar-maintenance';
 import { MEREK } from '@/config/merek';
+import { tautanUnggahan } from '@/lib/url-berkas';
 
 const ALLOWED_ROLES = ['owner', 'operasional'] as const;
 
@@ -60,6 +61,10 @@ export async function POST(req: Request) {
   };
 
   const { kk_id, id_penghuni, no_kamar, nama_penghuni, items, catatan_akhir, tanggal_cek_akhir, pic, item_fotos } = body;
+
+  if ((item_fotos ?? []).some((f) => f?.url && !tautanUnggahan(String(f.url)))) {
+    return NextResponse.json({ error: 'Foto/tautan harus berkas hasil unggahan aplikasi.' }, { status: 400 });
+  }
 
   for (const val of Object.values(items)) {
     if (!VALID_KONDISI.has(val)) {

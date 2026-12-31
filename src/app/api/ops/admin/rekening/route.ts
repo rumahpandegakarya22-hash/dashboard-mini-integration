@@ -5,6 +5,7 @@ import { turso } from '@/lib/core/turso';
 import { writeAudit } from '@/lib/core/audit';
 import { bacaRekening } from '@/lib/pengingat/db';
 import { KUNCI_REKENING, bolehKelolaRekening, validasiRekening, type Rekening } from '@/lib/pengingat/rekening';
+import { pesanAman } from '@/lib/core/galat';
 
 // Hanya owner: nilai ini menentukan ke mana uang sewa ditransfer.
 async function gate() {
@@ -25,7 +26,7 @@ export async function PUT(req: Request) {
   try {
     baru = validasiRekening(await req.json().catch(() => null));
   } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Data tidak valid.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Data tidak valid.') }, { status: 400 });
   }
 
   const { rekening: lama } = await bacaRekening(turso());

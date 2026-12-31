@@ -15,3 +15,14 @@ export function urlBuka(link: string): string | null {
   const m = link.match(/\/d\/([A-Za-z0-9_-]{10,120})/) ?? link.match(/[?&]id=([A-Za-z0-9_-]{10,120})/);
   return m ? `/api/ops/berkas/${m[1]}` : null;
 }
+
+/** Tautan yang boleh disimpan dari browser: berkas R2 aplikasi ini atau Google Drive. */
+export function tautanUnggahan(s: string): boolean {
+  if (tautanR2(s)) return true;
+  try {
+    const u = new URL(s);
+    return u.protocol === 'https:' && (u.hostname === 'drive.google.com' || u.hostname === 'docs.google.com');
+  } catch {
+    return false;
+  }
+}

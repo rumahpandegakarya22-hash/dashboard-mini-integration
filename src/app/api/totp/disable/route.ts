@@ -3,7 +3,7 @@ import { clerkClient } from '@clerk/nextjs/server';
 import { cookies } from 'next/headers';
 import { getAuthState, peran2faWajib, getClerkSessionUser, STEPUP_COOKIE, LEGACY_STEPUP_COOKIE } from '@/lib/core/auth';
 import { verifyTotpCode } from '@/lib/core/totp';
-import { rateLimitOk } from '@/lib/core/redis';
+import { kodeTotpBaru, rateLimitOk } from '@/lib/core/redis';
 
 /** Matikan 2FA: wajib auth PENUH (termasuk step-up) + kode TOTP valid sekali lagi. */
 export async function POST(req: NextRequest) {
@@ -26,8 +26,8 @@ export async function POST(req: NextRequest) {
   }
 
   const { code } = (await req.json().catch(() => ({}))) as { code?: string };
-  if (!verifyTotpCode(priv.totpSecret, code || '')) {
-    return NextResponse.json({ error: 'Kode salah atau kedaluwarsa. Coba lagi.' }, { status: 400 });
+  if (!verifyTotpCode(priv.totpSecret, code || '') || !(await kodeTotpBaru(user.id, code || ''))) {
+    return NextResponse.json({ error: 'Kode salah, kedaluwarsa, atau sudah dipakai. Tunggu kode berikutnya.' }, { status: 400 });
   }
 
   const client = await clerkClient();

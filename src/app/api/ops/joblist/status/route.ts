@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/core/auth';
 import { updateWoStatus } from '@/lib/joblist';
+import { pesanAman } from '@/lib/core/galat';
 
 /** Ubah status work order dari papan Job List (khusus divisi tujuan). */
 export async function POST(req: NextRequest) {
@@ -19,6 +20,6 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Gagal mengubah status.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal mengubah status.') }, { status: 400 });
   }
 }

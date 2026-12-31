@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Webhook } from 'svix';
 import { clerkClient } from '@clerk/nextjs/server';
+import { pesanAman } from '@/lib/core/galat';
 
 /**
  * Webhook Clerk TERPADU (§5.2): akun baru (user.created) ditandai `pending` di
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
       'svix-signature': svixSignature
     }) as typeof evt;
   } catch (e: any) {
-    return NextResponse.json({ error: 'Verifikasi webhook gagal: ' + (e?.message || '') }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Verifikasi webhook gagal.') }, { status: 400 });
   }
 
   if (evt.type === 'user.created') {

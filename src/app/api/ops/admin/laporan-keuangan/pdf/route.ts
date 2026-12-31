@@ -4,6 +4,7 @@ import { htmlLaporanKeuangan, jenisKeuangan, KHUSUS_KEUANGAN, type JenisKeuangan
 import { isFinance } from '@/lib/core/roles';
 import { htmlKePdf } from '@/lib/invoice/pdf';
 import { MEREK } from '@/config/merek';
+import { bolehBuatPdf } from '@/lib/core/redis';
 
 const ALLOWED = new Set(['owner', 'admin', 'finance', 'sales']);
 
@@ -23,6 +24,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Jenis laporan tidak valid.' }, { status: 400 });
   }
   if (KHUSUS_KEUANGAN.has(jenis) && !isFinance(user.role)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
+  if (!(await bolehBuatPdf(user.id))) return NextResponse.json({ error: 'Terlalu banyak permintaan. Tunggu beberapa menit.' }, { status: 429 });
 
   const [yearStr, monthStr] = periode.split('-');
   const year = parseInt(yearStr, 10);

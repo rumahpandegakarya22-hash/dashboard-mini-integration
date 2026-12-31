@@ -4,6 +4,7 @@ import { turso } from '@/lib/core/turso';
 import { writeAudit } from '@/lib/core/audit';
 import { galatNopol, namaKendaraanBersih, normalisasiNopol } from '@/lib/kendaraan';
 import { rapikanBarang } from '@/lib/barang-tambahan';
+import { tautanUnggahan } from '@/lib/url-berkas';
 
 async function requireAccess() {
   const user = await getSessionUser();
@@ -122,6 +123,12 @@ export async function PUT(req: NextRequest) {
     body.nopol = nopol;
   }
   if ('namaKendaraan' in body) body.namaKendaraan = namaKendaraanBersih(body.namaKendaraan);
+
+  // Nilai lama yang tidak diubah dibiarkan, supaya data lama tidak menghalangi penyimpanan field lain.
+  const identitas = String(body.linkIdentitas ?? '').trim();
+  if (identitas && identitas !== String(sebelum.rows[0].link_identitas ?? '').trim() && !tautanUnggahan(identitas)) {
+    return NextResponse.json({ error: 'Link identitas harus tautan Google Drive atau berkas unggahan aplikasi.' }, { status: 400 });
+  }
 
   if ('barangTambahan' in body) body.barangTambahan = rapikanBarang(body.barangTambahan);
 

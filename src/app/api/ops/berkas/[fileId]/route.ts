@@ -3,12 +3,12 @@ import { getSessionUser } from '@/lib/core/auth';
 import { driveClient, withRetry } from '@/lib/core/google';
 import { rateLimitOk } from '@/lib/core/redis';
 import { bolehBukaBerkas, bolehBukaJenis } from '@/lib/core/akses-berkas';
-import { ambilBerkas } from '@/lib/core/berkas';
+import { ambilBerkas, berkasAktif } from '@/lib/core/berkas';
 import { jenisDariId } from '@/lib/url-berkas';
 import { turso } from '@/lib/core/turso';
 
 /**
- * Penyaji berkas untuk layar Ops: ID berawalan r2_ dari Cloudflare R2, selain itu fileId Google Drive.
+ * Penyaji berkas untuk layar Ops: ID berawalan r2_ dari Cloudflare R2; fileId Google Drive hanya bila R2 belum dipasang.
  *
  * Aplikasi penghuni Teman Rara menyimpan lampiran sebagai path relatif
  * `/api/berkas/<fileId>` — path itu milik domain Teman Rara dan tidak bisa
@@ -62,6 +62,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ fil
     }
   }
 
+  // Berkas lama sudah dipindah ke R2; ID Drive tidak punya jenis, jadi tidak bisa diperiksa hak bukanya.
+  if (berkasAktif()) return NextResponse.json({ error: 'Berkas tidak ditemukan.' }, { status: 404 });
+
+  // Hanya instalasi tanpa R2.
   try {
     const meta = await withRetry(() =>
       driveClient().files.get({ fileId, fields: 'mimeType, size', supportsAllDrives: true })

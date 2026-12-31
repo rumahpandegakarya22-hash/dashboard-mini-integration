@@ -1,12 +1,13 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
+import { clerkClient, clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextResponse, type NextRequest } from 'next/server';
 import { buildCsp, SECURITY_HEADERS } from '@/lib/core/csp';
 import { bypassDevAktif } from '@/lib/core/dev-bypass';
+import { STEPUP_COOKIE, susunAuthState } from '@/lib/core/auth';
+import { guardBi } from '@/lib/bi/akses';
 
-// Gerbang kasar: hanya memastikan ADA sesi Clerk. Gating halus (status
-// pending/disabled, role, step-up 2FA) dilakukan di layout tiap route group
-// ((ops)/layout.tsx, (dashboard)/layout.tsx) dan getSessionUser() per API
-// route — butuh Backend API, bukan urusan proxy.
+// Gerbang: memastikan ADA sesi Clerk; khusus /bi juga memeriksa role & 2FA di sini.
+// Halaman lain memeriksa sendiri di page.tsx, API route lewat getSessionUser() dkk.
+// Jangan andalkan layout.tsx: isi page tetap terkirim walau layout menolak.
 const isPublicRoute = createRouteMatcher([
   '/login(.*)',
   '/sign-up(.*)',
@@ -14,6 +15,8 @@ const isPublicRoute = createRouteMatcher([
   '/api/health',
   '/api/cron/(.*)'
 ]);
+
+const halamanBi = createRouteMatcher(['/bi(.*)']);
 
 /**
  * CSP dipasang di sini, BUKAN di next.config.mjs headers().
@@ -49,7 +52,7 @@ export const proxy = clerkMiddleware(async (auth, req) => {
   // Bypass login lokal — keputusan yang sama dengan bypassDev() di lib/core/auth.ts (satu fungsi bersama).
   if (bypassDevAktif()) return pass();
 
-  const { userId } = await auth();
+  const { userId, sessionId } = await auth();
   if (!userId) {
     if (req.nextUrl.pathname.startsWith('/api/')) {
       return seal(NextResponse.json({ error: 'Belum login.' }, { status: 401 }), csp);
@@ -57,6 +60,12 @@ export const proxy = clerkMiddleware(async (auth, req) => {
     const url = req.nextUrl.clone();
     url.pathname = '/login';
     return seal(NextResponse.redirect(url), csp);
+  }
+  if (halamanBi(req)) {
+    // Dibaca langsung dari Clerk (bukan klaim token) supaya pencabutan role berlaku seketika.
+    const cu = await (await clerkClient()).users.getUser(userId);
+    const gate = guardBi(await susunAuthState(cu, sessionId!, req.cookies.get(STEPUP_COOKIE)?.value));
+    if (gate !== true) return seal(NextResponse.redirect(new URL(gate, req.url)), csp);
   }
   return pass();
 });

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { listAlat, createAlat, updateAlat, seedAlatIfEmpty } from '@/lib/inventory-admin';
 import { requireInventoryAuth, requireOwner, isResponse } from '@/lib/inventory-api-guard';
+import { pesanAman } from '@/lib/core/galat';
 
 export async function GET() {
   const a = await requireInventoryAuth();
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ success: true, id });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Internal Server Error' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Internal Server Error') }, { status: 400 });
   }
 }
 
@@ -54,6 +55,6 @@ export async function PUT(req: Request) {
     });
     return NextResponse.json({ success: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Internal Server Error' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Internal Server Error') }, { status: 400 });
   }
 }

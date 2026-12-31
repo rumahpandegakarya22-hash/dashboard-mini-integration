@@ -3,6 +3,8 @@ import { getSessionUser } from '@/lib/core/auth';
 import { turso } from '@/lib/core/turso';
 import { LAPORAN, bacaBody, boleh, cariLaporan, generateLaporan } from '@/lib/laporan-bulanan/registry';
 import { adalahBulanBerjalan, parsePeriode } from '@/lib/laporan-bulanan/periode';
+import { bolehBuatPdf } from '@/lib/core/redis';
+import { pesanAman } from '@/lib/core/galat';
 
 async function requireAccess() {
   const user = await getSessionUser();
@@ -28,7 +30,7 @@ export async function GET() {
       riwayat: riwayatRes.rows,
     });
   } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Gagal memuat data.' }, { status: 500 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal memuat data.') }, { status: 500 });
   }
 }
 
@@ -41,18 +43,19 @@ export async function POST(req: NextRequest) {
   const def = cariLaporan(body.id);
   if (!def) return NextResponse.json({ error: 'Jenis laporan tidak valid.' }, { status: 400 });
   if (!boleh(gate.user!.role, def)) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
+  if (!(await bolehBuatPdf(gate.user!.id))) return NextResponse.json({ error: 'Terlalu banyak permintaan. Tunggu beberapa menit.' }, { status: 429 });
 
   try {
     parsePeriode(body.periode);
     if (adalahBulanBerjalan(body.periode)) throw new Error('Bulan berjalan belum selesai. Pilih bulan lalu atau sebelumnya.');
   } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Periode tidak valid.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Periode tidak valid.') }, { status: 400 });
   }
 
   try {
     const { namaFile, driveUrl, riwayatId, catatanArsip } = await generateLaporan(def.id, body.periode, gate.user!.name);
     return NextResponse.json({ ok: true, namaFile, driveUrl, riwayatId, catatanArsip });
   } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Gagal membuat laporan.' }, { status: 500 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal membuat laporan.') }, { status: 500 });
   }
 }

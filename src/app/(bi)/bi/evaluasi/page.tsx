@@ -11,10 +11,15 @@ import EvaluasiTabs from '@/components/bi/evaluasi/EvaluasiTabs';
 import TabPertumbuhan from '@/components/bi/evaluasi/TabPertumbuhan';
 import TabHargaSegmen from '@/components/bi/evaluasi/TabHargaSegmen';
 import TabElastisitas from '@/components/bi/evaluasi/TabElastisitas';
+import { redirect } from 'next/navigation';
+import { getAuthState } from '@/lib/core/auth';
+import { guardBi } from '@/lib/bi/akses';
 
 export const dynamic = 'force-dynamic';
 
 export default async function BiEvaluasi({ searchParams }: { searchParams: Promise<{ lokasi?: string }> }) {
+  const gate = guardBi(await getAuthState());
+  if (gate !== true) redirect(gate);
   const db = biDb();
   const daftar = await ambilLokasi(db);
   const pilihan = bacaPilihan((await searchParams).lokasi, daftar);

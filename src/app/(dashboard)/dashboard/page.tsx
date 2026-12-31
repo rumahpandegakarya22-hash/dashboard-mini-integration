@@ -8,6 +8,7 @@ import OverviewFor from '@/components/dashboard/overviews/OverviewFor';
 import PanelPengecualian from '@/components/dashboard/PanelPengecualian';
 import KartuRisikoPerawatan from '@/components/dashboard/KartuRisikoPerawatan';
 import { hanyaOwner } from '@/lib/core/roles';
+import { guardDashboard } from '@/lib/core/routing';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,10 +19,11 @@ export default async function DashboardPage({
   searchParams: Promise<{ period?: string; from?: string; to?: string }>;
 }) {
   const s = await getAuthState();
-  if (!s.dashboardUser) redirect('/pending');
+  const gate = guardDashboard(s);
+  if (gate !== true) redirect(gate);
 
   const sp = await searchParams;
-  const user = s.dashboardUser;
+  const user = s.dashboardUser!;
   const period = sp.period || DEFAULT_PERIOD;
   const page = findPage(user.role, 'overview')!;
 

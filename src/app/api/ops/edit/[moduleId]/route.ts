@@ -5,6 +5,7 @@ import { getSessionUser } from '@/lib/core/auth';
 import { canAccess } from '@/lib/core/roles';
 import { listEntries, saveEntry, isEditable, isKoreksi, isVoidable, voidEntry } from '@/lib/modules/edit';
 import { writeAudit } from '@/lib/core/audit';
+import { pesanAman } from '@/lib/core/galat';
 
 /**
  * Fitur Edit Data per menu: GET = daftar entri terakhir modul (utk dipilih),
@@ -33,7 +34,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ mod
     const entries = await listEntries(moduleId);
     return NextResponse.json({ ok: true, entries, koreksi: isKoreksi(moduleId), voidable: isVoidable(moduleId) });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Gagal memuat data.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal memuat data.') }, { status: 400 });
   }
 }
 
@@ -78,6 +79,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ mod
       status: 'gagal',
       error: e?.message
     });
-    return NextResponse.json({ error: e?.message || 'Gagal menyimpan perubahan.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal menyimpan perubahan.') }, { status: 400 });
   }
 }

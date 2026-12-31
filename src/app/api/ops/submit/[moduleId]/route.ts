@@ -9,6 +9,7 @@ import { berkasKurang } from '@/lib/modules/show-if';
 import { fieldEfektif } from '@/lib/upload-wajib';
 import { claimRequestId, rateLimitOk, redis, nsKey } from '@/lib/core/redis';
 import { writeAudit } from '@/lib/core/audit';
+import { pesanAman } from '@/lib/core/galat';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ moduleId: string }> }) {
   const { moduleId } = await params;
@@ -69,8 +70,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ mod
       error: e?.message
     });
     console.error('[submit]', e);
-    // Pesan validasi handler (Error dgn pesan pendek) tetap ditampilkan ke user; sisanya digeneralkan.
-    const msg = e instanceof Error && e.message && e.message.length < 120 ? e.message : 'Terjadi kesalahan. Coba lagi.';
+    // Pesan validasi handler tetap tampil; galat library disembunyikan.
+    const msg = pesanAman(e, 'Terjadi kesalahan. Coba lagi.');
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 }

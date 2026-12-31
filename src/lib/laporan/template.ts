@@ -99,8 +99,10 @@ function header(judulLaporan: string, periode: string): string {
   </div>`;
 }
 
+const escHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
 function footer(generatedBy: string): string {
-  return `<div class="footer">Digenerate oleh sistem — ${tanggalSekarang()} &middot; ${generatedBy}</div>`;
+  return `<div class="footer">Digenerate oleh sistem — ${tanggalSekarang()} &middot; ${escHtml(generatedBy)}</div>`;
 }
 
 /** Baris tabel: kelas 'grand' untuk baris LABA BERSIH / TOTAL / AKHIR. */
@@ -159,7 +161,6 @@ export function htmlPerubahanEkuitas(report: LaporanTable, periode: string, by: 
   return halaman('Laporan Perubahan Ekuitas', periode, tabelBaris(report), by);
 }
 
-const escHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 function isiCalk(calk: { kebijakan: string; rincian: LaporanTable[] }): string {
   const rincian = calk.rincian.map((r) => `<h3>${escHtml(r.judul)}</h3>${tabelBaris({ ...r, baris: r.baris.map((b) => ({ ...b, label: escHtml(b.label) })) })}`).join('');

@@ -4,6 +4,7 @@ import { turso } from '@/lib/core/turso';
 import { itemTanpaFoto } from '@/lib/foto-kondisi';
 import { ambilUploadNonaktif, PRE_CHECKIN } from '@/lib/upload-wajib';
 import { MEREK } from '@/config/merek';
+import { tautanUnggahan } from '@/lib/url-berkas';
 
 const ALLOWED_ROLES = ['owner', 'operasional'] as const;
 
@@ -73,6 +74,10 @@ export async function POST(req: Request) {
     fotos,
     item_fotos,
   } = body;
+
+  if ([...(fotos ?? []), ...(item_fotos ?? []).map((f) => f?.url)].some((u) => u && !tautanUnggahan(String(u)))) {
+    return NextResponse.json({ error: 'Foto/tautan harus berkas hasil unggahan aplikasi.' }, { status: 400 });
+  }
 
   const VALID_KONDISI = new Set(['Baik', 'Perlu Perbaikan', 'Rusak', 'N/A']);
   for (const val of Object.values(items)) {

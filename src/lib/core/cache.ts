@@ -18,8 +18,8 @@ export const TTL = {
   penghuni: 60,     // 1 menit
   /** Operasional non-keuangan: daily task, work order, feedback, vendor, konten. */
   operasional: 60,  // 1 menit
-  /** Snapshot dashboard (campuran operasional + ringkasan transaksi). */
-  dashboard: 10,    // 10 detik
+  /** Snapshot dashboard (campuran operasional + ringkasan transaksi). Keputusan Owner: boleh basi 15 menit. */
+  dashboard: 900,   // 15 menit
   /** Transaksi keuangan: pembayaran, jurnal, booking, deposit — harus segar. */
   transaksi: 5,     // 5 detik
 } as const;

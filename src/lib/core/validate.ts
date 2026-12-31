@@ -11,13 +11,19 @@ export function normalizePhone(input: string): string {
   return p;
 }
 
+/** Angka dari teks rupiah. Minus dan koma desimal jadi NaN: dulu "-5000" diam-diam menjadi 5000 dan "5.000,50" menjadi 500050. */
+function angkaRupiah(s: string): number {
+  if (/^\s*(rp\.?\s*)?-/i.test(s) || /,\d{1,2}(?!\d)/.test(s)) return NaN;
+  return parseInt(s.replace(/[^0-9]/g, ''), 10);
+}
+
 /** Parse nominal rupiah dari input UI ("850.000" / "Rp850.000" / 850000) → integer. */
 export function parseRupiah(input: string | number): number {
   if (typeof input === 'number') {
     if (!Number.isFinite(input) || input < 0) throw new Error('Nominal tidak valid.');
     return Math.round(input);
   }
-  const n = parseInt(String(input).replace(/[^0-9]/g, ''), 10);
+  const n = angkaRupiah(String(input));
   if (!Number.isFinite(n) || n <= 0) throw new Error(`Nominal tidak valid: "${input}".`);
   return n;
 }
@@ -35,7 +41,7 @@ export function parseRupiah(input: string | number): number {
 export function parseRupiahOptional(input: unknown): number {
   const s = String(input ?? '').trim();
   if (!s) return 0;
-  const n = parseInt(s.replace(/[^0-9]/g, ''), 10);
+  const n = angkaRupiah(s);
   if (!Number.isFinite(n) || n < 0) throw new Error(`Nominal tidak valid: "${s}".`);
   return n;
 }

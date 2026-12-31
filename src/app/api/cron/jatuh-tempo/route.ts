@@ -4,6 +4,7 @@ import { hariIniIso } from '@/lib/format-tanggal';
 import { cronDiizinkan } from '@/lib/laporan-bulanan/cron';
 import { jalankanJatuhTempo } from '@/lib/pengingat/jatuh-tempo';
 import { kirimTelegram } from '@/lib/pengingat/telegram';
+import { pesanAman } from '@/lib/core/galat';
 
 // Vercel Cron (vercel.json), 01:00 UTC = 08:00 WIB. Pengganti workflow n8n "Jatuh Tempo Sewa".
 // Jendela hari ke depan dari env JATUH_TEMPO_HARI (bawaan 7).
@@ -26,6 +27,6 @@ export async function GET(req: NextRequest) {
     const hasil = await jalankanJatuhTempo(turso(), (teks) => kirimTelegram(token, chatId, teks), hariIniIso(), hari);
     return NextResponse.json(hasil);
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Gagal.' }, { status: 500 });
+    return NextResponse.json({ error: pesanAman(e, 'Gagal.') }, { status: 500 });
   }
 }

@@ -4,6 +4,7 @@ import { turso } from '@/lib/core/turso';
 import { writeAudit } from '@/lib/core/audit';
 import { normalizeRoomId } from '@/lib/core/validate';
 import { bukaMaintenanceKamar, pastikanSkema, selaraskanSemuaKamar, tutupMaintenanceDiKamar } from '@/lib/kamar-maintenance';
+import { pesanAman } from '@/lib/core/galat';
 
 /**
  * Status Kamar: daftar kamar + tombol manual Maintenance.
@@ -112,7 +113,7 @@ export async function POST(req: NextRequest) {
   try {
     noKamar = normalizeRoomId(String(body.no_kamar ?? ''));
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Nomor kamar tidak valid.' }, { status: 400 });
+    return NextResponse.json({ error: pesanAman(e, 'Nomor kamar tidak valid.') }, { status: 400 });
   }
   const aksi = String(body.aksi ?? '');
   const alasan = String(body.alasan ?? '').trim();
